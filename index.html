@@ -3975,7 +3975,7 @@ function renderBoardSide() {
     <div class="row"><button class="small" id="bfAdd" title="Copia las posiciones actuales en un paso nuevo">+ Paso</button><button class="small" id="bfDel">Borrar paso</button><button class="small" id="bfUp">↑</button><button class="small" id="bfDn">↓</button></div>
     <div class="form" style="margin-top:8px;grid-template-columns:95px 1fr"><label>Duración (s)</label><input type="number" id="bfDur" min="0.5" step="0.5" value="${fr.dur}"><label>Texto del paso</label><input type="text" id="bfNote" value="${esc(fr.note || '')}" placeholder="Ej.: Pase al lateral"></div>
     <div class="tiny" style="margin-top:6px">Recorrido: <b>${b.frames.length} paso(s)</b> · ${boardDuration(b).toFixed(1)} s</div>
-    <div class="row" style="margin-top:6px"><button class="small primary" id="bfPlay" title="Reproduce todo el recorrido, del paso 1 al último">${BD.playing ? '■ Detener' : '▶ Ver recorrido completo'}</button><button class="small" id="bfExp" title="Graba TODO el recorrido (todos los pasos seguidos) en un solo vídeo">🎬 Exportar recorrido (vídeo)</button>
+    <div class="row" style="margin-top:6px"><button class="small primary" id="bfPlay" title="Reproduce todo el recorrido, del paso 1 al último">${BD.playing ? '■ Detener' : '▶ Ver recorrido completo'}</button>
       <button class="small ${BD.rec ? 'danger' : ''}" id="bfRec" title="Grabá en tiempo real los movimientos que hagas arrastrando jugadores y pelota">${BD.rec ? '■ Terminar grabación' : '● Grabar movimientos'}</button>
       ${fr.tracks ? '<button class="small" id="bfRecDel">Borrar grabación</button>' : ''}</div>
     <div class="row tiny" style="margin-top:6px"><label class="chk"><input type="checkbox" id="bdAnimArr" ${b.animArrows !== false ? 'checked' : ''}> Flechas que se dibujan al animar</label><label class="chk"><input type="checkbox" id="bdTrails" ${b.trails !== false ? 'checked' : ''}> Estela de lo grabado</label><label class="chk" title="Línea punteada con los nodos (pasos) por donde pasa cada jugador"><input type="checkbox" id="bdRouteChk" ${BD.route !== false ? 'checked' : ''}> Ver el recorrido por pasos</label></div>
@@ -4017,7 +4017,6 @@ function renderBoardSide() {
   $('#bfDur', side).oninput = e => { fr.dur = Math.max(0.5, +e.target.value || 2); bdChanged(); };
   $('#bfNote', side).oninput = e => { fr.note = e.target.value; bdChanged(); };
   $('#bfPlay', side).onclick = () => BD.playing ? (BD.playing = false) : playBoard();
-  $('#bfExp', side).onclick = () => exportBoardVideo();
   $('#bdRouteChk', side).onchange = e => { BD.route = e.target.checked; drawBoard(); };
   $('#bfRec', side).onclick = () => BD.rec ? stopRecording() : startRecording();
   const rd = $('#bfRecDel', side); if (rd) rd.onclick = () => { bdPush(); delete fr.tracks; renderBoardSide(); bdChanged(); };
@@ -4070,10 +4069,10 @@ function removeTeamFromBoard(b, side) {
 }
 /** Selectores de la barra de arriba: elegís el equipo y se coloca solo con su formación */
 function bdSetTeam(side, teamId) {
-  const b = BD.b; b.teams = b.teams || {}; b.teams[side] = teamId || null;
+  const b = BD.b; b.teams = b.teams || {}; const prev = b.teams[side]; b.teams[side] = teamId || null;
   if (!teamId) { bdPush(); removeTeamFromBoard(b, side); renderBoardSide(); bdChanged(); return; }
   const t = APP.teams.find(x => x.id === teamId); if (!t) return;
-  placeFormation(teamId, side, t.formation || '4-3-3', true);
+  if (placeFormation(teamId, side, t.formation || '4-3-3', true) === false) { b.teams[side] = prev || null; fillBoardTeamSelects(b); }
 }
 function btDefTeam(b) { const id = (b.teams || {}).home; return APP.teams.find(t => t.id === id) || APP.teams[0]; }
 function fillBoardTeamSelects(b) {
@@ -4086,6 +4085,8 @@ function placeFormation(teamId, side, form, replace = false) {
   let lines = formationLines(form);
   if (isFutsal(b) && lines.reduce((a, n) => a + n, 0) > 4) lines = [2, 2];
   const players = t.players.filter(p => p.active !== false).slice(0, 1 + lines.reduce((a, n) => a + n, 0)); if (!players.length) return toast('El equipo no tiene jugadores', 'warn');
+  const keep = b.objects.filter(o => o.type === 'player' && !(replace && o.fromTeam === side)).length;
+  if (keep + players.length > MAX_BOARD_PLAYERS) { toast(`No se puede: ya hay ${keep} jugadores y ${t.name} suma ${players.length}. La pizarra admite como máximo ${MAX_BOARD_PLAYERS}.`, 'warn'); return false; }
   bdPush(); if (replace) removeTeamFromBoard(b, side);
   const pts = [{ fx: 0.04, fy: 0.5 }];
   lines.forEach((n, li) => { const fx = 0.13 + (li + 0.5) * (0.33 / lines.length); for (let i = 0; i < n; i++) pts.push({ fx, fy: (i + 1) / (n + 1) }); });
@@ -4120,12 +4121,18 @@ function copySel() {
   if (BD.clip.objs.length || BD.clip.shapes.length) toast(`Copiado: ${BD.clip.objs.length} elementos, ${BD.clip.shapes.length} trazos`);
 }
 function pasteClip() {
-  const c = BD.clip; if (!c) return; const b = BD.b; const fr = b.frames[BD.frame]; bdPush(); BD.selIds.clear(); BD.selShapes.clear();
+  const c = BD.clip; if (!c) return; const b = BD.b; const fr = b.frames[BD.frame];
+  if (boardPlayers(b) + c.objs.filter(x => x.o.type === 'player').length > MAX_BOARD_PLAYERS) { maxPlayersMsg(); return; }
+  bdPush(); BD.selIds.clear(); BD.selShapes.clear();
   const d = 0.03;
   c.objs.forEach(({ o, p }) => { const n = deep(o); n.id = uid(); if (n.type === 'player') n.num = nextPlayerNum(b, n.team); if (n.type === 'zonenum') n.num = nextZoneNum(b); b.objects.push(n); fr.pos[n.id] = { x: clamp(p.x + d, 0, 1), y: clamp(p.y + d, 0, 1) }; BD.selIds.add(n.id); });
   c.shapes.forEach(s => { const n = deep(s); n.pts.forEach(p => { p.x += d; p.y += d; }); fr.shapes.push(n); BD.selShapes.add(fr.shapes.length - 1); });
   renderBoardSide(); bdChanged();
 }
+/* Máximo de jugadores en la pizarra */
+const MAX_BOARD_PLAYERS = 22;
+const boardPlayers = b => b.objects.filter(o => o.type === 'player').length;
+function maxPlayersMsg() { toast(`No se puede: la pizarra admite como máximo ${MAX_BOARD_PLAYERS} jugadores`, 'warn'); }
 function makeObj(T, b) {
   if (['home', 'away', 'gk'].includes(T)) return { id: uid(), type: 'player', team: T, color: T === 'home' ? '#1e6fd9' : T === 'away' ? '#e5484d' : '#facc15', num: nextPlayerNum(b, T), label: '' };
   if (T === 'coach') return { id: uid(), type: 'coach', label: '' };
@@ -4153,6 +4160,7 @@ function setupBoard() {
     }
     if (T === 'eraser') { const o = hitObj(pt); if (o) { BD.selIds = new Set([o.id]); BD.selShapes.clear(); deleteBoardSel(); return; } const si = hitBShape(pt); if (si >= 0) { BD.selShapes = new Set([si]); BD.selIds.clear(); deleteBoardSel(); } return; }
     if (OBJ_TOOLS.includes(T)) {
+      if (['home', 'away', 'gk'].includes(T) && boardPlayers(b) >= MAX_BOARD_PLAYERS) { maxPlayersMsg(); return; }
       bdPush(); const o = makeObj(T, b); b.objects.push(o); fr.pos[o.id] = pt; BD.selIds = new Set([o.id]); BD.selShapes.clear(); drag = { kind: 'move', last: pt, main: o.id }; renderBoardSide(); bdChanged(); return;
     }
     if (T === 'text') { const txt = await promptBox('Texto en la pizarra', ''); if (txt) { bdPush(); fr.shapes.push({ type: 'text', pts: [pt], text: txt, color: BD.color, width: BD.width, size: 26 }); bdChanged(); } return; }
