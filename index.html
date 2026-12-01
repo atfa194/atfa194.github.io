@@ -440,6 +440,10 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
 #holdBar.show{display:flex}
 #holdBar .hb-t{font-size:13px;font-weight:700;color:#cfe9f5;margin-right:4px}
 #bdTeamH,#bdTeamA{max-width:170px}
+.tl-resizer{height:7px;flex:none;cursor:row-resize;background:var(--bg2);border-top:1px solid var(--line);position:relative}
+.tl-resizer::after{content:'';position:absolute;left:50%;top:2px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:#ffffff30}
+.tl-resizer:hover,.tl-resizer.on{background:var(--acc)}
+.tl-bar button.small{padding:1px 8px;font-size:12px}
 
 /* ================= CELULAR (versión web) ================= */
 .screen{height:100dvh}
@@ -501,8 +505,8 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
   .an-side{flex:1;height:auto!important;width:100%!important;max-width:none;min-width:0;border-left:none;border-top:1px solid var(--line)}
   .side-tabs{overflow-x:auto;scrollbar-width:none}
   .side-tabs button{flex:none;padding:9px 12px;white-space:nowrap}
-  .timeline{display:none}
-  body.m-tl .timeline{display:flex;height:150px}
+  .timeline,.tl-resizer{display:none}
+  body.m-tl .timeline{display:flex;height:150px!important}
   .tl-bar .hint,.tl-bar>span:first-child{display:none}
   /* dibujar: las herramientas van abajo, sobre la botonera, y el vídeo queda libre */
   .draw-toolbar.show{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:48dvh;max-width:none;border-radius:12px 12px 0 0;z-index:60;box-shadow:0 -8px 24px #000a;background:var(--bg2)}
@@ -542,8 +546,8 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
   .side-resizer{display:none}
   .controls{flex-wrap:nowrap;overflow-x:auto;padding:3px 5px}
   .controls>*{flex:none}
-  .timeline{display:none}
-  body.m-tl .timeline{display:flex;height:110px}
+  .timeline,.tl-resizer{display:none}
+  body.m-tl .timeline{display:flex;height:110px!important}
   .video-thumbs{height:50px}
   .draw-toolbar.show{position:fixed;top:0;right:0;bottom:0;left:auto;width:42vw;max-width:none;max-height:none;border-radius:0;z-index:60;box-shadow:-8px 0 24px #000a;background:var(--bg2)}
   .draw-toolbar .tiny{display:none}
@@ -682,10 +686,11 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
         </div>
       </aside>
     </div>
+    <div class="tl-resizer" id="tlResizer" title="Arrastrá para agrandar o achicar la línea de tiempo · doble clic: tamaño normal"></div>
     <div class="timeline" id="timeline">
       <div class="tl-bar">
         <span>Línea de tiempo</span>
-        <label>Zoom <input type="range" id="tlZoom" min="0.5" max="80" step="0.5" value="6"></label>
+        <label title="Al mínimo se ve el partido completo">Zoom <input type="range" id="tlZoom" min="0" max="1000" step="1" value="0"></label><button class="small" id="tlFit" title="Ver el partido completo">↔ Todo</button><button class="small" id="tlPlay" title="Acercar a la jugada seleccionada (o a 20 s alrededor del cursor) para marcar más fino">🔍 Jugada</button>
         <label class="chk"><input type="checkbox" id="tlFollow" checked> Seguir cursor</label>
         <span class="hint">Clic: ir · Arrastrar bordes: ajustar inicio/fin · Doble clic: editar · Clic derecho: opciones (pizarra, dibujar, exportar…)</span>
       </div>
@@ -2097,13 +2102,31 @@ function dbtnHTML(b, extraCls = '', editor = false) {
     <div class="dbh"><span class="nm">${icon}${esc(b.name)}</span>${sub}<span class="hk">${hotkeyLabel(b.hotkey)}</span></div>
     <div class="cells" style="grid-template-columns:repeat(${per},1fr)">${cells.map((c, i) => `<div class="cell" data-tagcell="${i}">${esc(c.value)}</div>`).join('')}</div>${tail}</div>`;
 }
+/** Cambia la botonera del partido por otro panel guardado. Las jugadas ya marcadas se conservan (se pasan al botón del mismo nombre). */
+async function switchDashboard(id) {
+  const p = ST.p; const src = APP.dashboards.find(x => x.id === id); if (!p || !src) return;
+  const marked = p.events.filter(e => e.kind !== 'draw').length;
+  if (!await confirmBox(`¿Usar el panel "${src.name}" en este partido?${marked ? ` Las ${marked} jugadas ya marcadas se conservan: las que tengan un botón con el mismo nombre se pasan a ese botón.` : ''}`, 'Cambiar panel')) { renderDashboardView(); return; }
+  const old = p.dashboard, nd = deep(src); const byName = {};
+  nd.buttons.forEach(b => { if (['event', 'score', 'card'].includes(b.type)) byName[String(b.name).trim().toLowerCase()] = b; });
+  let moved = 0;
+  p.events.forEach(e => { if (e.kind === 'draw' || String(e.catId).startsWith('__') || nd.buttons.some(b => b.id === e.catId)) return;
+    const ob = old.buttons.find(b => b.id === e.catId); const nb = byName[String(ob ? ob.name : e.name || '').trim().toLowerCase()];
+    if (nb) { e.catId = nb.id; e.color = nb.color; moved++; } else if (ob) { e.name = e.name || ob.name; e.color = e.color || ob.color; } });
+  p.dashboard = nd; ST.pending = {}; ST.activeTags = new Set();
+  markDirty(); renderDashboardView(); renderSide(); renderScore(); resizeTimeline();
+  toast(`Panel cambiado a "${nd.name}"${moved ? ` · ${moved} jugadas pasadas a sus botones` : ''}`);
+}
 function renderDashboardView() {
   const dv = $('#dashView'); const d = ST.p.dashboard;
   const fm = d.forceMode || '';
-  $('#panelTools').innerHTML = `<button class="small" id="pbAdd">＋ Botón / etiqueta</button><button class="small" id="pbEdit">✎ Editar panel</button><span class="modesw" title="Cómo marcan los botones de jugada"><span class="tiny">Marcar:</span><button class="small ${fm === '' ? 'on' : ''}" data-fm="">Según botón</button><button class="small ${fm === 'fixed' ? 'on' : ''}" data-fm="fixed">⚡ Auto ${SETTINGS.lead}+${SETTINGS.lag}s</button><button class="small ${fm === 'free' ? 'on' : ''}" data-fm="free">● Manual</button><button class="help-q small" data-help="etiquetar">❓</button></span>`;
+  const curDash = APP.dashboards.find(x => x.id === d.id) || APP.dashboards.find(x => x.name === d.name);
+  const dashSel = `<select id="pbDash" class="small" title="Cambiar la botonera de este partido" style="max-width:190px">${curDash ? '' : `<option value="" selected>${esc(d.name || 'Panel actual')}</option>`}${APP.dashboards.map(x => `<option value="${x.id}" ${curDash === x ? 'selected' : ''}>🎛 ${esc(x.name)}</option>`).join('')}</select>`;
+  $('#panelTools').innerHTML = dashSel + `<button class="small" id="pbAdd">＋ Botón / etiqueta</button><button class="small" id="pbEdit">✎ Editar panel</button><span class="modesw" title="Cómo marcan los botones de jugada"><span class="tiny">Marcar:</span><button class="small ${fm === '' ? 'on' : ''}" data-fm="">Según botón</button><button class="small ${fm === 'fixed' ? 'on' : ''}" data-fm="fixed">⚡ Auto ${SETTINGS.lead}+${SETTINGS.lag}s</button><button class="small ${fm === 'free' ? 'on' : ''}" data-fm="free">● Manual</button><button class="help-q small" data-help="etiquetar">❓</button></span>`;
   $$('#panelTools [data-fm]').forEach(n => n.onclick = () => { d.forceMode = n.dataset.fm || undefined; if (!d.forceMode) delete d.forceMode; markDirty(); renderDashboardView();
     toast(n.dataset.fm === 'free' ? '● Manual: tocá un botón para EMPEZAR a grabar la jugada y otra vez (o ■ Terminar) para cortarla' : n.dataset.fm === 'fixed' ? `⚡ Automático: cada toque guarda ${SETTINGS.lead} s antes y ${SETTINGS.lag} s después` : 'Cada botón marca según su propia configuración'); });
   $('#pbAdd').onclick = () => quickButtonDialog();
+  $('#pbDash').onchange = e => { if (e.target.value) switchDashboard(e.target.value); };
   $('#pbEdit').onclick = () => editDashboard(ST.p.dashboard, async () => { markDirty(); renderDashboardView(); renderSide(); resizeTimeline(); }, ST.p);
   const maxX = Math.max(200, ...d.buttons.map(b => b.x + b.w)), maxY = Math.max(60, ...d.buttons.map(b => b.y + b.h));
   dv.style.width = (maxX + 10) + 'px'; dv.style.height = (maxY + 10) + 'px';
@@ -2461,13 +2484,33 @@ function timelineRows() {
   ST.p.dashboard.buttons.filter(b => b.type === 'timer').forEach(b => rows.push({ kind: 'timer', id: b.id, name: '⏱ ' + b.name, color: b.color }));
   return rows;
 }
+function tlResizerInit() {
+  const r = $('#tlResizer'), tl = $('#timeline'); if (!r || r._on) return; r._on = true;
+  if (SETTINGS.tlHeight) tl.style.height = SETTINGS.tlHeight + 'px';
+  r.onpointerdown = e => {
+    e.preventDefault(); r.setPointerCapture(e.pointerId); const y0 = e.clientY, h0 = tl.offsetHeight; r.classList.add('on');
+    r.onpointermove = ev => { const h = clamp(h0 - (ev.clientY - y0), 70, Math.round(innerHeight * 0.75)); tl.style.height = h + 'px'; resizeOverlay && resizeOverlay(); };
+    r.onpointerup = () => { r.onpointermove = null; r.classList.remove('on'); SETTINGS.tlHeight = tl.offsetHeight; saveSettings(); window.dispatchEvent(new Event('resize')); };
+  };
+  r.ondblclick = () => { tl.style.height = ''; delete SETTINGS.tlHeight; saveSettings(); window.dispatchEvent(new Event('resize')); };
+}
 function resizeTimeline() {
   const c = $('#tlCanvas'), box = $('#tlBox'); ST.tl.rows = timelineRows();
   const h = TL.ruler + ST.tl.rows.length * TL.rowH + 4; const w = box.clientWidth; const dpr = window.devicePixelRatio || 1;
   c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px';
   c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-function fitTimeline() { if (!ST.p) return; const w = $('#tlBox').clientWidth - TL.label; const d = getDuration(); ST.tl.pps = clamp(w / d, 0.05, 80); ST.tl.t0 = 0; $('#tlZoom').value = ST.tl.pps; }
+const TL_MAXPPS = 80;
+function tlFitPps() { const w = Math.max(50, $('#tlBox').clientWidth - TL.label); const d = Math.max(1, getDuration() || 1); return Math.min(TL_MAXPPS, w / d); }
+function tlSyncZoom() { const f = tlFitPps(); const v = ST.tl.pps <= f ? 0 : Math.log(ST.tl.pps / f) / Math.log(TL_MAXPPS / f) * 1000; $('#tlZoom').value = Math.round(clamp(v, 0, 1000)); }
+function tlSetPps(pps, tAt, xAt) { const f = tlFitPps(); ST.tl.pps = clamp(pps, f, TL_MAXPPS); const vis = ($('#tlBox').clientWidth - TL.label) / ST.tl.pps; ST.tl.t0 = clamp(tAt - (xAt - TL.label) / ST.tl.pps, 0, Math.max(0, getDuration() - vis)); tlSyncZoom(); }
+function fitTimeline() { if (!ST.p) return; ST.tl.pps = tlFitPps(); ST.tl.t0 = 0; tlSyncZoom(); }
+/** Zoom a la jugada seleccionada (o a ±20 s del cursor) para marcar más fino */
+function tlZoomPlay() {
+  if (!ST.p) return; const ev = ST.p.events.find(e => e.id === ST.sel);
+  const a = ev ? ev.start - 3 : getTime() - 20, b = ev ? ev.stop + 3 : getTime() + 20;
+  const w = $('#tlBox').clientWidth - TL.label; ST.tl.pps = clamp(w / Math.max(4, b - a), tlFitPps(), TL_MAXPPS); ST.tl.t0 = Math.max(0, a); tlSyncZoom();
+}
 const xToT = x => (x - TL.label) / ST.tl.pps + ST.tl.t0;
 const tToX = t => (t - ST.tl.t0) * ST.tl.pps + TL.label;
 function drawTimeline(t, dur) {
@@ -2560,10 +2603,12 @@ function setupTimeline() {
     if (x < TL.label) { const row = ST.tl.rows[Math.floor((y - TL.ruler) / TL.rowH)]; if (row && row.kind === 'cat') catMenu(row.id, ev.clientX, ev.clientY); } });
   $('#tlBox').addEventListener('wheel', ev => {
     if (!ST.p) return;
-    if (ev.ctrlKey || ev.altKey) { ev.preventDefault(); const r = c.getBoundingClientRect(); const x = ev.clientX - r.left; const tAt = xToT(x); ST.tl.pps = clamp(ST.tl.pps * (ev.deltaY < 0 ? 1.2 : 1 / 1.2), 0.05, 80); ST.tl.t0 = Math.max(0, tAt - (x - TL.label) / ST.tl.pps); $('#tlZoom').value = ST.tl.pps; }
+    if (ev.ctrlKey || ev.altKey) { ev.preventDefault(); const r = c.getBoundingClientRect(); const x = ev.clientX - r.left; const tAt = xToT(x); tlSetPps(ST.tl.pps * (ev.deltaY < 0 ? 1.2 : 1 / 1.2), tAt, x); }
     else if (ev.shiftKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) { ev.preventDefault(); ST.tl.t0 = Math.max(0, ST.tl.t0 + (ev.deltaX || ev.deltaY) / ST.tl.pps); }
   }, { passive: false });
-  $('#tlZoom').oninput = e => { const center = ST.tl.t0 + ($('#tlBox').clientWidth - TL.label) / ST.tl.pps / 2; ST.tl.pps = +e.target.value; ST.tl.t0 = Math.max(0, center - ($('#tlBox').clientWidth - TL.label) / ST.tl.pps / 2); };
+  $('#tlZoom').oninput = e => { const f = tlFitPps(); const w = $('#tlBox').clientWidth - TL.label; const center = ST.tl.t0 + w / ST.tl.pps / 2; const pps = f * Math.pow(TL_MAXPPS / f, +e.target.value / 1000); tlSetPps(pps, center, TL.label + w / 2); };
+  $('#tlFit').onclick = fitTimeline; $('#tlPlay').onclick = tlZoomPlay;
+  tlResizerInit();
   $('#tlScroll').oninput = e => { const vis = ($('#tlBox').clientWidth - TL.label) / ST.tl.pps; ST.tl.t0 = (+e.target.value / 1000) * Math.max(0, getDuration() - vis); };
 }
 
