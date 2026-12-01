@@ -439,6 +439,7 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
 #holdBar{display:none;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:9;gap:6px;align-items:center;background:#11161cf2;border:1px solid #00aeef88;border-radius:10px;padding:6px 8px;box-shadow:0 8px 24px #000a;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px)}
 #holdBar.show{display:flex}
 #holdBar .hb-t{font-size:13px;font-weight:700;color:#cfe9f5;margin-right:4px}
+#bdTeamH,#bdTeamA{max-width:170px}
 
 /* ================= CELULAR (versión web) ================= */
 .screen{height:100dvh}
@@ -706,6 +707,8 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
       <button id="bdBack" class="ghost">← Pizarras</button>
       <input type="text" id="bdName" style="width:220px;font-weight:700">
       <label class="period">Vista <select id="bdView"></select></label>
+      <label class="period" title="Elegí tu equipo: se coloca solo con la formación de su plantel">🔵 <select id="bdTeamH"></select></label>
+      <label class="period" title="Elegí el rival: se coloca solo del otro lado con su formación">🔴 <select id="bdTeamA"></select></label>
       <div class="an-actions"><button id="bdUndo" title="Deshacer (Ctrl+Z)">↶</button><button id="bdPng">📷 PNG</button><button id="bdVideo" class="primary" title="Graba la animación completa (todos los pasos) y la guarda como vídeo MP4 en tu carpeta de exportación">🎬 Exportar animación (vídeo)</button><button id="bdPdf">🖨 PDF</button><button id="bdJson">⇩ Archivo</button><button id="bdToPl">＋ A playlist</button></div>
     </header>
     <div class="bd-body"><div class="bd-tools" id="bdTools"></div><div class="bd-stage"><canvas id="bdCanvas"></canvas></div><aside class="bd-side" id="bdSide"></aside></div>
@@ -3738,6 +3741,17 @@ function drawZones(ctx, b, W, H) {
     if (z.lanes) { ctx.strokeStyle = '#7dd3fcb0'; [13.84, 24.84, 43.16, 54.16].forEach(y => line(0, y, 105, y)); }
     if (z.halfspaces) { ctx.setLineDash([]); ctx.fillStyle = '#38bdf833'; [[13.84, 24.84], [43.16, 54.16]].forEach(([y1, y2]) => { const a = g.to(0, y1), c = g.to(105, y2); ctx.fillRect(Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.abs(c[0] - a[0]), Math.abs(c[1] - a[1])); }); }
     if (z.z14) { ctx.setLineDash([]); const a = g.to(70, 24.84), c = g.to(88.5, 43.16); ctx.fillStyle = '#facc1544'; ctx.strokeStyle = '#facc15'; const x = Math.min(a[0], c[0]), y = Math.min(a[1], c[1]), w = Math.abs(c[0] - a[0]), h = Math.abs(c[1] - a[1]); ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('Zona 14', x + w / 2, y + h / 2); }
+    const hl = Array.isArray(z.hl) ? z.hl : [];
+    if (z.z18 || hl.length) {
+      const xs = [0, 17.5, 35, 52.5, 70, 87.5, 105], ys = [0, 68 / 3, 136 / 3, 68];
+      for (let c = 0; c < 6; c++) for (let r = 0; r < 3; r++) {
+        const n = c * 3 + r + 1; const a = g.to(xs[c], ys[r]), d = g.to(xs[c + 1], ys[r + 1]);
+        const x = Math.min(a[0], d[0]), y = Math.min(a[1], d[1]), w = Math.abs(d[0] - a[0]), h = Math.abs(d[1] - a[1]);
+        if (hl.includes(n)) { ctx.setLineDash([]); ctx.fillStyle = '#facc1550'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h); }
+        if (z.z18) { ctx.setLineDash([8, 6]); ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffffa0'; ctx.strokeRect(x, y, w, h); }
+        if (z.z18 || hl.includes(n)) { const fs = Math.max(12, Math.min(w, h) * 0.17); ctx.font = `900 ${fs}px system-ui`; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.setLineDash([]); ctx.lineWidth = Math.max(2, fs / 7); ctx.strokeStyle = '#000000b0'; ctx.globalAlpha = 0.9; ctx.strokeText(n, x + fs * 0.35, y + fs * 0.3); ctx.fillStyle = '#facc15'; ctx.fillText(n, x + fs * 0.35, y + fs * 0.3); ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic'; }
+      }
+    }
     ctx.restore();
   }
   ctx.restore();
@@ -3918,6 +3932,7 @@ function openBoard(b, returnTo = null) {
   b.sport = 'football';
   $('#bdView').innerHTML = Object.entries(BOARD_VIEWS).filter(([k]) => k !== 'image' || b.bg).map(([k, v]) => `<option value="${k}" ${k === b.view ? 'selected' : ''}>${v}</option>`).join('');
   $('#bdTools').innerHTML = BTOOLS.map(([k, ic, t]) => `<button data-bt="${k}" title="${t}" class="${BD.tool === k ? 'on' : ''}">${ic}</button>`).join('');
+  fillBoardTeamSelects(b);
   $('#bdBack').textContent = returnTo === 'analysis' ? '← Volver al análisis' : '← Pizarras';
   renderBoardSide(); drawBoard();
 }
@@ -3953,11 +3968,13 @@ function renderBoardSide() {
       <label class="chk"><input type="checkbox" data-z="thirds" ${z.thirds ? 'checked' : ''}> Tercios</label>
       <label class="chk"><input type="checkbox" data-z="lanes" ${z.lanes ? 'checked' : ''}> Carriles</label>
       <label class="chk"><input type="checkbox" data-z="halfspaces" ${z.halfspaces ? 'checked' : ''}> Medios espacios</label>
-      <label class="chk"><input type="checkbox" data-z="z14" ${z.z14 ? 'checked' : ''}> Zona 14</label></div><p class="tiny">Usá 📏 para medir distancias en metros.</p></div>
+      <label class="chk"><input type="checkbox" data-z="z14" ${z.z14 ? 'checked' : ''}> Zona 14</label>
+      <label class="chk"><input type="checkbox" data-z="z18" ${z.z18 ? 'checked' : ''}> Zonas 1 a 18</label></div>
+      <div class="row tiny" style="margin-top:4px">Resaltar zonas <input type="text" id="bdZh" value="${esc((z.hl || []).join(', '))}" placeholder="ej.: 14, 17" style="width:120px"></div><p class="tiny">Usá 📏 para medir distancias en metros.</p></div>
     <div class="sect"><div class="sect-t">Cargar equipo con formación</div><div class="form" style="grid-template-columns:90px 1fr">
-      <label>Equipo</label><select id="btTeam">${APP.teams.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>
+      <label>Equipo</label><select id="btTeam">${APP.teams.map(t => `<option value="${t.id}" ${btDefTeam(b) === t ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
       <label>Lado</label><select id="btSide"><option value="home">Local</option><option value="away">Visitante</option></select>
-      <label>Formación</label><input type="text" id="btForm" value="4-3-3"></div>
+      <label>Formación</label><input type="text" id="btForm" value="${esc((btDefTeam(b) || {}).formation || '4-3-3')}"></div>
       <div class="row" style="margin-top:6px"><button class="small" id="btLoad">Colocar jugadores</button><button class="small danger" id="btClear">Vaciar pizarra</button></div></div>
     <div class="sect"><div class="sect-t">Ficha del ejercicio</div><div class="form" style="grid-template-columns:110px 1fr">
       <label>Carpeta</label><input type="text" id="bdCat" value="${esc(b.category || '')}" placeholder="Ej.: Presión">
@@ -3993,8 +4010,10 @@ function renderBoardSide() {
   }
   const cs = $('#bdCrop', side); if (cs) cs.onchange = () => { if (cs.value === 'custom') return; bdPush(); const v = CROPS[cs.value][1]; b.crop = v ? { ...v } : null; bdChanged(); };
   $$('[data-z]', side).forEach(c => c.onchange = () => { b.zones[c.dataset.z] = c.checked; bdChanged(); });
+  $('#bdZh', side).oninput = e => { b.zones.hl = [...new Set(String(e.target.value).split(/[^0-9]+/).map(Number).filter(n => n >= 1 && n <= 18))]; drawBoard(); bdChanged(); };
   $('[data-zk="grid"]', side).onchange = e => { b.grid = e.target.checked; bdChanged(); };
-  $('#btLoad', side).onclick = () => placeFormation($('#btTeam', side).value, $('#btSide', side).value, $('#btForm', side).value);
+  $('#btTeam', side).onchange = e => { const t = APP.teams.find(x => x.id === e.target.value); $('#btForm', side).value = (t && t.formation) || '4-3-3'; };
+  $('#btLoad', side).onclick = () => placeFormation($('#btTeam', side).value, $('#btSide', side).value, $('#btForm', side).value, true);
   $('#btClear', side).onclick = async () => { if (!await confirmBox('¿Quitar todos los jugadores, materiales y trazos?', 'Vaciar', true)) return; bdPush(); b.objects = []; b.frames = [{ id: uid(), pos: {}, shapes: [], dur: 2, note: '' }]; BD.frame = 0; BD.selIds.clear(); BD.selShapes.clear(); renderBoardSide(); bdChanged(); };
   $('#bdNotes', side).oninput = e => { b.notes = e.target.value; bdChanged(); };
   $('#bdCat', side).oninput = e => { b.category = e.target.value; bdChanged(); };
@@ -4010,17 +4029,42 @@ function viewMap(b, fx, fy) {
   if (b.view === 'half') return { x: 1 - fy, y: clamp((fx - 0.455) / 0.545, 0.02, 0.98) };
   return { x: fx, y: fy };
 }
-function placeFormation(teamId, side, form) {
+/** Parte "3-4-3" o "1-3-4-3" en líneas de campo (sin el arquero) */
+function formationLines(form) {
+  let lines = String(form || '4-3-3').split(/[^0-9]+/).map(Number).filter(n => n > 0);
+  if (lines.length >= 3 && lines[0] === 1 && lines.reduce((a, n) => a + n, 0) > 10) lines = lines.slice(1);
+  return lines.length ? lines : [4, 3, 3];
+}
+function removeTeamFromBoard(b, side) {
+  const ids = new Set(b.objects.filter(o => o.fromTeam === side).map(o => o.id)); if (!ids.size) return 0;
+  b.objects = b.objects.filter(o => !ids.has(o.id));
+  b.frames.forEach(f => { ids.forEach(id => { if (f.pos) delete f.pos[id]; if (f.tracks) delete f.tracks[id]; }); });
+  BD.selIds.clear(); return ids.size;
+}
+/** Selectores de la barra de arriba: elegís el equipo y se coloca solo con su formación */
+function bdSetTeam(side, teamId) {
+  const b = BD.b; b.teams = b.teams || {}; b.teams[side] = teamId || null;
+  if (!teamId) { bdPush(); removeTeamFromBoard(b, side); renderBoardSide(); bdChanged(); return; }
+  const t = APP.teams.find(x => x.id === teamId); if (!t) return;
+  placeFormation(teamId, side, t.formation || '4-3-3', true);
+}
+function btDefTeam(b) { const id = (b.teams || {}).home; return APP.teams.find(t => t.id === id) || APP.teams[0]; }
+function fillBoardTeamSelects(b) {
+  const tm = b.teams || {};
+  const opts = (side, lbl) => `<option value="">${lbl}</option>` + APP.teams.map(t => `<option value="${t.id}" ${tm[side] === t.id ? 'selected' : ''}>${esc(t.name)}${t.formation ? ' (' + esc(t.formation) + ')' : ''}</option>`).join('');
+  const h = $('#bdTeamH'), a = $('#bdTeamA'); if (h) h.innerHTML = opts('home', '— Equipo —'); if (a) a.innerHTML = opts('away', '— Rival —');
+}
+function placeFormation(teamId, side, form, replace = false) {
   const b = BD.b; const t = APP.teams.find(x => x.id === teamId); if (!t) return;
-  const lines = String(form || '4-4-2').split(/[^0-9]+/).map(Number).filter(n => n > 0);
+  const lines = formationLines(form);
   const players = t.players.filter(p => p.active !== false).slice(0, 1 + lines.reduce((a, n) => a + n, 0)); if (!players.length) return toast('El equipo no tiene jugadores', 'warn');
-  bdPush();
+  bdPush(); if (replace) removeTeamFromBoard(b, side);
   const pts = [{ fx: 0.04, fy: 0.5 }];
   lines.forEach((n, li) => { const fx = 0.13 + (li + 0.5) * (0.33 / lines.length); for (let i = 0; i < n; i++) pts.push({ fx, fy: (i + 1) / (n + 1) }); });
   players.forEach((pl, i) => {
     const pp = pts[i] || { fx: 0.3, fy: 0.5 }; let fx = pp.fx, fy = pp.fy; if (side === 'away') { fx = 1 - fx; fy = 1 - fy; }
     if (b.view === 'half') { if (side === 'home') { fx = 1 - pp.fx; fy = 1 - pp.fy; } else { fx = i === 0 ? 0.47 : Math.min(0.9, 0.5 + (pp.fx - 0.13) * 1.15); fy = pp.fy; } }
-    const o = { id: uid(), type: 'player', team: side, color: i === 0 ? '#facc15' : t.color, num: pl.number ?? i + 1, label: pl.name && !/^Jugador \d+$/.test(pl.name) ? pl.name.split(' ').slice(-1)[0] : '' };
+    const o = { id: uid(), type: 'player', team: side, fromTeam: side, color: i === 0 ? '#facc15' : t.color, num: pl.number ?? i + 1, label: pl.name && !/^Jugador \d+$/.test(pl.name) ? pl.name.split(' ').slice(-1)[0] : '' };
     b.objects.push(o); b.frames[BD.frame].pos[o.id] = viewMap(b, fx, fy);
   });
   renderBoardSide(); bdChanged(); toast(`${players.length} jugadores de ${t.name} colocados`);
@@ -4118,6 +4162,8 @@ function setupBoard() {
   $('#bdName').oninput = e => { BD.b.name = e.target.value; bdChanged(); };
 
   $('#bdView').onchange = e => { bdPush(); BD.b.view = e.target.value; bdChanged(); };
+  $('#bdTeamH').onchange = e => bdSetTeam('home', e.target.value);
+  $('#bdTeamA').onchange = e => bdSetTeam('away', e.target.value);
   $('#bdBack').onclick = async () => {
     if (BD.rec) stopRecording(); BD.playing = false; await saveBoard(BD.b); BD.b = null;
     if (BD.returnTo === 'analysis' && ST.p) { showScreen('screen-analysis'); setTimeout(() => { resizeTimeline(); resizeOverlay(); scaleDash(); }, 50); }
