@@ -435,6 +435,11 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
 #exBox canvas{width:100%;display:block}
 #exBox .exh{display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:12px}
 
+/* barra sobre el vídeo al detenerse en un dibujo */
+#holdBar{display:none;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:9;gap:6px;align-items:center;background:#11161cf2;border:1px solid #00aeef88;border-radius:10px;padding:6px 8px;box-shadow:0 8px 24px #000a;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px)}
+#holdBar.show{display:flex}
+#holdBar .hb-t{font-size:13px;font-weight:700;color:#cfe9f5;margin-right:4px}
+
 /* ================= CELULAR (versión web) ================= */
 .screen{height:100dvh}
 .m-only{display:none!important}
@@ -2005,7 +2010,7 @@ function startHold(d) {
   pause(); seek(d.time);
   ST.hold = { d, resumeFree: !ST.playingEv, timer: setTimeout(() => endHold(true), Math.max(0.5, d.duration) * 1000) };
   if (d.cam != null && d.cam !== ST.mainCam && ST.vids[d.cam]) { ST.mainCam = d.cam; layoutVideos(); }
-  setTimeout(renderHoldDrawing, 60);
+  setTimeout(renderHoldDrawing, 60); holdBarShow();
 }
 function renderHoldDrawing() {
   if (!ST.hold) return; const ov = $('#overlay'); const ctx = ov.getContext('2d');
@@ -2013,9 +2018,38 @@ function renderHoldDrawing() {
   renderShapes(ctx, ST.hold.d.shapes, overlayRect(), master() && master().el);
 }
 function endHold(resume) {
-  if (!ST.hold) return; const h = ST.hold; clearTimeout(h.timer); ST.hold = null;
+  if (!ST.hold) return; const h = ST.hold; clearTimeout(h.timer); ST.hold = null; holdBarShow();
   const ov = $('#overlay'); if (!DRAW.active) ov.getContext('2d').clearRect(0, 0, ov.width, ov.height);
   if (resume && (ST.playingEv || h.resumeFree)) play();
+}
+
+/* Barra sobre el vídeo cuando se detiene en un dibujo: detener, editar, borrar o seguir */
+function drawingOwner(d) { return ST.p && ST.p.events.find(e => (e.drawings || []).includes(d)); }
+function drawingsNear(t, tol = 0.5) {
+  const r = []; if (!ST.p) return r;
+  for (const e of ST.p.events) for (const d of e.drawings || []) if (Math.abs(d.time - t) <= tol) r.push([e, d]);
+  return r.sort((a, b) => Math.abs(a[1].time - t) - Math.abs(b[1].time - t));
+}
+function deleteDrawing(ev, d) {
+  ev.drawings = (ev.drawings || []).filter(x => x !== d);
+  if (ev.kind === 'draw' && !ev.drawings.length) deleteEvent(ev); else { markDirty(); renderSide(); }
+  const ov = $('#overlay'); if (!DRAW.active) ov.getContext('2d').clearRect(0, 0, ov.width, ov.height);
+  toast('🗑 Dibujo borrado');
+}
+async function askDeleteDrawing(ev, d) { if (await confirmBox('¿Borrar este dibujo? No se puede recuperar.', 'Borrar', true)) deleteDrawing(ev, d); }
+function holdBarShow() {
+  let b = $('#holdBar'); if (!b) { b = document.createElement('div'); b.id = 'holdBar'; $('#videoMain').appendChild(b); }
+  const h = ST.hold; if (!h) { b.classList.remove('show'); return; }
+  const ev = drawingOwner(h.d);
+  b.innerHTML = `<span class="hb-t">✎ ${esc(ev ? ev.name : 'Dibujo')}</span>${h.stopped ? '' : '<button class="small" data-hb="stop" title="Quedarse en este dibujo">⏸ Detener</button>'}<button class="small primary" data-hb="edit" title="Corregir el dibujo">✎ Editar</button><button class="small" data-hb="del" title="Borrar este dibujo">🗑 Borrar</button><button class="small" data-hb="go" title="Seguir reproduciendo">▶ Seguir</button>`;
+  b.classList.add('show');
+  b.onclick = async e => {
+    const a = e.target.closest('[data-hb]')?.dataset.hb; if (!a || !ST.hold) return; const d = ST.hold.d; const ow = drawingOwner(d);
+    if (a === 'stop') { clearTimeout(ST.hold.timer); ST.hold.stopped = true; holdBarShow(); }
+    if (a === 'go') endHold(true);
+    if (a === 'edit') { endHold(false); if (ow) { cancelEvPlay(); editDrawing(ow, d); } }
+    if (a === 'del') { clearTimeout(ST.hold.timer); ST.hold.stopped = true; holdBarShow(); if (!await confirmBox('¿Borrar este dibujo? No se puede recuperar.', 'Borrar', true)) return; endHold(false); if (ow) deleteDrawing(ow, d); }
+  };
 }
 
 /* ---------------- Marcador / período ---------------- */
@@ -6746,16 +6780,19 @@ function cancelEvPlay() { ST.playingEv = null; ST.plPlay = null; endHold(false);
 function videoMenu(x, y) {
   $$('.ctxmenu').forEach(m => m.remove());
   const t = getTime(); const inside = ST.p.events.filter(e => e.kind !== 'draw' && t >= e.start && t <= e.stop).sort((a, b) => (a.stop - a.start) - (b.stop - b.start))[0];
+  const near = drawingsNear(t).slice(0, 3);
   const m = document.createElement('div'); m.className = 'menu open ctxmenu'; m.style.position = 'fixed'; m.style.left = x + 'px'; m.style.top = y + 'px';
   m.innerHTML = `<div class="tiny" style="padding:4px 10px">Cuadro ${fmt(t)}${inside ? ' · jugada: ' + esc(inside.name) : ''}</div>
     <button data-a="board">🧩 Pasar este fotograma a la pizarra táctica</button><button data-a="draw">✎ Dibujar sobre el vídeo</button><button data-a="annot">📝 Anotación de texto</button>
-    <button data-a="png">📷 Guardar captura (PNG)</button>${inside ? `<hr><button data-a="ev">Opciones de la jugada "${esc(inside.name)}"…</button>` : ''}`;
+    <button data-a="png">📷 Guardar captura (PNG)</button>${near.length ? '<hr>' + near.map(([e2], i) => `<button data-a="edraw:${i}">✎ Editar el dibujo de "${esc(e2.name)}"</button><button data-a="ddraw:${i}">🗑 Borrar el dibujo de "${esc(e2.name)}"</button>`).join('') : ''}${inside ? `<hr><button data-a="ev">Opciones de la jugada "${esc(inside.name)}"…</button>` : ''}`;
   document.body.appendChild(m);
   const r = m.getBoundingClientRect(); if (r.bottom > innerHeight) m.style.top = (innerHeight - r.height - 6) + 'px'; if (r.right > innerWidth) m.style.left = (innerWidth - r.width - 6) + 'px';
   m.onclick = e => {
     const a = e.target.closest('button')?.dataset.a; if (!a) return; m.remove();
     if (a === 'board') eventToBoard(null, true);
     if (a === 'draw') $('#btnDrawMode').click();
+    if (a.startsWith('edraw:')) { const [e2, d] = near[+a.slice(6)]; endHold(false); cancelEvPlay(); editDrawing(e2, d); }
+    if (a.startsWith('ddraw:')) { const [e2, d] = near[+a.slice(6)]; endHold(false); askDeleteDrawing(e2, d); }
     if (a === 'annot') quickAnnotation();
     if (a === 'png') exportSnapshot(true);
     if (a === 'ev') eventMenu(inside, x, y);
