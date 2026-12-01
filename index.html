@@ -439,7 +439,8 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
 #holdBar{display:none;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:9;gap:6px;align-items:center;background:#11161cf2;border:1px solid #00aeef88;border-radius:10px;padding:6px 8px;box-shadow:0 8px 24px #000a;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px)}
 #holdBar.show{display:flex}
 #holdBar .hb-t{font-size:13px;font-weight:700;color:#cfe9f5;margin-right:4px}
-#bdTeamH,#bdTeamA{max-width:170px}
+#bdTeamH,#bdTeamA{max-width:150px}
+.bd-form{max-width:118px;margin-left:3px}
 .tl-resizer{height:7px;flex:none;cursor:row-resize;background:var(--bg2);border-top:1px solid var(--line);position:relative}
 .tl-resizer::after{content:'';position:absolute;left:50%;top:2px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:#ffffff30}
 .tl-resizer:hover,.tl-resizer.on{background:var(--acc)}
@@ -713,8 +714,8 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
       <input type="text" id="bdName" style="width:220px;font-weight:700">
       <label class="period">Cancha <select id="bdSport"><option value="football">Fútbol 11</option><option value="futsal">Futsal</option></select></label>
       <label class="period">Vista <select id="bdView"></select></label>
-      <label class="period" title="Elegí tu equipo: se coloca solo con la formación de su plantel">🔵 <select id="bdTeamH"></select></label>
-      <label class="period" title="Elegí el rival: se coloca solo del otro lado con su formación">🔴 <select id="bdTeamA"></select></label>
+      <label class="period" title="Tu equipo: se coloca solo con la formación de su plantel (o elegí otra)">🔵 <select id="bdTeamH"></select><select id="bdFormH" class="bd-form"></select></label>
+      <label class="period" title="El rival: se coloca solo del otro lado (o elegí una formación)">🔴 <select id="bdTeamA"></select><select id="bdFormA" class="bd-form"></select></label>
       <div class="an-actions"><button id="bdUndo" title="Deshacer (Ctrl+Z)">↶</button><button id="bdSaveEx" title="Guarda una copia de esta pizarra como ejercicio nuevo en la biblioteca (⭐ Mis ejercicios)">⭐ Guardar como ejercicio</button><button id="bdPng">📷 PNG</button><button id="bdVideo" class="primary" title="Graba la animación completa (todos los pasos) y la guarda como vídeo MP4 en tu carpeta de exportación">🎬 Exportar animación (vídeo)</button><button id="bdPdf">🖨 PDF</button><button id="bdJson">⇩ Archivo</button><button id="bdToPl">＋ A playlist</button></div>
     </header>
     <div class="bd-body"><div class="bd-tools" id="bdTools"></div><div class="bd-stage"><canvas id="bdCanvas"></canvas></div><aside class="bd-side" id="bdSide"></aside></div>
@@ -4112,25 +4113,46 @@ function removeTeamFromBoard(b, side) {
   b.frames.forEach(f => { ids.forEach(id => { if (f.pos) delete f.pos[id]; if (f.tracks) delete f.tracks[id]; }); });
   BD.selIds.clear(); return ids.size;
 }
-/** Selectores de la barra de arriba: elegís el equipo y se coloca solo con su formación */
-function bdSetTeam(side, teamId) {
-  const b = BD.b; b.teams = b.teams || {}; const prev = b.teams[side]; b.teams[side] = teamId || null;
-  if (!teamId) { bdPush(); removeTeamFromBoard(b, side); renderBoardSide(); bdChanged(); return; }
-  const t = APP.teams.find(x => x.id === teamId); if (!t) return;
-  if (placeFormation(teamId, side, t.formation || '4-3-3', true) === false) { b.teams[side] = prev || null; fillBoardTeamSelects(b); }
+/** Selectores de la barra de arriba: equipo + formación (por defecto, la del plantel) y se coloca solo */
+const BOARD_FORMS = ['4-3-3', '4-4-2', '4-2-3-1', '4-1-4-1', '4-3-1-2', '4-5-1', '3-5-2', '3-4-3', '3-4-1-2', '5-3-2', '5-4-1', '4-1-2-1-2'];
+const FUTSAL_FORMS = ['2-2', '3-1', '1-2-1', '4-0', '1-1-2'];
+const MAX_SIDE_PLAYERS = 11;
+const sidePlayers = (b, side) => b.objects.filter(o => o.type === 'player' && o.team === side).length;
+function genericTeam(side) { return { id: null, name: side === 'home' ? 'Local' : 'Rival', color: side === 'home' ? '#1e6fd9' : '#e5484d', formation: '', players: Array.from({ length: 11 }, (_, i) => ({ number: i + 1, name: '' })) }; }
+function bdApplySide(side) {
+  const b = BD.b; b.teams = b.teams || {}; b.forms = b.forms || {};
+  const teamId = $('#bdTeam' + (side === 'home' ? 'H' : 'A')).value || null, form = $('#bdForm' + (side === 'home' ? 'H' : 'A')).value || '';
+  const prevT = b.teams[side], prevF = b.forms[side];
+  b.teams[side] = teamId; b.forms[side] = form;
+  if (!teamId && !form) { bdPush(); removeTeamFromBoard(b, side); renderBoardSide(); bdChanged(); fillBoardTeamSelects(b); return; }
+  const t = teamId ? APP.teams.find(x => x.id === teamId) : null;
+  const f = form || (t && t.formation) || (isFutsal(b) ? '2-2' : '4-3-3');
+  if (placeFormation(teamId, side, f, true) === false) { b.teams[side] = prevT || null; b.forms[side] = prevF || ''; }
+  fillBoardTeamSelects(b);
 }
+function bdSetTeam(side, teamId) { const s = $('#bdTeam' + (side === 'home' ? 'H' : 'A')); if (s) s.value = teamId || ''; bdApplySide(side); }
 function btDefTeam(b) { const id = (b.teams || {}).home; return APP.teams.find(t => t.id === id) || APP.teams[0]; }
+async function refreshBoardTeams() { try { APP.teams = (await DB.all('teams')) || APP.teams; } catch (e) { } if (BD.b) fillBoardTeamSelects(BD.b); }
 function fillBoardTeamSelects(b) {
-  const tm = b.teams || {};
-  const opts = (side, lbl) => `<option value="">${lbl}</option>` + APP.teams.map(t => `<option value="${t.id}" ${tm[side] === t.id ? 'selected' : ''}>${esc(t.name)}${t.formation ? ' (' + esc(t.formation) + ')' : ''}</option>`).join('');
-  const h = $('#bdTeamH'), a = $('#bdTeamA'); if (h) h.innerHTML = opts('home', '— Equipo —'); if (a) a.innerHTML = opts('away', '— Rival —');
+  const tm = b.teams || {}, fm = b.forms || {};
+  const teams = [...APP.teams].sort((x, y) => String(x.name).localeCompare(String(y.name)));
+  const tOpts = (side, lbl) => `<option value="">${lbl}</option>` + teams.map(t => `<option value="${t.id}" ${tm[side] === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+  const fOpts = side => { const t = APP.teams.find(x => x.id === tm[side]); const own = t && t.formation ? formationLines(t.formation).join('-') : '';
+    const list = isFutsal(b) ? FUTSAL_FORMS : BOARD_FORMS;
+    return `<option value="">${own ? 'Plantel ' + esc(own) : 'Formación…'}</option>` + list.map(f => `<option value="${f}" ${fm[side] === f ? 'selected' : ''}>${f}</option>`).join(''); };
+  const set = (id, html) => { const e = $(id); if (e) e.innerHTML = html; };
+  set('#bdTeamH', tOpts('home', '— Equipo —')); set('#bdTeamA', tOpts('away', '— Rival —')); set('#bdFormH', fOpts('home')); set('#bdFormA', fOpts('away'));
 }
 function placeFormation(teamId, side, form, replace = false) {
-  const b = BD.b; const t = APP.teams.find(x => x.id === teamId); if (!t) return;
+  const b = BD.b; const t = teamId ? APP.teams.find(x => x.id === teamId) : genericTeam(side); if (!t) return;
   let lines = formationLines(form);
   if (isFutsal(b) && lines.reduce((a, n) => a + n, 0) > 4) lines = [2, 2];
-  const players = t.players.filter(p => p.active !== false).slice(0, 1 + lines.reduce((a, n) => a + n, 0)); if (!players.length) return toast('El equipo no tiene jugadores', 'warn');
+  const want = 1 + lines.reduce((a, n) => a + n, 0);
+  if (want > MAX_SIDE_PLAYERS) { toast(`No se puede: la formación ${form} suma ${want} jugadores y el máximo es ${MAX_SIDE_PLAYERS} por equipo`, 'warn'); return false; }
+  const players = (t.players || []).filter(p => p.active !== false).slice(0, want); if (!players.length) { toast('El equipo no tiene jugadores', 'warn'); return false; }
   const keep = b.objects.filter(o => o.type === 'player' && !(replace && o.fromTeam === side)).length;
+  const keepSide = b.objects.filter(o => o.type === 'player' && o.team === side && !(replace && o.fromTeam === side)).length;
+  if (keepSide + players.length > MAX_SIDE_PLAYERS) { toast(`No se puede: ya hay ${keepSide} jugadores de ese lado y el máximo es ${MAX_SIDE_PLAYERS} por equipo`, 'warn'); return false; }
   if (keep + players.length > MAX_BOARD_PLAYERS) { toast(`No se puede: ya hay ${keep} jugadores y ${t.name} suma ${players.length}. La pizarra admite como máximo ${MAX_BOARD_PLAYERS}.`, 'warn'); return false; }
   bdPush(); if (replace) removeTeamFromBoard(b, side);
   const pts = [{ fx: 0.04, fy: 0.5 }];
@@ -4141,7 +4163,7 @@ function placeFormation(teamId, side, form, replace = false) {
     const o = { id: uid(), type: 'player', team: side, fromTeam: side, color: i === 0 ? '#facc15' : t.color, num: pl.number ?? i + 1, label: pl.name && !/^Jugador \d+$/.test(pl.name) ? pl.name.split(' ').slice(-1)[0] : '' };
     b.objects.push(o); b.frames[BD.frame].pos[o.id] = viewMap(b, fx, fy);
   });
-  renderBoardSide(); bdChanged(); toast(`${players.length} jugadores de ${t.name} colocados`);
+  renderBoardSide(); bdChanged(); toast(`${players.length} jugadores ${teamId ? 'de ' + t.name : ''} colocados en ${lines.join('-')}`);
 }
 function objRadius(o) { return (OBJ_R[o.type] || 16) * (o.scale || 1) * (['ladder', 'wall', 'goal'].includes(o.type) ? 2 : 1) + 6; }
 function hitObj(pt) {
@@ -4168,6 +4190,7 @@ function copySel() {
 function pasteClip() {
   const c = BD.clip; if (!c) return; const b = BD.b; const fr = b.frames[BD.frame];
   if (boardPlayers(b) + c.objs.filter(x => x.o.type === 'player').length > MAX_BOARD_PLAYERS) { maxPlayersMsg(); return; }
+  for (const sd of ['home', 'away']) if (sidePlayers(b, sd) + c.objs.filter(x => x.o.type === 'player' && x.o.team === sd).length > MAX_SIDE_PLAYERS) { toast(`No se puede: el máximo es ${MAX_SIDE_PLAYERS} jugadores por equipo`, 'warn'); return; }
   bdPush(); BD.selIds.clear(); BD.selShapes.clear();
   const d = 0.03;
   c.objs.forEach(({ o, p }) => { const n = deep(o); n.id = uid(); if (n.type === 'player') n.num = nextPlayerNum(b, n.team); if (n.type === 'zonenum') n.num = nextZoneNum(b); b.objects.push(n); fr.pos[n.id] = { x: clamp(p.x + d, 0, 1), y: clamp(p.y + d, 0, 1) }; BD.selIds.add(n.id); });
@@ -4206,6 +4229,7 @@ function setupBoard() {
     if (T === 'eraser') { const o = hitObj(pt); if (o) { BD.selIds = new Set([o.id]); BD.selShapes.clear(); deleteBoardSel(); return; } const si = hitBShape(pt); if (si >= 0) { BD.selShapes = new Set([si]); BD.selIds.clear(); deleteBoardSel(); } return; }
     if (OBJ_TOOLS.includes(T)) {
       if (['home', 'away', 'gk'].includes(T) && boardPlayers(b) >= MAX_BOARD_PLAYERS) { maxPlayersMsg(); return; }
+      if (['home', 'away'].includes(T) && sidePlayers(b, T) >= MAX_SIDE_PLAYERS) { toast(`No se puede: el máximo es ${MAX_SIDE_PLAYERS} jugadores por equipo`, 'warn'); return; }
       bdPush(); const o = makeObj(T, b); b.objects.push(o); fr.pos[o.id] = pt; BD.selIds = new Set([o.id]); BD.selShapes.clear(); drag = { kind: 'move', last: pt, main: o.id }; renderBoardSide(); bdChanged(); return;
     }
     if (T === 'text') { const txt = await promptBox('Texto en la pizarra', ''); if (txt) { bdPush(); fr.shapes.push({ type: 'text', pts: [pt], text: txt, color: BD.color, width: BD.width, size: 26 }); bdChanged(); } return; }
@@ -4244,9 +4268,11 @@ function setupBoard() {
 
   $('#bdView').onchange = e => { bdPush(); BD.b.view = e.target.value; bdChanged(); };
   $('#bdSaveEx').onclick = () => saveBoardAsExercise();
-  $('#bdSport').onchange = e => { bdPush(); BD.b.sport = e.target.value; BD.b.crop = null; SETTINGS.lastSport = e.target.value; saveSettings(); bdChanged(); renderBoardSide(); };
-  $('#bdTeamH').onchange = e => bdSetTeam('home', e.target.value);
-  $('#bdTeamA').onchange = e => bdSetTeam('away', e.target.value);
+  $('#bdSport').onchange = e => { bdPush(); BD.b.sport = e.target.value; BD.b.crop = null; SETTINGS.lastSport = e.target.value; saveSettings(); bdChanged(); renderBoardSide(); fillBoardTeamSelects(BD.b); };
+  $('#bdTeamH').onchange = () => { BD.b.forms = BD.b.forms || {}; BD.b.forms.home = ''; $('#bdFormH').value = ''; bdApplySide('home'); };
+  $('#bdTeamA').onchange = () => { BD.b.forms = BD.b.forms || {}; BD.b.forms.away = ''; $('#bdFormA').value = ''; bdApplySide('away'); };
+  $('#bdFormH').onchange = () => bdApplySide('home'); $('#bdFormA').onchange = () => bdApplySide('away');
+  ['#bdTeamH', '#bdTeamA'].forEach(id => $(id).addEventListener('pointerdown', () => { if (!$(id)._fresh) { $(id)._fresh = true; refreshBoardTeams(); setTimeout(() => { $(id)._fresh = false; }, 3000); } }));
   $('#bdBack').onclick = async () => {
     if (BD.rec) stopRecording(); BD.playing = false; await saveBoard(BD.b); BD.b = null;
     if (BD.returnTo === 'analysis' && ST.p) { showScreen('screen-analysis'); setTimeout(() => { resizeTimeline(); resizeOverlay(); scaleDash(); }, 50); }
