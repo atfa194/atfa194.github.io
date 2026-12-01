@@ -445,6 +445,13 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
 .tl-resizer::after{content:'';position:absolute;left:50%;top:2px;width:44px;height:3px;margin-left:-22px;border-radius:2px;background:#ffffff30}
 .tl-resizer:hover,.tl-resizer.on{background:var(--acc)}
 .tl-bar button.small{padding:1px 8px;font-size:12px}
+.dw-zoom{display:inline-flex;align-items:center;gap:3px;background:#ffffff0d;border-radius:8px;padding:2px 4px}.dw-zoom b{font-size:12px;min-width:46px;text-align:center}
+.dw-item{border:1px solid var(--line);border-radius:8px;margin:6px 8px;background:var(--bg3)}.dw-item.open{border-color:#00aeef88}
+.dw-h{display:flex;align-items:center;gap:6px;padding:6px 8px}.dw-t{font-variant-numeric:tabular-nums;color:var(--tx2);font-size:12px;min-width:52px}
+.dw-n{flex:1;cursor:pointer;min-width:0}.dw-n b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dw-n small{color:var(--tx3);font-size:11px}
+.dw-body{padding:4px 10px 8px;border-top:1px solid var(--line)}.dw-shapes{list-style:none;margin:6px 0 0;padding:0}
+.dw-shapes li{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13px;border-bottom:1px dashed #ffffff14}.dw-shapes li button{margin-left:auto;padding:0 7px}
+.dw-shapes .dot{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid #0006}
 
 /* ================= CELULAR (versión web) ================= */
 .screen{height:100dvh}
@@ -453,7 +460,7 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
 /* herramientas de dibujo minimizadas: solo una barrita */
 .draw-toolbar.min>*:not(.props):not(.dt-grip){display:none!important}
 .draw-toolbar.min .props{font-size:0}.draw-toolbar.min .props button{font-size:13px}
-.draw-toolbar.min .props>*:not(#dwMin):not(#dwSave):not(#dwUndo):not(#dwClose){display:none!important}
+.draw-toolbar.min .props>*:not(#dwMin):not(#dwSave):not(#dwUndo):not(#dwClose):not(.dw-zoom){display:none!important}
 body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setExpReset,body.nodir #bkDir,body.nodir #bkNow,body.web #btnBanco,body.web #btnChat,body.web .no-web{display:none!important}
 @media (max-width:760px){
   body{-webkit-text-size-adjust:100%}
@@ -677,6 +684,7 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
           <button data-st="events">Jugadas</button>
           <button data-st="players" class="adv">Jugadores</button>
           <button data-st="playlists">Listas de vídeo</button>
+          <button data-st="drawings" title="Todos los dibujos del partido: ver, editar o sacar indicaciones">✎ Dibujos</button>
         </div>
         <div class="side-body">
           <div id="st-panel" class="stab active"><div class="row" id="panelTools" style="margin-bottom:6px"></div><div id="recBar"></div><div class="active-tags" id="activeTags"></div><div class="dash-view" id="dashView"></div></div>
@@ -684,6 +692,7 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
           <div id="st-events" class="stab"></div>
           <div id="st-players" class="stab"></div>
           <div id="st-playlists" class="stab"></div>
+          <div id="st-drawings" class="stab"></div>
         </div>
       </aside>
     </div>
@@ -1973,10 +1982,31 @@ function resizeOverlay() {
   ov.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
   if (DRAW.active) drawRedraw(); else if (ST.hold) renderHoldDrawing();
 }
-function overlayRect() {
+function baseOverlayRect() {
   const box = $('#zoomWrap'); const m = master(); const v = m ? m.el : ST.liveEl;
   const cr = v ? vcrop(v) : { sw: 0, sh: 0 };
   return contentRect(box.clientWidth, box.clientHeight, cr.sw, cr.sh);
+}
+/** Rectángulo del vídeo en el lienzo de dibujo, teniendo en cuenta el zoom del vídeo */
+function overlayRect() {
+  const r = baseOverlayRect(); const z = ST.zoom || 1; if (z <= 1) return r;
+  return { x: r.x * z + ST.pan.x, y: r.y * z + ST.pan.y, w: r.w * z, h: r.h * z };
+}
+/** Zoom actual como "vista" guardable: factor y centro (0..1 dentro del vídeo) */
+function currentZoomView() {
+  if (!ST.zoom || ST.zoom <= 1.001) return null; const zw = $('#zoomWrap'); const r = baseOverlayRect(); const z = ST.zoom;
+  return { z, cx: clamp(((zw.clientWidth / 2 - ST.pan.x) / z - r.x) / r.w, 0, 1), cy: clamp(((zw.clientHeight / 2 - ST.pan.y) / z - r.y) / r.h, 0, 1) };
+}
+/** Calcula dónde queda el vídeo con una vista de zoom dentro de un lienzo W×H cuyo vídeo ocupa r */
+function zoomedRect(r, W, H, zv) {
+  if (!zv || !(zv.z > 1)) return r; const z = zv.z;
+  const tx = clamp(W / 2 - (r.x + zv.cx * r.w) * z, W - W * z, 0), ty = clamp(H / 2 - (r.y + zv.cy * r.h) * z, H - H * z, 0);
+  return { x: r.x * z + tx, y: r.y * z + ty, w: r.w * z, h: r.h * z, tx, ty };
+}
+function applyViewZoom(zv) {
+  const zw = $('#zoomWrap'); if (!zv || !(zv.z > 1)) { ST.zoom = 1; ST.pan = { x: 0, y: 0 }; }
+  else { const R = zoomedRect(baseOverlayRect(), zw.clientWidth, zw.clientHeight, zv); ST.zoom = zv.z; ST.pan = { x: R.tx, y: R.ty }; }
+  const zr = $('#zoomRange'); if (zr) zr.value = ST.zoom; applyZoom(); if (typeof drawZoomLabel === 'function') drawZoomLabel();
 }
 function applyZoom() {
   const zw = $('#zoomWrap'); const W = zw.clientWidth, H = zw.clientHeight;
@@ -2034,7 +2064,8 @@ function tick() {
 /* ---------------- Hold de dibujos (el vídeo se detiene sobre el dibujo) ---------------- */
 function startHold(d) {
   pause(); seek(d.time);
-  ST.hold = { d, resumeFree: !ST.playingEv, timer: setTimeout(() => endHold(true), Math.max(0.5, d.duration) * 1000) };
+  ST.hold = { d, resumeFree: !ST.playingEv, timer: setTimeout(() => endHold(true), Math.max(0.5, d.duration) * 1000), prevZoom: d.zoomView ? { z: ST.zoom, pan: { ...ST.pan } } : null };
+  if (d.zoomView) applyViewZoom(d.zoomView);
   if (d.cam != null && d.cam !== ST.mainCam && ST.vids[d.cam]) { ST.mainCam = d.cam; layoutVideos(); }
   setTimeout(renderHoldDrawing, 60); holdBarShow();
 }
@@ -2045,6 +2076,7 @@ function renderHoldDrawing() {
 }
 function endHold(resume) {
   if (!ST.hold) return; const h = ST.hold; clearTimeout(h.timer); ST.hold = null; holdBarShow();
+  if (h.prevZoom) { ST.zoom = h.prevZoom.z; ST.pan = h.prevZoom.pan; const zr = $('#zoomRange'); if (zr) zr.value = ST.zoom; applyZoom(); }
   const ov = $('#overlay'); if (!DRAW.active) ov.getContext('2d').clearRect(0, 0, ov.width, ov.height);
   if (resume && (ST.playingEv || h.resumeFree)) play();
 }
@@ -2059,6 +2091,7 @@ function drawingsNear(t, tol = 0.5) {
 function deleteDrawing(ev, d) {
   ev.drawings = (ev.drawings || []).filter(x => x !== d);
   if (ev.kind === 'draw' && !ev.drawings.length) deleteEvent(ev); else { markDirty(); renderSide(); }
+  if (ST.drawOpen) ST.drawOpen.delete(d.id);
   const ov = $('#overlay'); if (!DRAW.active) ov.getContext('2d').clearRect(0, 0, ov.width, ov.height);
   toast('🗑 Dibujo borrado');
 }
@@ -2384,6 +2417,35 @@ function renderSide() {
   if (tab === 'players') renderPlayersTab();
   if (tab === 'playlists') renderPlaylistTab();
   if (tab === 'exercise' && typeof renderExerciseTab === 'function') renderExerciseTab();
+  if (tab === 'drawings') renderDrawingsTab();
+}
+/* ---------------- Panel de dibujos: ver, editar, cambiar duración, sacar indicaciones o borrar ---------------- */
+const SHAPE_NAMES = { pen: 'Trazo libre', line: 'Línea', arrow: 'Flecha', curve: 'Flecha curva', wavy: 'Flecha ondulada', rect: 'Rectángulo', ellipse: 'Círculo', area: 'Zona', text: 'Texto', counter: 'Número', cross: 'Cruz', angle: 'Ángulo', ruler: 'Distancia', spot: 'Foco', magnifier: 'Lupa', link: 'Vínculo', player: 'Jugador', image: 'Imagen' };
+function shapeLabel(s) { const n = s.type === 'arrow' && s.dashed ? 'Flecha discontinua' : SHAPE_NAMES[s.type] || s.type; return n + (s.type === 'text' ? ` "${String(s.text || '').slice(0, 24)}"` : s.type === 'player' ? ` ${s.label || ''}` : s.type === 'counter' ? ` ${s.n}` : ''); }
+function renderDrawingsTab() {
+  const el = $('#st-drawings'); if (!el || !ST.p) return;
+  const all = []; ST.p.events.forEach(e => (e.drawings || []).forEach(d => all.push([e, d]))); all.sort((a, b) => a[1].time - b[1].time);
+  if (!all.length) { el.innerHTML = `<div class="empty" style="position:static;padding:20px">Todavía no hay dibujos en este partido.<br><br>Tocá <b>✎ Dibujar</b> arriba, dibujá sobre el vídeo y guardalo. Después aparecen acá para corregirlos.</div>`; return; }
+  const open = ST.drawOpen || (ST.drawOpen = new Set());
+  el.innerHTML = `<p class="tiny muted" style="margin:6px 8px">${all.length} dibujo(s). Tocá uno para ver sus indicaciones y sacar las que no quieras, o <b>✎ Editar</b> para cambiarlo.</p>` + all.map(([e, d], i) => `
+    <div class="dw-item${open.has(d.id) ? ' open' : ''}" data-dwi="${i}">
+      <div class="dw-h"><span class="dw-t">${fmt(d.time)}</span><span class="dw-n" data-dwa="toggle"><b>${esc(e.name)}</b><small>${d.shapes.length} indicación(es) · ${d.duration} s${d.zoomView ? ` · 🔍 ${d.zoomView.z.toFixed(1)}x` : ''}</small></span>
+        <button class="small" data-dwa="see" title="Ir y ver el dibujo">▶</button><button class="small primary" data-dwa="edit" title="Editar el dibujo">✎</button><button class="small" data-dwa="del" title="Borrar el dibujo">🗑</button></div>
+      ${open.has(d.id) ? `<div class="dw-body"><label class="tiny">Duración en pantalla <input type="number" min="0.5" step="0.5" value="${d.duration}" data-dwa="dur" style="width:64px"> s</label>${d.zoomView ? ' <button class="small" data-dwa="unzoom" title="Mostrar el vídeo completo en este dibujo">Quitar zoom</button>' : ''}
+        <ul class="dw-shapes">${d.shapes.map((s, k) => `<li><span class="dot" style="background:${esc(s.color || '#fff')}"></span>${esc(shapeLabel(s))}<button class="small" data-dws="${k}" title="Sacar esta indicación">✕</button></li>`).join('')}</ul></div>` : ''}
+    </div>`).join('');
+  el.onclick = async ev => {
+    const it = ev.target.closest('[data-dwi]'); if (!it) return; const [e, d] = all[+it.dataset.dwi];
+    const sk = ev.target.closest('[data-dws]');
+    if (sk) { const k = +sk.dataset.dws; if (d.shapes.length === 1) { if (await confirmBox('Es la última indicación: ¿borrar el dibujo entero?', 'Borrar', true)) deleteDrawing(e, d); return; } d.shapes.splice(k, 1); markDirty(); renderDrawingsTab(); if (ST.hold && ST.hold.d === d) renderHoldDrawing(); return; }
+    const a = ev.target.closest('[data-dwa]')?.dataset.dwa;
+    if (a === 'toggle') { open.has(d.id) ? open.delete(d.id) : open.add(d.id); renderDrawingsTab(); }
+    if (a === 'see') { if (DRAW.active) return toast('Terminá o cerrá el dibujo actual primero', 'warn'); cancelEvPlay(); ST.sel = e.id; seek(d.time); setTimeout(() => { startHold(d); ST.hold && (clearTimeout(ST.hold.timer), ST.hold.stopped = true, holdBarShow()); }, 150); }
+    if (a === 'edit') { if (DRAW.active) return toast('Terminá o cerrá el dibujo actual primero', 'warn'); endHold(false); cancelEvPlay(); editDrawing(e, d); }
+    if (a === 'del') { if (await confirmBox('¿Borrar este dibujo? No se puede recuperar.', 'Borrar', true)) { deleteDrawing(e, d); renderDrawingsTab(); } }
+    if (a === 'unzoom') { delete d.zoomView; markDirty(); renderDrawingsTab(); }
+  };
+  el.onchange = ev => { const inp = ev.target.closest('[data-dwa="dur"]'); if (!inp) return; const [, d] = all[+inp.closest('[data-dwi]').dataset.dwi]; d.duration = Math.max(0.5, +inp.value || 3); markDirty(); renderDrawingsTab(); };
 }
 function allTags(p = ST.p) { const s = new Set(); p.events.forEach(e => e.tags.forEach(t => s.add((t.group ? t.group + ': ' : '') + t.value))); return [...s].sort(); }
 function catList(p = ST.p) {
@@ -2766,7 +2828,7 @@ const TOOLS = [
   ['select', '↖', 'Seleccionar / mover (Supr borra)'], ['pen', '✎', 'Lápiz libre'], ['line', '╱', 'Línea'], ['arrow', '➜', 'Flecha'], ['dashed', '⇢', 'Flecha discontinua (pase)'],
   ['curve', '↝', 'Flecha curva libre (conducción)'], ['rect', '▭', 'Rectángulo'], ['ellipse', '◯', 'Elipse / círculo'], ['area', '⬠', 'Zona (clic en vértices, doble clic para cerrar)'],
   ['text', 'T', 'Texto'], ['counter', '①', 'Contador numerado'], ['cross', '✕', 'Cruz'], ['angle', '∠', 'Ángulo (3 clics)'], ['ruler', '📏', 'Distancia (calibrable)'],
-  ['spot', '🔦', 'Foco (oscurece el resto)'], ['magnifier', '🔍', 'Lupa'], ['link', '⛓', 'Vincular jugadores (clics, doble clic para terminar)'], ['player', '👤', 'Etiqueta de jugador'],
+  ['spot', '🔦', 'Foco (oscurece el resto)'], ['magnifier', '🔍', 'Lupa (círculo que agranda una parte)'], ['pan', '✋', 'Mover el vídeo cuando está con zoom'], ['link', '⛓', 'Vincular jugadores (clics, doble clic para terminar)'], ['player', '👤', 'Etiqueta de jugador'],
   ['image', '🖼', 'Insertar imagen'], ['eraser', '⌫', 'Borrador (clic sobre un trazo)']
 ];
 const SWATCHES = ['#ffeb3b', '#ffffff', '#ff3b30', '#34c759', '#0a84ff', '#ff9f0a', '#bf5af2', '#000000'];
@@ -2793,9 +2855,17 @@ function drawTbBindGrip(tb) {
   g.ondblclick = () => { SETTINGS.drawTbPos = null; saveSettings(); drawTbPlace(tb); };
   drawTbPlace(tb);
 }
+/* Zoom del vídeo mientras se dibuja (se guarda con el dibujo) */
+function drawZoomLabel() { const l = $('#dwZv'); if (l) l.textContent = '🔍 ' + (ST.zoom || 1).toFixed(1).replace('.0', '') + 'x'; }
+function drawZoomBy(f, cx, cy) {
+  const zw = $('#zoomWrap'); const W = zw.clientWidth, H = zw.clientHeight; const z0 = ST.zoom || 1; const z = clamp(z0 * f, 1, 6);
+  if (cx == null) { cx = W / 2; cy = H / 2; }
+  const k = z / z0; ST.pan.x = cx - (cx - ST.pan.x) * k; ST.pan.y = cy - (cy - ST.pan.y) * k; ST.zoom = z; if (z <= 1) ST.pan = { x: 0, y: 0 };
+  const zr = $('#zoomRange'); if (zr) zr.value = Math.min(4, z); applyZoom(); DRAW.zoomed = z > 1; drawZoomLabel(); drawRedraw();
+}
 function buildDrawToolbar() {
   const tb = $('#drawToolbar');
-  tb.innerHTML = `<div class="dt-grip" title="Arrastrá para mover el panel · doble clic: volver a su lugar">⠿⠿⠿ mover ⠿⠿⠿</div><div class="props"><button class="small m-only" id="dwMin" title="Ocultar o mostrar las herramientas">▾ Ocultar</button><button class="small primary" id="dwSave">💾 Guardar dibujo</button><span>Duración <input type="number" id="dwDur" min="0.5" step="0.5" value="${DRAW.duration}"> s</span><button class="small" id="dwUndo" title="Ctrl+Z">↶</button><button class="small" id="dwRedo" title="Ctrl+Y">↷</button><button class="small" id="dwClear">Limpiar</button><button class="small" id="dwPng">📷 PNG</button><button class="small" id="dwClose">Cerrar</button><span class="tiny">Ctrl+S guarda</span><button class="small help-q" data-help="dibujar">❓ Guía</button></div>
+  tb.innerHTML = `<div class="dt-grip" title="Arrastrá para mover el panel · doble clic: volver a su lugar">⠿⠿⠿ mover ⠿⠿⠿</div><div class="props"><button class="small m-only" id="dwMin" title="Ocultar o mostrar las herramientas">▾ Ocultar</button><button class="small primary" id="dwSave">💾 Guardar dibujo</button><span>Duración <input type="number" id="dwDur" min="0.5" step="0.5" value="${DRAW.duration}"> s</span><button class="small" id="dwUndo" title="Ctrl+Z">↶</button><button class="small" id="dwRedo" title="Ctrl+Y">↷</button><button class="small" id="dwClear">Limpiar</button><button class="small" id="dwPng">📷 PNG</button><span class="dw-zoom" title="Zoom al vídeo completo para llevar la atención a una zona. El dibujo guarda el zoom y al reproducir se acerca solo."><button class="small" id="dwZo">−</button><b id="dwZv">🔍 1x</b><button class="small" id="dwZi">＋</button><button class="small" id="dwZr" title="Ver el vídeo completo">↺</button></span><button class="small" id="dwClose">Cerrar</button><span class="tiny">Ctrl+S guarda</span><button class="small help-q" data-help="dibujar">❓ Guía</button></div>
   <div class="tools">${TOOLS.map(([k, ic, t]) => `<button data-tool="${k}" title="${t}" class="${DRAW.tool === k ? 'on' : ''}">${ic}</button>`).join('')}</div>
   <div class="props">${SWATCHES.map(c => `<span data-sw="${c}" style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${c};border:2px solid ${DRAW.color === c ? '#fff' : '#0006'};cursor:pointer"></span>`).join('')}
     <input type="color" id="dwColor" value="${DRAW.color}"> Grosor <input type="range" id="dwWidth" min="1" max="14" value="${DRAW.width}" style="width:70px">
@@ -2821,6 +2891,8 @@ function buildDrawToolbar() {
   $('#dwSave').onclick = saveDrawing; $('#dwPng').onclick = () => exportSnapshot(true);
   $('#dwClose').onclick = () => exitDrawMode();
   $('#dwMin').onclick = () => { const m = tb.classList.toggle('min'); $('#dwMin').textContent = m ? '🎨 Herramientas' : '▾ Ocultar'; };
+  $('#dwZi').onclick = () => drawZoomBy(1.25); $('#dwZo').onclick = () => drawZoomBy(1 / 1.25); $('#dwZr').onclick = () => { applyViewZoom(null); drawRedraw(); };
+  drawZoomLabel();
 }
 function applyStyleToSel() {
   const s = DRAW.shapes[DRAW.sel]; if (!s) return; pushUndo();
@@ -2830,7 +2902,7 @@ function enterDrawMode() {
   if (!ST.p) return;
   if (ST.layout === 'grid') { ST.layout = 'single'; $('#layoutSel').value = 'single'; layoutVideos(); }
   pause(); endHold(false);
-  ST.zoom = 1; $('#zoomRange').value = 1; applyZoom();
+  DRAW.zoomed = false;
   DRAW.active = true; DRAW.shapes = DRAW.shapes || []; DRAW.undo = []; DRAW.redo = []; DRAW.sel = null; DRAW.counter = 1; DRAW.duration = SETTINGS.drawDuration;
   if (!DRAW.editing) DRAW.shapes = [];
   $('#overlay').classList.add('drawing'); $('#drawToolbar').classList.add('show'); $('#btnDrawMode').classList.add('primary');
@@ -2841,12 +2913,14 @@ async function exitDrawMode(force = false) {
   if (!force && DRAW.shapes.length && DRAW.dirty) { if (!await confirmBox('Hay un dibujo sin guardar. ¿Descartarlo?', 'Descartar', true)) return; }
   removeTextInput(); finishMulti();
   DRAW.active = false; DRAW.editing = null; DRAW.shapes = []; DRAW.dirty = false; DRAW.cur = null;
+  if (ST.zoom > 1) { ST.zoom = 1; ST.pan = { x: 0, y: 0 }; const zr = $('#zoomRange'); if (zr) zr.value = 1; applyZoom(); }
   $('#overlay').classList.remove('drawing'); $('#drawToolbar').classList.remove('show'); $('#btnDrawMode').classList.remove('primary');
   const ov = $('#overlay'); ov.getContext('2d').clearRect(0, 0, ov.width, ov.height);
 }
 function editDrawing(ev, d) {
   ST.sel = ev.id; seek(d.time); pause();
   DRAW.editing = { evId: ev.id, drawId: d.id }; enterDrawMode(); DRAW.shapes = deep(d.shapes); DRAW.duration = d.duration; buildDrawToolbar();
+  setTimeout(() => { applyViewZoom(d.zoomView || null); drawRedraw(); }, 120);
   setTimeout(drawRedraw, 150);
 }
 function pushUndo() { DRAW.undo.push(JSON.stringify(DRAW.shapes)); if (DRAW.undo.length > 80) DRAW.undo.shift(); DRAW.redo = []; DRAW.dirty = true; }
@@ -2896,6 +2970,7 @@ function setupDrawing() {
   let drag = null;
   ov.addEventListener('pointerdown', async e => {
     if (!DRAW.active) return; e.preventDefault(); const pt = normPt(e); const T = DRAW.tool;
+    if (T === 'pan') { const sx = e.clientX, sy = e.clientY, ox = ST.pan.x, oy = ST.pan.y; ov.setPointerCapture(e.pointerId); drag = { kind: 'pan', sx, sy, ox, oy }; return; }
     const th = textEdgeHit(pt);
     if (th) { pushUndo(); const rr = overlayRect(); const W = rr.w, Hh = rr.h; const d0 = Math.max(4, Math.hypot((pt.x - th.cx) * W, (pt.y - th.cy) * Hh));
       drag = { kind: 'tsize', s: th.s, cx: th.cx, cy: th.cy, d0, size0: th.s.size || 26, W, H: Hh }; ov.setPointerCapture(e.pointerId); return; }
@@ -2919,6 +2994,7 @@ function setupDrawing() {
   });
   ov.addEventListener('pointermove', e => {
     if (!DRAW.active) return; const pt = normPt(e);
+    if (drag && drag.kind === 'pan') { ST.pan.x = drag.ox + e.clientX - drag.sx; ST.pan.y = drag.oy + e.clientY - drag.sy; applyZoom(); drawRedraw(); return; }
     if (drag && drag.kind === 'tsize') { const d = Math.hypot((pt.x - drag.cx) * drag.W, (pt.y - drag.cy) * drag.H); drag.s.size = Math.round(Math.min(200, Math.max(8, drag.size0 * d / drag.d0))); DRAW.size = drag.s.size; const si = $('#dwSize'); if (si) si.value = DRAW.size; drawRedraw(); return; }
     if (!drag) { const th = textEdgeHit(pt); ov.style.cursor = th ? (th.corner ? 'nwse-resize' : th.horiz ? 'ew-resize' : 'ns-resize') : ''; }
     if (drag && drag.kind === 'move' && DRAW.sel != null) { const s = DRAW.shapes[DRAW.sel]; const dx = pt.x - drag.last.x, dy = pt.y - drag.last.y; s.pts.forEach(p => { p.x += dx; p.y += dy; }); drag.last = pt; drawRedraw(); return; }
@@ -2938,6 +3014,7 @@ function setupDrawing() {
       drawRedraw();
     }
   });
+  ov.addEventListener('wheel', e => { if (!DRAW.active || !e.ctrlKey) return; e.preventDefault(); const b = $('#zoomWrap').getBoundingClientRect(); drawZoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - b.left, e.clientY - b.top); }, { passive: false });
   ov.addEventListener('dblclick', async e => {
     if (!DRAW.active) return;
     if (DRAW.cur && ['area', 'link'].includes(DRAW.cur.type)) { DRAW.cur.pts.pop(); finishMulti(); return; }
@@ -2979,6 +3056,7 @@ async function saveDrawing() {
     if (!DRAW.shapes.length) { toast('No hay nada dibujado todavía. Dibujá algo o escribí un texto (herramienta T).', 'warn'); return; }
     const t = getTime();
     const d = { id: uid(), time: t, duration: Math.max(0.5, +DRAW.duration || SETTINGS.drawDuration), shapes: deep(DRAW.shapes), cam: ST.mainCam };
+    const zv = currentZoomView(); if (zv) d.zoomView = zv;
     const ev = attachDrawing(d);
     DRAW.dirty = false; toast(`✎ Guardado en "${ev.name}" (${fmt(t)}, ${d.duration} s)`);
     exitDrawMode(true); renderSide(); highlightSel();
@@ -3112,7 +3190,9 @@ function exportSnapshot(withDrawing) {
   const vc = vcrop(v); const c = document.createElement('canvas'); c.width = Math.round(vc.sw); c.height = Math.round(vc.sh); const ctx = c.getContext('2d');
   ctx.drawImage(v, vc.sx, vc.sy, vc.sw, vc.sh, 0, 0, c.width, c.height);
   const shapes = DRAW.active ? DRAW.shapes : ST.hold ? ST.hold.d.shapes : [];
-  if (withDrawing !== false && shapes.length) renderShapes(ctx, shapes, { x: 0, y: 0, w: c.width, h: c.height }, v);
+  const zv = currentZoomView(); let rr = { x: 0, y: 0, w: c.width, h: c.height };
+  if (zv) { rr = zoomedRect(rr, c.width, c.height, zv); ctx.clearRect(0, 0, c.width, c.height); ctx.drawImage(v, vc.sx, vc.sy, vc.sw, vc.sh, rr.x, rr.y, rr.w, rr.h); }
+  if (withDrawing !== false && shapes.length) renderShapes(ctx, shapes, rr, v);
   c.toBlob(b => download(safeName(ST.p.name) + '_' + fmt(getTime()).replace(/[:.]/g, '-') + '.png', b), 'image/png');
 }
 
@@ -3325,11 +3405,11 @@ async function runRender(items, o, mime) {
 
   let rp = null; // progreso dentro de la jugada
   let SB = null; // pizarra al lado (pantalla dividida)
-  const drawBase = (src, overlays) => {
+  const drawBase = (src, overlays, zv) => {
     cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
     const VW = SB ? W / 2 : W;
     let r = { x: 0, y: 0, w: VW, h: H };
-    if (src && src.videoWidth) { const vc = vcrop(src); r = contentRect(VW, H, vc.sw, vc.sh); try { cx.drawImage(src, vc.sx, vc.sy, vc.sw, vc.sh, r.x, r.y, r.w, r.h); } catch (e) { } }
+    if (src && src.videoWidth) { const vc = vcrop(src); r = contentRect(VW, H, vc.sw, vc.sh); if (zv && zv.z > 1) r = zoomedRect(r, VW, H, zv); try { cx.save(); cx.beginPath(); cx.rect(0, 0, VW, H); cx.clip(); cx.drawImage(src, vc.sx, vc.sy, vc.sw, vc.sh, r.x, r.y, r.w, r.h); cx.restore(); } catch (e) { } }
     if (SB) {
       const sec = Math.min(SB.total, (performance.now() - SB.t0) / 1000); const { fi, t } = boardFrameAt(SB.b, sec);
       drawBoardFrame(SB.ctx, SB.b, fi, t, SB.w, SB.h, true, true);
@@ -3400,7 +3480,7 @@ async function runRender(items, o, mime) {
       else if (vid.paused && !vid.ended && performance.now() - stallSince > 1000) { await playOk(); stallSince = performance.now() - 1500; }
       if (pending.length && t >= pending[0].time - 0.02) {
         const d = pending.shift(); vid.pause();
-        await holdFrames(Math.max(0.5, d.duration), () => drawBase(vid, r => { renderShapes(cx, d.shapes, r, vid); lbl(); }));
+        await holdFrames(Math.max(0.5, d.duration), () => drawBase(vid, r => { renderShapes(cx, d.shapes, r, vid); lbl(); }, d.zoomView));
         if (cancelled) break; await vid.play().catch(() => { });
       }
       if (t >= stopAt || vid.ended) break;
