@@ -706,6 +706,7 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
     <header class="an-top">
       <button id="bdBack" class="ghost">← Pizarras</button>
       <input type="text" id="bdName" style="width:220px;font-weight:700">
+      <label class="period">Cancha <select id="bdSport"><option value="football">Fútbol 11</option><option value="futsal">Futsal</option></select></label>
       <label class="period">Vista <select id="bdView"></select></label>
       <label class="period" title="Elegí tu equipo: se coloca solo con la formación de su plantel">🔵 <select id="bdTeamH"></select></label>
       <label class="period" title="Elegí el rival: se coloca solo del otro lado con su formación">🔴 <select id="bdTeamA"></select></label>
@@ -947,8 +948,24 @@ async function loadSettings() { const s = await DB.get('kv', 'settings'); SETTIN
 async function saveSettings() { await DB.put('kv', 'settings', SETTINGS); }
 
 /* ---------------- Campos (SVG) ---------------- */
-const SPORTS = { football: 'Fútbol' }; // ATFAMatch es una app de fútbol
-function fieldSVG() {
+const SPORTS = { football: 'Fútbol 11', futsal: 'Futsal' };
+/* Cancha de futsal reglamentaria (40 × 20 m): áreas en "D" de 6 m, penal a 6 m y doble penal a 10 m, círculo central de 3 m, zonas de cambio */
+function futsalSVG() {
+  const st = 'fill="none" stroke="#fff" stroke-width="0.1"';
+  const area = (x, dir) => `<path d="M${x} 2.5 A6 6 0 0 ${dir > 0 ? 1 : 0} ${x + 6 * dir} 8.5 L${x + 6 * dir} 11.5 A6 6 0 0 ${dir > 0 ? 1 : 0} ${x} 17.5" ${st}/>`;
+  const dot = (x, y, r = 0.12) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/>`;
+  const sub = [10, 15, 25, 30].map(x => `<line x1="${x}" y1="19.6" x2="${x}" y2="20.4" ${st}/>`).join('');
+  const inner = `<rect x="0" y="0" width="40" height="20" fill="#2563a8"/>
+    <path d="M0 2.5 A6 6 0 0 1 6 8.5 L6 11.5 A6 6 0 0 1 0 17.5 Z" fill="#e8893a"/><path d="M40 2.5 A6 6 0 0 0 34 8.5 L34 11.5 A6 6 0 0 0 40 17.5 Z" fill="#e8893a"/>
+    <circle cx="20" cy="10" r="3" fill="#e8893a"/>
+    <rect x="0" y="0" width="40" height="20" ${st}/><line x1="20" y1="0" x2="20" y2="20" ${st}/><circle cx="20" cy="10" r="3" ${st}/>${area(0, 1)}${area(40, -1)}
+    ${dot(20, 10)}${dot(6, 10)}${dot(34, 10)}${dot(10, 10)}${dot(30, 10)}
+    <path d="M0 0.25 A0.25 0.25 0 0 0 0.25 0" ${st}/><path d="M39.75 0 A0.25 0.25 0 0 0 40 0.25" ${st}/><path d="M0 19.75 A0.25 0.25 0 0 1 0.25 20" ${st}/><path d="M39.75 20 A0.25 0.25 0 0 1 40 19.75" ${st}/>${sub}
+    <rect x="-1" y="8.5" width="1" height="3" fill="#ffffff22" stroke="#fff" stroke-width="0.1"/><rect x="40" y="8.5" width="1" height="3" fill="#ffffff22" stroke="#fff" stroke-width="0.1"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5 -1.5 43 23" width="860" height="460"><rect x="-1.5" y="-1.5" width="43" height="23" fill="#1b3f6b"/>${inner}</svg>`;
+}
+function fieldSVG(sport) {
+  if (sport === 'futsal') return futsalSVG();
   const st = 'fill="none" stroke="#fff" stroke-width="0.35"';
   const inner = `<rect x="0" y="0" width="105" height="68" ${st}/><line x1="52.5" y1="0" x2="52.5" y2="68" ${st}/><circle cx="52.5" cy="34" r="9.15" ${st}/>
     <rect x="0" y="13.84" width="16.5" height="40.32" ${st}/><rect x="88.5" y="13.84" width="16.5" height="40.32" ${st}/>
@@ -3687,7 +3704,8 @@ const CROPS = { full: ['Campo completo', null], own: ['Tercio defensivo', { x: 0
 /** El encuadre conserva la proporción del campo (w = h en coordenadas normalizadas) */
 function normCrop(c) { if (!c) return null; const w = clamp(c.w, 0.1, 1); const cy = c.y + c.h / 2; return { x: clamp(c.x, 0, 1 - w), y: clamp(cy - w / 2, 0, 1 - w), w, h: w }; }
 function cropKey(b) { if (!b.crop) return 'full'; for (const [k, v] of Object.entries(CROPS)) if (v[1] && Math.abs(v[1].x - b.crop.x) < 1e-3 && Math.abs(v[1].w - b.crop.w) < 1e-3 && Math.abs(v[1].y - b.crop.y) < 1e-3) return k; return 'custom'; }
-const SPORT_M = { football: 1 };
+const SPORT_M = { football: 1, futsal: 1 };
+const isFutsal = b => b && b.sport === 'futsal';
 const SHEET_FIELDS = [['objective', 'Objetivo'], ['duration', 'Duración (min)'], ['series', 'Series / repeticiones'], ['rest', 'Descanso'], ['space', 'Espacio (m × m)'], ['players', 'Jugadores'], ['level', 'Categoría / nivel'], ['intensity', 'Intensidad'], ['coaching', 'Consignas / puntos clave']];
 const PHASES = ['Calentamiento', 'Parte principal', 'Vuelta a la calma'];
 const saveBoard = b => { b.updated = Date.now(); return DB.put('boards', b.id, b); };
@@ -3702,6 +3720,7 @@ const saveSessions = () => DB.put('kv', 'sessions', APP.sessions);
 /* ============ Geometría ============ */
 function boardSize(b) {
   const v = b.view || b;
+  if (isFutsal(b)) { if (v === 'half') return { W: 760, H: 760 }; if (v === 'vertical') return { W: 560, H: 1047 }; if (v === 'full') return { W: 1100, H: 588 }; }
   if (v === 'half') return { W: 876, H: 720 };
   if (v === 'vertical') return { W: 600, H: 904 };
   if (v === 'image' && b.bgW) { const W = 1100; return { W, H: Math.round(W * b.bgH / b.bgW) }; }
@@ -3710,6 +3729,11 @@ function boardSize(b) {
 /** Geometría del campo en metros para cada vista: conversión a lienzo y metros por unidad normalizada */
 function fieldGeom(b, W, H) {
   const k = SPORT_M[b.sport] || 1;
+  if (isFutsal(b)) {
+    if (b.view === 'vertical') return { lx: 23, ly: 43, to: (xm, ym) => [(ym + 1.5) / 23 * W, H - (xm + 1.5) / 43 * H], field: true, futsal: true };
+    if (b.view === 'half') return { lx: 23, ly: 23, to: (xm, ym) => [W - (ym + 1.5) / 23 * W, (xm - 18.5) / 23 * H], field: true, futsal: true };
+    if (b.view === 'full') { const c = b.crop || { x: 0, y: 0, w: 1, h: 1 }; return { lx: 43 * c.w, ly: 23 * c.h, to: (xm, ym) => [((xm + 1.5) / 43 - c.x) / c.w * W, ((ym + 1.5) / 23 - c.y) / c.h * H], field: true, futsal: true }; }
+  }
   if (b.view === 'vertical') return { lx: 73 * k, ly: 110 * k, to: (xm, ym) => [(ym + 2.5) / 73 * W, H - (xm + 2.5) / 110 * H], field: true };
   if (b.view === 'half') return { lx: 73 * k, ly: 59.95 * k, to: (xm, ym) => [W - (ym + 2.5) / 73 * W, (xm - 47.55) / 59.95 * H], field: true };
   if (b.view === 'full') { const c = b.crop || { x: 0, y: 0, w: 1, h: 1 }; return { lx: 110 * k * c.w, ly: 73 * k * c.h, to: (xm, ym) => [((xm + 2.5) / 110 - c.x) / c.w * W, ((ym + 2.5) / 73 - c.y) / c.h * H], field: true }; }
@@ -3722,11 +3746,12 @@ function drawField(ctx, b, W, H) {
   const img = bgImg(fieldURL(b.sport)); if (!img.complete || !img.naturalWidth) { ctx.fillStyle = '#2e8b57'; ctx.fillRect(0, 0, W, H); return; }
   const IW = img.naturalWidth, IH = img.naturalHeight;
   if (b.view === 'full') { const c = b.crop; if (c) { ctx.fillStyle = '#2e8b57'; ctx.fillRect(0, 0, W, H); ctx.drawImage(img, c.x * IW, c.y * IH, c.w * IW, c.h * IH, 0, 0, W, H); } else ctx.drawImage(img, 0, 0, W, H); }
-  else if (b.view === 'half') { ctx.save(); ctx.translate(W, 0); ctx.rotate(Math.PI / 2); ctx.drawImage(img, IW * 0.455, 0, IW * 0.545, IH, 0, 0, H, W); ctx.restore(); }
+  else if (b.view === 'half') { const hf = isFutsal(b) ? 20 / 43 : 0.455; ctx.save(); ctx.translate(W, 0); ctx.rotate(Math.PI / 2); ctx.drawImage(img, IW * hf, 0, IW * (1 - hf), IH, 0, 0, H, W); ctx.restore(); }
   else { ctx.save(); ctx.translate(0, H); ctx.rotate(-Math.PI / 2); ctx.drawImage(img, 0, 0, H, W); ctx.restore(); }
 }
 function drawZones(ctx, b, W, H) {
-  const z = b.zones || {}; const g = fieldGeom(b, W, H); const k = SPORT_M[b.sport] || 1;
+  const z = b.zones || {}; const g0 = fieldGeom(b, W, H); const k = SPORT_M[b.sport] || 1;
+  const g = g0.futsal ? { ...g0, to: (xm, ym) => g0.to(xm * 40 / 105, ym * 20 / 68) } : g0;
   const line = (x1, y1, x2, y2) => { const a = g.to(x1, y1), c = g.to(x2, y2); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...c); ctx.stroke(); };
   ctx.save();
   if (b.grid) {
@@ -3914,9 +3939,10 @@ async function renderBoards() {
   $('#bdQ').oninput = e => { BD.q = e.target.value; draw(); };
   $('#bdNew').onclick = async () => {
     const r = await modal({ title: 'Nueva pizarra', narrow: true, enterValue: true, body: `<div class="form"><label>Nombre</label><input type="text" id="nb-n" value="Nueva pizarra" autofocus>
+      <label>Cancha</label><select id="nb-s">${Object.entries(SPORTS).map(([k, v]) => `<option value="${k}" ${k === (SETTINGS.lastSport || 'football') ? 'selected' : ''}>${v}</option>`).join('')}</select>
       <label>Vista</label><select id="nb-v">${Object.entries(BOARD_VIEWS).filter(([k]) => k !== 'image').map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
       <label>Carpeta</label><input type="text" id="nb-c" list="nb-cl" value="${esc(BD.catF || '')}" placeholder="Ej.: Salida de balón"><datalist id="nb-cl">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>`,
-      buttons: [{ label: 'Cancelar' }, { label: 'Crear', cls: 'primary', onClick: m => ({ n: $('#nb-n', m).value || 'Nueva pizarra', s: 'football', v: $('#nb-v', m).value, c: $('#nb-c', m).value }) }] });
+      buttons: [{ label: 'Cancelar' }, { label: 'Crear', cls: 'primary', onClick: m => ({ n: $('#nb-n', m).value || 'Nueva pizarra', s: (SETTINGS.lastSport = $('#nb-s', m).value),  v: $('#nb-v', m).value, c: $('#nb-c', m).value }) }] });
     if (!r) return; const b = newBoard(r.s, r.v); b.name = r.n; b.category = r.c; APP.boards.push(b); await saveBoard(b); openBoard(b);
   };
   $('#bdLib').onclick = libraryDialog;
@@ -3929,7 +3955,8 @@ function openBoard(b, returnTo = null) {
   b.sheet = b.sheet || {}; b.zones = b.zones || {};
   showScreen('screen-board');
   $('#bdName').value = b.name;
-  b.sport = 'football';
+  b.sport = b.sport === 'futsal' ? 'futsal' : 'football';
+  $('#bdSport').value = b.sport;
   $('#bdView').innerHTML = Object.entries(BOARD_VIEWS).filter(([k]) => k !== 'image' || b.bg).map(([k, v]) => `<option value="${k}" ${k === b.view ? 'selected' : ''}>${v}</option>`).join('');
   $('#bdTools').innerHTML = BTOOLS.map(([k, ic, t]) => `<button data-bt="${k}" title="${t}" class="${BD.tool === k ? 'on' : ''}">${ic}</button>`).join('');
   fillBoardTeamSelects(b);
@@ -4056,7 +4083,8 @@ function fillBoardTeamSelects(b) {
 }
 function placeFormation(teamId, side, form, replace = false) {
   const b = BD.b; const t = APP.teams.find(x => x.id === teamId); if (!t) return;
-  const lines = formationLines(form);
+  let lines = formationLines(form);
+  if (isFutsal(b) && lines.reduce((a, n) => a + n, 0) > 4) lines = [2, 2];
   const players = t.players.filter(p => p.active !== false).slice(0, 1 + lines.reduce((a, n) => a + n, 0)); if (!players.length) return toast('El equipo no tiene jugadores', 'warn');
   bdPush(); if (replace) removeTeamFromBoard(b, side);
   const pts = [{ fx: 0.04, fy: 0.5 }];
@@ -4162,6 +4190,7 @@ function setupBoard() {
   $('#bdName').oninput = e => { BD.b.name = e.target.value; bdChanged(); };
 
   $('#bdView').onchange = e => { bdPush(); BD.b.view = e.target.value; bdChanged(); };
+  $('#bdSport').onchange = e => { bdPush(); BD.b.sport = e.target.value; BD.b.crop = null; SETTINGS.lastSport = e.target.value; saveSettings(); bdChanged(); renderBoardSide(); };
   $('#bdTeamH').onchange = e => bdSetTeam('home', e.target.value);
   $('#bdTeamA').onchange = e => bdSetTeam('away', e.target.value);
   $('#bdBack').onclick = async () => {
@@ -4252,19 +4281,51 @@ async function playBoard(onFrame, target) {
   const ok = BD.playing; BD.playing = false; if (!target) { renderBoardSide(); drawBoard(); } return ok;
 }
 async function exportBoardVideo() {
-  const b = BD.b; const c = $('#bdCanvas');
-  if (!c.captureStream || !window.MediaRecorder) return toast('Este navegador no permite exportar vídeo', 'bad');
-  await loadExportDir(); const useDir = !!EXPORT_DIR && await exportDirReady(true);
-  const ms = videoMimes(); const mime = ms[SETTINGS.renderFormat] || ms.mp4 || ms.webm || ''; const stream = c.captureStream(30); const chunks = [];
-  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: videoBitrate(1080, SETTINGS.renderQuality) } : undefined); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-  toast(`🎬 Grabando el recorrido completo: ${b.frames.length} paso(s), ${boardDuration(b).toFixed(1)} s… no cambies de ventana`); rec.start(250);
-  const ctx = c.getContext('2d'); const { W, H } = boardSize(b);
-  BD.frame = 0; drawBoardFrame(ctx, b, 0, 0, W, H, true); await sleep(800);
-  const ok = await playBoard(() => { });
-  drawBoardFrame(ctx, b, b.frames.length - 1, 0, W, H, true); await sleep(1200);
+  const b = BD.b;
+  if (!HTMLCanvasElement.prototype.captureStream || !window.MediaRecorder) return toast('Este navegador no permite exportar vídeo', 'bad');
+  await loadExportDir();
+  const mimes = videoMimes(); const canPickDir = !!window.showDirectoryPicker || await localSrvUp();
+  const fmtSel = SETTINGS.renderFormat === 'webm' || !mimes.mp4 ? 'webm' : 'mp4';
+  const { W, H } = boardSize(b); const secs = boardDuration(b) + 2;
+  const resSel = SETTINGS.boardRes || 1080, qSel = SETTINGS.renderQuality || 'med', fpsSel = SETTINGS.renderFps || 30;
+  const body = document.createElement('div');
+  body.innerHTML = `<div class="form">
+    <label>Nombre del archivo</label><input type="text" id="bx-n" value="${esc(safeName(b.name || 'pizarra'))}">
+    <label>Guardar en</label><div class="row"><span id="bx-dir" class="grow" style="padding:6px 8px;background:var(--bg2,#0b0e12);border-radius:6px">${exportDirLabel()}</span>${canPickDir ? '<button class="small primary" id="bx-pick">📁 Elegir carpeta…</button>' : ''}</div>
+    ${canPickDir ? `<span></span><label class="chk" style="font-size:13px"><input type="checkbox" id="bx-ask" ${SETTINGS.askExportDir === false ? '' : 'checked'}> Preguntar dónde guardar cada vez que exporto</label>` : ''}
+    <label>Formato</label><select id="bx-fmt">${mimes.mp4 ? `<option value="mp4" ${fmtSel === 'mp4' ? 'selected' : ''}>MP4 (recomendado, se abre en todos lados)</option>` : ''}${mimes.webm ? `<option value="webm" ${fmtSel === 'webm' ? 'selected' : ''}>WebM</option>` : ''}</select>
+    <label>Resolución</label><select id="bx-res">${[[720, '720p (HD)'], [1080, '1080p (Full HD)'], [1440, '1440p (2K)'], [2160, '2160p (4K)']].map(([r, l]) => `<option value="${r}" ${r === resSel ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <label>Calidad</label><select id="bx-q">${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}" ${k === qSel ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
+    <label>Fotogramas</label><select id="bx-fps"><option value="30" ${fpsSel != 60 ? 'selected' : ''}>30 por segundo</option><option value="60" ${fpsSel == 60 ? 'selected' : ''}>60 por segundo (más fluido)</option></select>
+    <label>Tamaño aprox.</label><span class="tiny" id="bx-size"></span></div>
+    <p class="tiny muted" style="margin-bottom:0">Graba el recorrido completo (${b.frames.length} paso(s), ${boardDuration(b).toFixed(1)} s). Mientras graba, no cambies de ventana.</p>`;
+  const upd = () => { const h = +$('#bx-res', body).value; const mb = videoBitrate(h, $('#bx-q', body).value, +$('#bx-fps', body).value) * secs / 8 / 1048576; $('#bx-size', body).textContent = `≈ ${mb < 1 ? mb.toFixed(1) : Math.round(mb)} MB`; };
+  body.addEventListener('change', upd); upd();
+  const pk = $('#bx-pick', body); if (pk) pk.onclick = async () => { if (await chooseExportDir()) $('#bx-dir', body).innerHTML = exportDirLabel(); };
+  const o = await modal({ title: '🎬 Exportar animación de la pizarra', body, buttons: [{ label: 'Cancelar' }, { label: '🎬 Exportar', cls: 'primary', onClick: async m => {
+    const ask = $('#bx-ask', m);
+    if (ask) { SETTINGS.askExportDir = ask.checked; if (ask.checked) { const h = await chooseExportDir(); if (!h) { toast('Elegí la carpeta donde guardar el vídeo (o destildá "Preguntar dónde guardar")', 'warn'); return false; } $('#bx-dir', m).innerHTML = exportDirLabel(); } }
+    const r = { name: $('#bx-n', m).value || 'pizarra', fmt: $('#bx-fmt', m).value, h: +$('#bx-res', m).value, q: $('#bx-q', m).value, fps: +$('#bx-fps', m).value };
+    Object.assign(SETTINGS, { boardRes: r.h, renderQuality: r.q, renderFps: r.fps, renderFormat: r.fmt }); saveSettings(); return r; } }] });
+  if (!o) return;
+  const useDir = !!EXPORT_DIR && await exportDirReady(true);
+  const mime = mimes[o.fmt] || mimes.mp4 || mimes.webm || '';
+  // lienzo de grabación a la resolución elegida (se dibuja nítido, no se estira)
+  const sc = o.h / H; const oc = document.createElement('canvas'); oc.width = Math.round(W * sc / 2) * 2; oc.height = Math.round(H * sc / 2) * 2;
+  const octx = oc.getContext('2d'); octx.scale(oc.width / W, oc.height / H);
+  const vis = $('#bdCanvas'); const vctx = vis.getContext('2d'); const mirror = () => { vctx.clearRect(0, 0, vis.width, vis.height); vctx.drawImage(oc, 0, 0, vis.width, vis.height); };
+  const stream = oc.captureStream(o.fps); const chunks = [];
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: videoBitrate(o.h, o.q, o.fps) } : undefined); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  toast(`🎬 Grabando la animación en ${o.h}p… no cambies de ventana`); rec.start(250);
+  BD.frame = 0; drawBoardFrame(octx, b, 0, 0, W, H, true); mirror(); await sleep(800);
+  const ok = await playBoard(mirror, oc);
+  drawBoardFrame(octx, b, b.frames.length - 1, 0, W, H, true); mirror(); await sleep(1200);
   await new Promise(r => { rec.onstop = r; rec.stop(); }); stream.getTracks().forEach(t => t.stop());
+  drawBoard();
   if (!ok) return toast('Exportación cancelada', 'warn');
-  const r = await saveExport(safeName(b.name) + '.' + (mime.includes('mp4') ? 'mp4' : 'webm'), new Blob(chunks, { type: (mime || 'video/webm').split(';')[0] }), useDir); toast('Vídeo de la pizarra exportado ' + (r.folder ? `en "${r.folder}"` : 'en Descargas'));
+  const res = await saveExport(safeName(o.name) + '.' + (mime.includes('mp4') ? 'mp4' : 'webm'), new Blob(chunks, { type: (mime || 'video/webm').split(';')[0] }), useDir);
+  toast('🎬 Vídeo de la pizarra guardado ' + (res && res.path ? `en ${res.path}` : res && res.folder ? `en "${res.folder}"` : 'en Descargas'));
+  if (res && res.dir && typeof openExportFolder === 'function') { const t = $('#toasts .toast:last-child'); if (t) { t.style.pointerEvents = 'auto'; t.style.cursor = 'pointer'; t.title = 'Abrir la carpeta'; t.onclick = () => openExportFolder(res.dir); } }
 }
 
 /* ============ Ficha PDF, sesiones, playlists ============ */
