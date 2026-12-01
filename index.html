@@ -710,7 +710,7 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
       <label class="period">Vista <select id="bdView"></select></label>
       <label class="period" title="Elegí tu equipo: se coloca solo con la formación de su plantel">🔵 <select id="bdTeamH"></select></label>
       <label class="period" title="Elegí el rival: se coloca solo del otro lado con su formación">🔴 <select id="bdTeamA"></select></label>
-      <div class="an-actions"><button id="bdUndo" title="Deshacer (Ctrl+Z)">↶</button><button id="bdPng">📷 PNG</button><button id="bdVideo" class="primary" title="Graba la animación completa (todos los pasos) y la guarda como vídeo MP4 en tu carpeta de exportación">🎬 Exportar animación (vídeo)</button><button id="bdPdf">🖨 PDF</button><button id="bdJson">⇩ Archivo</button><button id="bdToPl">＋ A playlist</button></div>
+      <div class="an-actions"><button id="bdUndo" title="Deshacer (Ctrl+Z)">↶</button><button id="bdSaveEx" title="Guarda una copia de esta pizarra como ejercicio nuevo en la biblioteca (⭐ Mis ejercicios)">⭐ Guardar como ejercicio</button><button id="bdPng">📷 PNG</button><button id="bdVideo" class="primary" title="Graba la animación completa (todos los pasos) y la guarda como vídeo MP4 en tu carpeta de exportación">🎬 Exportar animación (vídeo)</button><button id="bdPdf">🖨 PDF</button><button id="bdJson">⇩ Archivo</button><button id="bdToPl">＋ A playlist</button></div>
     </header>
     <div class="bd-body"><div class="bd-tools" id="bdTools"></div><div class="bd-stage"><canvas id="bdCanvas"></canvas></div><aside class="bd-side" id="bdSide"></aside></div>
   </section>
@@ -4198,6 +4198,7 @@ function setupBoard() {
   $('#bdName').oninput = e => { BD.b.name = e.target.value; bdChanged(); };
 
   $('#bdView').onchange = e => { bdPush(); BD.b.view = e.target.value; bdChanged(); };
+  $('#bdSaveEx').onclick = () => saveBoardAsExercise();
   $('#bdSport').onchange = e => { bdPush(); BD.b.sport = e.target.value; BD.b.crop = null; SETTINGS.lastSport = e.target.value; saveSettings(); bdChanged(); renderBoardSide(); };
   $('#bdTeamH').onchange = e => bdSetTeam('home', e.target.value);
   $('#bdTeamA').onchange = e => bdSetTeam('away', e.target.value);
@@ -4710,17 +4711,53 @@ function buildTemplate(tpl) {
   if (b.frames.length > 1 && !b.frames[b.frames.length - 1].shapes.length && b.frames.length > 2) { /* último paso sólo posiciones */ }
   return b;
 }
+/* ---- Mis ejercicios: copias propias guardadas desde la pizarra (nunca reemplazan al original) ---- */
+async function loadMyExercises() { return (await DB.get('kv', 'myExercises')) || []; }
+async function saveMyExercises(a) { await DB.put('kv', 'myExercises', a); }
+function boardSnapshot(b) { const c = deep(b); delete c.id; return c; }
+async function addMyExercise(b, name, cat) {
+  const a = await loadMyExercises();
+  a.unshift({ id: uid(), name: name || b.name || 'Ejercicio', cat: cat || 'Mis ejercicios', saved: Date.now(), board: boardSnapshot(b) });
+  await saveMyExercises(a); return a[0];
+}
+/** Botón ⭐ de la pizarra: guarda una COPIA como ejercicio nuevo en "Mis ejercicios" */
+async function saveBoardAsExercise(b = BD.b) {
+  if (!b) return;
+  const mine = await loadMyExercises(); const cats = [...new Set(['Mis ejercicios', ...mine.map(x => x.cat)])];
+  const r = await modal({ title: '⭐ Guardar como ejercicio', narrow: true, enterValue: true, body: `<p class="muted" style="margin-top:0">Se guarda una <b>copia nueva</b> en la biblioteca, en <b>⭐ Mis ejercicios</b>. Lo que ya estaba guardado no se modifica.</p>
+    <div class="form"><label>Nombre</label><input type="text" id="mx-n" value="${esc(b.name || 'Ejercicio')}" autofocus>
+    <label>Carpeta</label><input type="text" id="mx-c" list="mx-cl" value="${esc(b.category || 'Mis ejercicios')}"><datalist id="mx-cl">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>`,
+    buttons: [{ label: 'Cancelar' }, { label: '⭐ Guardar', cls: 'primary', onClick: m => ({ n: $('#mx-n', m).value.trim() || b.name || 'Ejercicio', c: $('#mx-c', m).value.trim() || 'Mis ejercicios' }) }] });
+  if (!r) return;
+  await addMyExercise(b, r.n, r.c); toast(`⭐ "${r.n}" guardado en Mis ejercicios`);
+}
+function boardFromSnapshot(snap, name) { const b = deep(snap); b.id = uid(); b.name = name || b.name; b.created = b.updated = Date.now(); b.teams = b.teams || {}; return b; }
 async function libraryDialog(opts = {}) {
-  const T = libraryTemplates();
+  const T = libraryTemplates(); const M = await loadMyExercises();
   const body = document.createElement('div');
   const cats = [...new Set(T.map(t => t.cat))];
-  body.innerHTML = `<p class="muted">Elegí un ejercicio para crear una copia editable (con ficha, pasos animados y material). Tocá ▶ en la pizarra para ver la animación.</p><div class="row lib-cats" style="flex-wrap:wrap;gap:6px;margin-bottom:10px"><button class="small primary" data-cat="">Todos (${T.length})</button>${cats.map(c => `<button class="small" data-cat="${esc(c)}">${esc(c)} (${T.filter(t => t.cat === c).length})</button>`).join('')}<input type="text" id="libQ" placeholder="Buscar…" style="margin-left:auto;width:180px"></div><div class="cards">${T.map((t, i) => { const b = buildTemplate(t); return `<div class="card" data-lcat="${esc(t.cat)}" data-lq="${esc((t.name + ' ' + t.cat + ' ' + (t.sheet.objective || '')).toLowerCase())}"><div class="ttl">${esc(t.name)}</div><div class="tiny">${esc(t.cat)} · ${b.frames.length} paso(s) · ${esc(t.sheet.duration || '')} min</div><img src="${boardThumb(b)}" style="width:100%;border-radius:6px"><div class="tiny">${esc(t.sheet.objective || '')}</div><div class="acts"><button class="primary" data-tpl="${i}">Usar este ejercicio</button></div></div>`; }).join('')}</div>`;
-  let cat = '';
-  const filt = () => { const q = ($('#libQ', body).value || '').toLowerCase(); $$('[data-lcat]', body).forEach(c => c.style.display = (!cat || c.dataset.lcat === cat) && (!q || c.dataset.lq.includes(q)) ? '' : 'none'); $$('[data-cat]', body).forEach(x => x.classList.toggle('primary', x.dataset.cat === cat)); };
-  $$('[data-cat]', body).forEach(x => x.onclick = () => { cat = x.dataset.cat; filt(); }); $('#libQ', body).oninput = filt;
-  const r = await modal({ title: '📚 Biblioteca de ejercicios', wide: true, body, onOpen: m => $$('[data-tpl]', m).forEach(b => b.onclick = () => m.close(+b.dataset.tpl)), buttons: [{ label: 'Cerrar' }] });
-  if (r == null) return;
-  const b = buildTemplate(T[r]); if (!APP.boards) await loadBoards(); APP.boards.push(b); await saveBoard(b); if (opts.noOpen) return b; openBoard(b);
+  const mineCard = (x, i) => { const b = boardFromSnapshot(x.board); return `<div class="card" data-lcat="__mine" data-lq="${esc((x.name + ' ' + x.cat + ' ' + ((b.sheet || {}).objective || '')).toLowerCase())}"><div class="ttl">⭐ ${esc(x.name)}</div><div class="tiny">${esc(x.cat)} · ${b.frames.length} paso(s) · guardado ${new Date(x.saved).toLocaleDateString()}</div><img src="${boardThumb(b)}" style="width:100%;border-radius:6px"><div class="tiny">${esc((b.sheet || {}).objective || '')}</div><div class="acts"><button class="primary" data-mine="${i}">Usar este ejercicio</button><button class="small" data-mdup="${i}" title="Guardar una copia nueva">⧉ Copiar</button><button class="small danger" data-mdel="${i}" title="Borrar de Mis ejercicios">🗑</button></div></div>`; };
+  body.innerHTML = `<p class="muted">Elegí un ejercicio para crear una copia editable (con ficha, pasos animados y material). El ejercicio original nunca se modifica. Para guardar uno tuyo, usá <b>⭐ Guardar como ejercicio</b> en la pizarra.</p><div class="row lib-cats" style="flex-wrap:wrap;gap:6px;margin-bottom:10px"><button class="small primary" data-cat="">Todos (${T.length + M.length})</button><button class="small" data-cat="__mine">⭐ Mis ejercicios (${M.length})</button>${cats.map(c => `<button class="small" data-cat="${esc(c)}">${esc(c)} (${T.filter(t => t.cat === c).length})</button>`).join('')}<input type="text" id="libQ" placeholder="Buscar…" style="margin-left:auto;width:180px"></div>
+    ${M.length ? '' : '<p class="tiny muted" data-lcat="__mine" style="display:none">Todavía no guardaste ejercicios propios. Abrí una pizarra y tocá <b>⭐ Guardar como ejercicio</b>.</p>'}
+    <div class="cards">${M.map(mineCard).join('')}${T.map((t, i) => { const b = buildTemplate(t); return `<div class="card" data-lcat="${esc(t.cat)}" data-lq="${esc((t.name + ' ' + t.cat + ' ' + (t.sheet.objective || '')).toLowerCase())}"><div class="ttl">${esc(t.name)}</div><div class="tiny">${esc(t.cat)} · ${b.frames.length} paso(s) · ${esc(t.sheet.duration || '')} min</div><img src="${boardThumb(b)}" style="width:100%;border-radius:6px"><div class="tiny">${esc(t.sheet.objective || '')}</div><div class="acts"><button class="primary" data-tpl="${i}">Usar este ejercicio</button><button class="small" data-tsave="${i}" title="Guardar una copia en Mis ejercicios para modificarla">⭐ Copiar a Mis ejercicios</button></div></div>`; }).join('')}</div>`;
+  let cat = opts.mine ? '__mine' : '';
+  const filt = () => { const q = ($('#libQ', body).value || '').toLowerCase(); $$('[data-lcat]', body).forEach(c => c.style.display = (!cat || c.dataset.lcat === cat) && (!q || (c.dataset.lq || '').includes(q)) ? '' : 'none'); $$('[data-cat]', body).forEach(x => x.classList.toggle('primary', x.dataset.cat === cat)); };
+  $$('[data-cat]', body).forEach(x => x.onclick = () => { cat = x.dataset.cat; filt(); }); $('#libQ', body).oninput = filt; filt();
+  const r = await modal({ title: '📚 Biblioteca de ejercicios', wide: true, body, onOpen: m => {
+    $$('[data-tpl]', m).forEach(b => b.onclick = () => m.close({ k: 'tpl', i: +b.dataset.tpl }));
+    $$('[data-mine]', m).forEach(b => b.onclick = () => m.close({ k: 'mine', i: +b.dataset.mine }));
+    $$('[data-mdel]', m).forEach(b => b.onclick = () => m.close({ k: 'del', i: +b.dataset.mdel }));
+    $$('[data-mdup]', m).forEach(b => b.onclick = () => m.close({ k: 'dup', i: +b.dataset.mdup }));
+    $$('[data-tsave]', m).forEach(b => b.onclick = () => m.close({ k: 'tsave', i: +b.dataset.tsave }));
+  }, buttons: [{ label: 'Cerrar' }] });
+  if (r == null || typeof r !== 'object') return;
+  if (r.k === 'del') { const x = M[r.i]; if (x && await confirmBox(`¿Borrar "${x.name}" de Mis ejercicios? (las pizarras que ya creaste con él no se borran)`, 'Borrar', true)) { M.splice(r.i, 1); await saveMyExercises(M); toast('Ejercicio borrado de Mis ejercicios'); } return libraryDialog({ ...opts, mine: true }); }
+  if (r.k === 'dup') { const x = M[r.i]; if (x) { await addMyExercise(boardFromSnapshot(x.board), x.name + ' (copia)', x.cat); toast('⧉ Copia guardada en Mis ejercicios'); } return libraryDialog({ ...opts, mine: true }); }
+  if (r.k === 'tsave') { const t = T[r.i]; await addMyExercise(buildTemplate(t), t.name + ' (mío)', 'Mis ejercicios'); toast(`⭐ "${t.name} (mío)" guardado en Mis ejercicios`); return libraryDialog({ ...opts, mine: true }); }
+  let b;
+  if (r.k === 'mine') { const x = M[r.i]; if (!x) return; b = boardFromSnapshot(x.board, x.name); }
+  else b = buildTemplate(T[r.i]);
+  if (!APP.boards) await loadBoards(); APP.boards.push(b); await saveBoard(b); if (opts.noOpen) return b; openBoard(b);
 }
 
 /* =========================================================
