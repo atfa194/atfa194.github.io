@@ -1,6 +1,6 @@
 {
- "version": "3.2.23",
+ "version": "3.2.24",
  "date": "2026-12-01",
  "setup": "https://github.com/atfa194/atfa194.github.io/releases/latest/download/ATFAMatch-Setup.exe",
- "notes": "ATFA 194 3.2.23\n\nNovedades:\n- Intro con el logo nuevo de ATFA 194 y \"By Juan Simón Arias\"."
+ "notes": "ATFA 194 3.2.24\n\nNovedades:\n- Logo nuevo de ATFA 194 en la intro y en la barra de arriba."
 }
