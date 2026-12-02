@@ -1,6 +1,6 @@
 /* ATFAMatch web: funciona sin internet después de la primera visita.
    Red primero (para recibir actualizaciones), caché si no hay conexión. */
-const C = 'atfamatch-web-v1';
+const C = 'atfamatch-web-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

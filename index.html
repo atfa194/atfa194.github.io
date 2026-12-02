@@ -7122,7 +7122,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.24';
+const APP_VERSION = '3.2.25';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
@@ -7139,7 +7139,7 @@ async function checkUpdates(manual = false) {
     try { const r = await fetch(UPDATE_API, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } }); if (r.ok) j = await r.json(); } catch (e) { }
     if (!j || !j.tag_name) { // si GitHub no responde (límite de consultas), se usa el archivo de la página
       const r2 = await fetch(VERSION_URL, { cache: 'no-store' }); if (!r2.ok) throw new Error('HTTP ' + r2.status); const vj = await r2.json();
-      j = { tag_name: 'v' + vj.version, body: vj.notes || '', assets: [{ name: 'ATFAMatch-Setup.exe', browser_download_url: vj.setup || DOWNLOADS_URL }] };
+      j = { tag_name: 'v' + vj.version, body: vj.notes || '', assets: [{ name: 'ATFA194-Setup.exe', browser_download_url: vj.setup || DOWNLOADS_URL }] };
     }
     const v = String(j.tag_name || '').replace(/^v/i, '');
     if (v && verCmp(v, APP_VERSION) > 0) { if (isDesktopApp()) showUpdateBanner(v, j); else if (manual) toast('La versión web se actualiza sola: recargá la página.'); }
