@@ -1,6 +1,6 @@
 {
- "version": "3.2.22",
+ "version": "3.2.23",
  "date": "2026-12-01",
  "setup": "https://github.com/atfa194/atfa194.github.io/releases/latest/download/ATFAMatch-Setup.exe",
- "notes": "ATFA 194 3.2.22\n\nNovedades:\n- El aviso de actualizaciones funciona aunque GitHub limite las consultas.\n- Página de descargas con aviso importante para la versión web.\n\n(Incluye todo lo de la 3.2.21: aviso de actualizaciones, partido en .zip con el vídeo, zoom y pestaña de dibujos, pizarra con formaciones, futsal, Mis ejercicios y más.)"
+ "notes": "ATFA 194 3.2.23\n\nNovedades:\n- Intro con el logo nuevo de ATFA 194 y \"By Juan Simón Arias\"."
 }
