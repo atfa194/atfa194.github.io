@@ -1,7 +1,4 @@
-ATFA 194 3.2.22
+ATFA 194 3.2.23
 
 Novedades:
-- El aviso de actualizaciones funciona aunque GitHub limite las consultas.
-- Página de descargas con aviso importante para la versión web.
-
-(Incluye todo lo de la 3.2.21: aviso de actualizaciones, partido en .zip con el vídeo, zoom y pestaña de dibujos, pizarra con formaciones, futsal, Mis ejercicios y más.)
+- Intro con el logo nuevo de ATFA 194 y "By Juan Simón Arias".
