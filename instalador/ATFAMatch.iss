@@ -3,7 +3,7 @@
 ;  Instalación por usuario: no necesita permisos de administrador.
 ; ============================================================
 #define MyAppName "ATFA 194"
-#define MyAppVersion "3.2.27"
+#define MyAppVersion "3.2.28"
 #define MyAppPublisher "ATFA"
 
 [Setup]
@@ -23,7 +23,7 @@ DisableWelcomePage=no
 OutputDir=Output
 OutputBaseFilename=ATFA194-Setup
 SetupIconFile=instalar.ico
-UninstallDisplayIcon={app}\atfamatch.ico
+UninstallDisplayIcon={app}\atfa194.ico
 UninstallDisplayName={#MyAppName}
 WizardStyle=modern
 WizardImageFile=wizard.bmp
@@ -41,6 +41,7 @@ es.WelcomeLabel2=Se instalará [name/ver] en tu computadora.%n%nATFA 194 es la h
 
 [InstallDelete]
 ; accesos directos con el nombre anterior (ATFAMatch)
+Type: files; Name: "{app}\atfamatch.ico"
 Type: files; Name: "{autoprograms}\ATFAMatch.lnk"
 Type: files; Name: "{autoprograms}\ATFAMatch - Servidor del banco.lnk"
 Type: files; Name: "{autoprograms}\ATFAMatch - Léeme.lnk"
@@ -53,7 +54,7 @@ Type: filesandordirs; Name: "{localappdata}\Programs\OpenMatch"
 
 [Files]
 Source: "index.html"; DestDir: "{app}\app"; Flags: ignoreversion
-Source: "atfamatch.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "atfa194.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LEEME.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "banco\server.ps1"; DestDir: "{app}\banco"; Flags: ignoreversion
 Source: "banco\start.vbs"; DestDir: "{app}\banco"; Flags: ignoreversion
@@ -63,19 +64,21 @@ Source: "banco\banco.html"; DestDir: "{app}\banco"; Flags: ignoreversion
 ; Enlace atfamatch-banco: para encender el servidor del banco (WiFi local) desde la app
 Root: HKCU; Subkey: "Software\Classes\atfamatch-banco"; ValueType: string; ValueName: ""; ValueData: "URL:ATFAMatch Banco"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\atfamatch-banco"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
-Root: HKCU; Subkey: "Software\Classes\atfamatch-banco\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\atfamatch.ico"
+Root: HKCU; Subkey: "Software\Classes\atfamatch-banco\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\atfa194.ico"
 Root: HKCU; Subkey: "Software\Classes\atfamatch-banco\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{sys}\wscript.exe"" ""{app}\banco\start.vbs"" ""%1"""
 
 [UninstallDelete]
 Type: files; Name: "{app}\launcher.vbs"
 
 [Icons]
-Name: "{autoprograms}\ATFA 194 - Servidor del banco"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\banco\start.vbs"""; IconFilename: "{app}\atfamatch.ico"; Comment: "Enciende el servidor WiFi para la tablet del banco"
-Name: "{autoprograms}\ATFA 194"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\launcher.vbs"""; IconFilename: "{app}\atfamatch.ico"; Comment: "ATFA - Videoanálisis y pizarra táctica"
-Name: "{autodesktop}\ATFA 194"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\launcher.vbs"""; IconFilename: "{app}\atfamatch.ico"; Comment: "ATFA - Videoanálisis y pizarra táctica"
+Name: "{autoprograms}\ATFA 194 - Servidor del banco"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\banco\start.vbs"""; IconFilename: "{app}\atfa194.ico"; Comment: "Enciende el servidor WiFi para la tablet del banco"
+Name: "{autoprograms}\ATFA 194"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\launcher.vbs"""; IconFilename: "{app}\atfa194.ico"; Comment: "ATFA - Videoanálisis y pizarra táctica"
+Name: "{autodesktop}\ATFA 194"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\launcher.vbs"""; IconFilename: "{app}\atfa194.ico"; Comment: "ATFA - Videoanálisis y pizarra táctica"
 Name: "{autoprograms}\ATFA 194 - Léeme"; Filename: "{app}\LEEME.txt"
 
 [Run]
+; refresca la memoria de íconos de Windows para que se vea el ícono nuevo
+Filename: "{sys}\ie4uinit.exe"; Parameters: "-show"; Flags: runhidden nowait skipifdoesntexist
 Filename: "{sys}\wscript.exe"; Parameters: """{app}\launcher.vbs"""; Description: "Abrir ATFA 194 ahora"; Flags: nowait postinstall skipifsilent
 
 [Code]
