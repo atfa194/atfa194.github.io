@@ -955,11 +955,12 @@ const DB = {
 
 /* ---------------- Ajustes ---------------- */
 const DEFAULT_SETTINGS = {
-  lead: 5, lag: 5, drawDuration: 3, fastTagging: false, watermark: 'ATFAMatch', watermarkImg: null,
+  lead: 5, lag: 5, drawDuration: 5, fastTagging: false, watermark: 'ATFAMatch', watermarkImg: null,
   overlayTitle: true, renderRes: 720, renderAudio: true, renderFps: 30, renderQuality: 'med', renderFormat: 'mp4', titlePos: 'tl', titleSize: 1, titleDur: 0, autoSave: true, tagHoldPlay: false, advanced: false, onboarded: false, tourDone: false
 };
 let SETTINGS = { ...DEFAULT_SETTINGS };
-async function loadSettings() { const s = await DB.get('kv', 'settings'); SETTINGS = { ...DEFAULT_SETTINGS, ...(s || {}) }; }
+async function loadSettings() { const s = await DB.get('kv', 'settings'); SETTINGS = { ...DEFAULT_SETTINGS, ...(s || {}) };
+  if (!SETTINGS.draw5) { if (SETTINGS.drawDuration === 3) SETTINGS.drawDuration = 5; SETTINGS.draw5 = true; DB.put('kv', 'settings', SETTINGS); } }
 async function saveSettings() { await DB.put('kv', 'settings', SETTINGS); }
 
 /* ---------------- Campos (SVG) ---------------- */
@@ -2445,7 +2446,7 @@ function renderDrawingsTab() {
     if (a === 'del') { if (await confirmBox('¿Borrar este dibujo? No se puede recuperar.', 'Borrar', true)) { deleteDrawing(e, d); renderDrawingsTab(); } }
     if (a === 'unzoom') { delete d.zoomView; markDirty(); renderDrawingsTab(); }
   };
-  el.onchange = ev => { const inp = ev.target.closest('[data-dwa="dur"]'); if (!inp) return; const [, d] = all[+inp.closest('[data-dwi]').dataset.dwi]; d.duration = Math.max(0.5, +inp.value || 3); markDirty(); renderDrawingsTab(); };
+  el.onchange = ev => { const inp = ev.target.closest('[data-dwa="dur"]'); if (!inp) return; const [, d] = all[+inp.closest('[data-dwi]').dataset.dwi]; d.duration = Math.max(0.5, +inp.value || 5); markDirty(); renderDrawingsTab(); };
 }
 function allTags(p = ST.p) { const s = new Set(); p.events.forEach(e => e.tags.forEach(t => s.add((t.group ? t.group + ': ' : '') + t.value))); return [...s].sort(); }
 function catList(p = ST.p) {
@@ -3093,7 +3094,7 @@ async function quickAnnotation() {
     <label>Duración (s)</label><input type="number" id="an-d" value="${SETTINGS.drawDuration}" min="0.5" step="0.5"></div>`,
     buttons: [{ label: 'Cancelar' }, { label: 'Guardar anotación', cls: 'primary', onClick: m => {
       const txt = $('#an-t', m).value.trim(); if (!txt) { toast('Escribí un texto', 'warn'); return false; }
-      return { txt, y: +$('#an-pos', m).value, c: $('#an-c', m).value, s: +$('#an-s', m).value || 30, d: Math.max(0.5, +$('#an-d', m).value || 3) };
+      return { txt, y: +$('#an-pos', m).value, c: $('#an-c', m).value, s: +$('#an-s', m).value || 30, d: Math.max(0.5, +$('#an-d', m).value || 5) };
     } }] });
   if (!r) { if (was) play(); return; }
   const shape = { type: 'text', pts: [{ x: 0.04, y: r.y }], text: r.txt, color: r.c, width: 3, fill: false, size: r.s };
@@ -3354,7 +3355,7 @@ async function renderDialog(items, name) {
     <label>Pantalla dividida</label><label class="chk"><input type="checkbox" id="rd-sbs" ${hasBoards ? 'checked' : ''}> Mostrar la pizarra vinculada al lado de la jugada${hasBoards ? '' : ' <span class="tiny">(ninguna jugada tiene pizarra vinculada)</span>'}</label>
     <label>Velocidad</label><select id="rd-rate">${[[1, 'Normal (respeta la velocidad propia de cada jugada)'], [0.5, 'Todo en cámara lenta (0,5x)'], [0.25, 'Todo súper lento (0,25x)'], [1.5, 'Todo rápido (1,5x)'], [2, 'Todo muy rápido (2x)']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
     </div><p class="tiny">${evCount} jugada(s). La exportación se hace en tiempo real: dejá esta ventana visible hasta que termine. Si la resolución elegida es mayor que la del vídeo original, no gana nitidez.</p>`;
-  const secs = items.reduce((a, i) => { if (i.type === 'event') { const { ev } = resolveItem(i); return a + (ev ? (ev.stop - ev.start) + (ev.drawings || []).length * (SETTINGS.drawDuration || 3) : 0); } return a + (i.type === 'range' ? i.to - i.from : 4); }, 0);
+  const secs = items.reduce((a, i) => { if (i.type === 'event') { const { ev } = resolveItem(i); return a + (ev ? (ev.stop - ev.start) + (ev.drawings || []).length * (SETTINGS.drawDuration || 5) : 0); } return a + (i.type === 'range' ? i.to - i.from : 4); }, 0);
   const upd = () => { const h = +$('#rd-res', body).value, q = $('#rd-q', body).value, f = +$('#rd-fps', body).value; const mb = videoBitrate(h, q, f) * secs / 8 / 1048576; $('#rd-size', body).textContent = `≈ ${mb < 1 ? mb.toFixed(1) : Math.round(mb)} MB (${fmt(secs).split('.')[0]} de vídeo)`; };
   body.addEventListener('change', upd); upd();
   const ttVis = () => $$('.rd-tt', body).forEach(x => x.style.opacity = $('#rd-title', body).checked ? '' : '.35'); $('#rd-title', body).addEventListener('change', ttVis); ttVis();
