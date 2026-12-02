@@ -41,3 +41,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "v${{ steps.v.outputs.ver }}" instalador/Output/ATFAMatch-Setup.exe --repo "${{ github.repository }}" --title "ATFA 194 ${{ steps.v.outputs.ver }}" --notes-file instalador/novedades.txt --latest
+      - name: Actualizar novedades de la versión ya publicada
+        if: steps.v.outputs.existe == '1'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "v${{ steps.v.outputs.ver }}" --repo "${{ github.repository }}" --notes-file instalador/novedades.txt
+      - name: Dejar solo la última versión en Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $actual = "v${{ steps.v.outputs.ver }}"
+          $tags = gh release list --repo "${{ github.repository }}" --limit 100 --json tagName --jq '.[].tagName'
+          foreach ($t in $tags) { if ($t -and $t -ne $actual) { Write-Host "Borrando $t"; gh release delete $t --repo "${{ github.repository }}" --yes --cleanup-tag } }

@@ -29,7 +29,7 @@ ol li{margin:6px 0;line-height:1.5}.muted{color:#8b9bab;font-size:14px}
 <ol><li>Tocá <b>Descargar para Windows</b>.</li><li>Abrí <b>ATFAMatch-Setup.exe</b> y tocá <b>Siguiente</b>. Si Windows avisa "Windows protegió su PC": <b>Más información → Ejecutar de todas formas</b>.</li>
 <li>Si ya lo tenías, se instala encima: <b>no se pierden</b> partidos, planteles, paneles ni pizarras.</li><li>Cuando haya una versión nueva, la app te avisa sola.</li></ol>
 <p class="muted">¿Sin Windows o desde el celular? Usá la <a href="../" style="color:#4cc9ff">versión web</a>.</p></div>
-<div class="card old"><b>Versiones anteriores</b><ul id="old"><li class="muted">…</li></ul></div>
+
 </main>
 <script>
 fetch('../version.json', { cache: 'no-store' }).then(r => r.json()).then(v => {
@@ -41,12 +41,12 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 fetch('https://api.github.com/repos/atfa194/atfa194.github.io/releases?per_page=15', { cache: 'no-store' }).then(r => r.json()).then(list => {
   list = (list || []).filter(r => !r.draft);
   const last = list[0];
-  if (!last) { document.getElementById('old').innerHTML = ''; return; }
+  if (!last) return;
   const exe = (last.assets || []).find(a => /\.exe$/i.test(a.name));
   document.getElementById('vname').textContent = last.name || last.tag_name;
   document.getElementById('vdate').textContent = 'Última versión · ' + new Date(last.published_at).toLocaleDateString('es-AR');
   if (exe) { document.getElementById('vdl').href = exe.browser_download_url; document.getElementById('vsize').textContent = (exe.size / 1048576).toFixed(1) + ' MB'; }
   if (last.body) document.getElementById('vnotes').textContent = last.body;
-  document.getElementById('old').innerHTML = list.slice(1).map(r => { const e = (r.assets || []).find(a => /\.exe$/i.test(a.name)); return `<li>${esc(r.tag_name)} · ${new Date(r.published_at).toLocaleDateString('es-AR')}${e ? ` · <a href="${esc(e.browser_download_url)}">descargar</a>` : ''}</li>`; }).join('') || '<li class="muted">—</li>';
-}).catch(() => { document.getElementById('old').innerHTML = '<li><a href="https://github.com/atfa194/atfa194.github.io/releases">Ver todas en GitHub</a></li>'; });
+  if (document.getElementById('old')) document.getElementById('old').innerHTML = list.slice(1).map(r => { const e = (r.assets || []).find(a => /\.exe$/i.test(a.name)); return `<li>${esc(r.tag_name)} · ${new Date(r.published_at).toLocaleDateString('es-AR')}${e ? ` · <a href="${esc(e.browser_download_url)}">descargar</a>` : ''}</li>`; }).join('') || '<li class="muted">—</li>';
+}).catch(() => { });
 </script></body></html>
