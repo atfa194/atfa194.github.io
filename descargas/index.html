@@ -16,7 +16,7 @@ ol li{margin:6px 0;line-height:1.5}.muted{color:#8b9bab;font-size:14px}
 .old a{color:#4cc9ff}.old li{margin:4px 0}
 </style></head><body><main>
 <div class="top"><img src="../icon-192.png" alt=""><div><h1>ATFA 194</h1><p class="sub">Videoanálisis y pizarra táctica · by Juan Simón Arias</p></div></div>
-<div class="card" id="last"><b>Buscando la última versión…</b></div>
+<div class="card" id="last"><h2 style="margin:4px 0 6px">ATFA 194</h2><a class="btn" href="https://github.com/atfa194/atfa194.github.io/releases/latest/download/ATFAMatch-Setup.exe">⬇ Descargar para Windows</a><span class="webrow"><a class="btn sec" href="../">Abrir la versión web</a><a class="imp" href="#web">⚠ LEER INFORMACIÓN IMPORTANTE ANTES DE USAR LA VERSIÓN WEB</a></span></div>
 <div class="card warn" id="web"><b class="t">⚠ AVISO IMPORTANTE ANTES DE UTILIZAR LA VERSIÓN WEB</b>
 <ul><li><b>Tus datos no se suben a internet:</b> partidos, jugadas, dibujos, planteles, paneles y pizarras quedan guardados <b>dentro del navegador de ese dispositivo</b>.</li>
 <li>Cada celular, PC y navegador tiene <b>sus propios datos</b>: lo que cargás en el Chrome del celular no aparece en la PC ni en otro navegador.</li>
@@ -36,11 +36,11 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 fetch('https://api.github.com/repos/atfa194/atfa194.github.io/releases?per_page=15', { cache: 'no-store' }).then(r => r.json()).then(list => {
   list = (list || []).filter(r => !r.draft);
   const last = list[0];
-  if (!last) { document.getElementById('last').innerHTML = '<b>Todavía no hay versiones publicadas.</b> Volvé en unos minutos.'; document.getElementById('old').innerHTML = ''; return; }
+  if (!last) { document.getElementById('old').innerHTML = ''; return; }
   const exe = (last.assets || []).find(a => /\.exe$/i.test(a.name));
   document.getElementById('last').innerHTML = `<div class="muted">Última versión · ${new Date(last.published_at).toLocaleDateString('es-AR')}</div><h2 style="margin:4px 0 6px">${esc(last.name || last.tag_name)}</h2>
     ${exe ? `<a class="btn" href="${esc(exe.browser_download_url)}">⬇ Descargar para Windows</a><span class="muted">${(exe.size / 1048576).toFixed(1)} MB</span>` : '<p>El instalador se está preparando, probá en unos minutos.</p>'}
     <span class="webrow"><a class="btn sec" href="../">Abrir la versión web</a><a class="imp" href="#web">⚠ LEER INFORMACIÓN IMPORTANTE ANTES DE USAR LA VERSIÓN WEB</a></span><pre>${esc(last.body || '')}</pre>`;
   document.getElementById('old').innerHTML = list.slice(1).map(r => { const e = (r.assets || []).find(a => /\.exe$/i.test(a.name)); return `<li>${esc(r.tag_name)} · ${new Date(r.published_at).toLocaleDateString('es-AR')}${e ? ` · <a href="${esc(e.browser_download_url)}">descargar</a>` : ''}</li>`; }).join('') || '<li class="muted">—</li>';
-}).catch(() => { document.getElementById('last').innerHTML = 'No se pudo consultar GitHub. Entrá a <a style="color:#4cc9ff" href="https://github.com/atfa194/atfa194.github.io/releases">Releases</a>.'; });
+}).catch(() => { document.getElementById('old').innerHTML = '<li><a href="https://github.com/atfa194/atfa194.github.io/releases">Ver todas en GitHub</a></li>'; });
 </script></body></html>
