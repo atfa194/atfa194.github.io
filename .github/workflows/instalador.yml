@@ -1,0 +1,43 @@
+# Compila el instalador de ATFA 194 (Inno Setup) en Windows y lo publica en Releases.
+# Se ejecuta cuando cambia la carpeta instalador/ (o a mano desde la pestaña Actions).
+# Si la versión de ATFAMatch.iss ya está publicada, no hace nada.
+name: Instalador
+on:
+  push:
+    branches: [main]
+    paths: ['instalador/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  compilar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer la versión
+        id: v
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $m = Select-String -Path instalador/ATFAMatch.iss -Pattern '#define MyAppVersion "([^"]+)"'
+          $ver = $m.Matches[0].Groups[1].Value
+          "ver=$ver" >> $env:GITHUB_OUTPUT
+          gh release view "v$ver" --repo "${{ github.repository }}" *> $null
+          if ($LASTEXITCODE -eq 0) { "existe=1" >> $env:GITHUB_OUTPUT; Write-Host "La v$ver ya está publicada" } else { "existe=0" >> $env:GITHUB_OUTPUT }
+          exit 0
+      - name: Compilar con Inno Setup
+        if: steps.v.outputs.existe == '0'
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc instalador/ATFAMatch.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Publicar en Releases
+        if: steps.v.outputs.existe == '0'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.v.outputs.ver }}" instalador/Output/ATFAMatch-Setup.exe --repo "${{ github.repository }}" --title "ATFA 194 ${{ steps.v.outputs.ver }}" --notes-file instalador/novedades.txt --latest

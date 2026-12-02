@@ -1,0 +1,41 @@
+﻿﻿ATFAMatch - Videoanálisis deportivo
+====================================
+
+INSTALAR
+  1. Doble clic en ATFAMatch-Setup.exe → Siguiente → listo.
+     No necesita internet ni permisos de administrador.
+  2. Si Windows muestra "Windows protegió su PC", hacé clic en
+     "Más información" → "Ejecutar de todas formas" (el instalador
+     no está firmado digitalmente, es normal en programas libres).
+  3. Abrí ATFAMatch desde el icono del Escritorio o del menú Inicio.
+
+USO RÁPIDO
+  - Proyectos → "+ Nuevo proyecto": elegí el vídeo del partido (hasta 4 cámaras).
+  - "● Análisis en vivo": graba desde webcam o capturadora HDMI (Elgato, etc.).
+  - Etiquetá con los botones del panel o sus teclas (se ven en cada botón).
+  - Espacio = reproducir/pausa · ← → = ±5 s · , . = cuadro a cuadro · D = dibujar.
+  - Playlists → "🎬 Exportar vídeo" para mandar clips a los jugadores.
+  - Exportar / Importar: Excel, CSV, PDF y XML compatible con Hudl Sportscode / Nacsport.
+
+COMPARTIR CON COMPAÑEROS
+  - Dentro del partido: Compartir → "Pasarle el partido a un compañero".
+    Se arma un .zip con el partido y el vídeo adentro.
+  - El compañero hace Partidos → "Importar partido…" y elige el .zip.
+
+ACTUALIZACIONES
+  - Cuando hay una versión nueva, ATFA 194 muestra un aviso arriba con el
+    botón "Descargar e instalar". También: Ajustes → Buscar actualizaciones.
+  - Página de descargas: https://atfa194.github.io/descargas/
+
+DÓNDE SE GUARDAN LOS DATOS
+  - Proyectos, paneles y equipos: dentro del perfil de ATFAMatch
+    (%LOCALAPPDATA%\ATFAMatch). Hacé copias en Ajustes → "Exportar todo".
+  - Los vídeos NUNCA se copian ni se suben: se leen desde donde los tengas.
+
+FORMATOS DE VÍDEO
+  - MP4 (H.264/AAC) funciona siempre. También WebM, MOV y MKV en la mayoría
+    de los casos. Si un vídeo no se reproduce, convertilo a MP4 (por ejemplo
+    con HandBrake, gratuito).
+
+DESINSTALAR
+  - Configuración de Windows → Aplicaciones → ATFAMatch → Desinstalar.

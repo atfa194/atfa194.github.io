@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATFA 194 · Descargas</title><link rel="icon" href="../icon-192.png">
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b0e12;color:#e7edf3}
+main{max-width:760px;margin:0 auto;padding:28px 18px}
+.top{display:flex;align-items:center;gap:14px}.top img{width:56px;height:56px;border-radius:12px}
+h1{margin:0;font-size:26px}.sub{color:#8b9bab;margin:2px 0 0}
+.card{background:#151b22;border:1px solid #263041;border-radius:14px;padding:18px;margin-top:20px}
+.btn{display:inline-block;background:#2fb36d;color:#001a0d;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:12px;font-size:18px;margin:8px 8px 0 0}
+.btn.sec{background:#1b222b;color:#e7edf3;border:1px solid #2a333e;font-weight:600;font-size:15px;padding:10px 16px}
+pre{white-space:pre-wrap;font-family:inherit;line-height:1.5;color:#cfd8e2;margin:8px 0 0}
+ol li{margin:6px 0;line-height:1.5}.muted{color:#8b9bab;font-size:14px}
+.old a{color:#4cc9ff}.old li{margin:4px 0}
+</style></head><body><main>
+<div class="top"><img src="../icon-192.png" alt=""><div><h1>ATFA 194</h1><p class="sub">Videoanálisis y pizarra táctica · by Juan Simón Arias</p></div></div>
+<div class="card" id="last"><b>Buscando la última versión…</b></div>
+<div class="card"><b>Cómo se instala (Windows 10/11)</b>
+<ol><li>Tocá <b>Descargar para Windows</b>.</li><li>Abrí <b>ATFAMatch-Setup.exe</b> y tocá <b>Siguiente</b>. Si Windows avisa "Windows protegió su PC": <b>Más información → Ejecutar de todas formas</b>.</li>
+<li>Si ya lo tenías, se instala encima: <b>no se pierden</b> partidos, planteles, paneles ni pizarras.</li><li>Cuando haya una versión nueva, la app te avisa sola.</li></ol>
+<p class="muted">¿Sin Windows o desde el celular? Usá la <a href="../" style="color:#4cc9ff">versión web</a>.</p></div>
+<div class="card old"><b>Versiones anteriores</b><ul id="old"><li class="muted">…</li></ul></div>
+</main>
+<script>
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+fetch('https://api.github.com/repos/atfa194/atfa194.github.io/releases?per_page=15', { cache: 'no-store' }).then(r => r.json()).then(list => {
+  list = (list || []).filter(r => !r.draft);
+  const last = list[0];
+  if (!last) { document.getElementById('last').innerHTML = '<b>Todavía no hay versiones publicadas.</b> Volvé en unos minutos.'; document.getElementById('old').innerHTML = ''; return; }
+  const exe = (last.assets || []).find(a => /\.exe$/i.test(a.name));
+  document.getElementById('last').innerHTML = `<div class="muted">Última versión · ${new Date(last.published_at).toLocaleDateString('es-AR')}</div><h2 style="margin:4px 0 6px">${esc(last.name || last.tag_name)}</h2>
+    ${exe ? `<a class="btn" href="${esc(exe.browser_download_url)}">⬇ Descargar para Windows</a><span class="muted">${(exe.size / 1048576).toFixed(1)} MB</span>` : '<p>El instalador se está preparando, probá en unos minutos.</p>'}
+    <a class="btn sec" href="../">Abrir la versión web</a><pre>${esc(last.body || '')}</pre>`;
+  document.getElementById('old').innerHTML = list.slice(1).map(r => { const e = (r.assets || []).find(a => /\.exe$/i.test(a.name)); return `<li>${esc(r.tag_name)} · ${new Date(r.published_at).toLocaleDateString('es-AR')}${e ? ` · <a href="${esc(e.browser_download_url)}">descargar</a>` : ''}</li>`; }).join('') || '<li class="muted">—</li>';
+}).catch(() => { document.getElementById('last').innerHTML = 'No se pudo consultar GitHub. Entrá a <a style="color:#4cc9ff" href="https://github.com/atfa194/atfa194.github.io/releases">Releases</a>.'; });
+</script></body></html>

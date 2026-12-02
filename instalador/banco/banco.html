@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b0e12">
+<title>ATFAMatch · Banco</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0b0e12;color:#e6edf3;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;font-size:16px}
+header{position:sticky;top:0;z-index:5;background:#11161c;border-bottom:1px solid #222b35;padding:8px 12px;display:flex;align-items:center;gap:10px}
+header img{height:30px;background:#fff;border-radius:6px;padding:3px 6px}
+.sc{flex:1;text-align:center;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .n{font-size:22px;padding:0 6px}.sc .d{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px}
+.st{font-size:12px;color:#8b9bab;text-align:right;min-width:70px}.st .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e5484d;margin-right:4px}.st .dot.ok{background:#2fb36d}
+nav{display:flex;gap:6px;padding:8px 12px;background:#0f1419;position:sticky;top:47px;z-index:4}
+nav button,.chip{flex:1;padding:12px;border-radius:10px;border:1px solid #2a333e;background:#151b22;color:#cfd8e2;font-size:16px;font-weight:600}
+nav button.on{background:#00aeef;color:#001018;border-color:#00aeef}
+main{padding:10px 12px 40px}
+.filters{display:flex;gap:6px;margin-bottom:10px}.chip{flex:0 0 auto;padding:8px 14px;font-size:14px}.chip.on{background:#2fb36d;color:#001a0d;border-color:#2fb36d}
+.clip{display:flex;align-items:center;gap:10px;background:#151b22;border:1px solid #222b35;border-left:6px solid #888;border-radius:10px;padding:12px;margin-bottom:8px}
+.clip .t{font-variant-numeric:tabular-nums;color:#8b9bab;font-size:14px;min-width:46px}.clip .nm{flex:1}.clip .nm b{display:block;font-size:17px}.clip .nm small{color:#8b9bab}
+.clip .new{background:#00aeef;color:#001018;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px}.stars{color:#facc15}
+.empty{color:#8b9bab;text-align:center;padding:40px 10px;line-height:1.5}
+header .hbtn,.hh .hbtn{background:#151b22;border:1px solid #2a333e;color:#fff;border-radius:8px;padding:6px 10px;font-size:16px}
+#help{position:fixed;inset:0;background:#000c;z-index:40;display:none;overflow:auto;padding:14px}#help.on{display:block}
+.hbox{background:#11161c;border:1px solid #2a333e;border-radius:12px;padding:14px 16px;max-width:760px;margin:0 auto;line-height:1.5}
+.hh{display:flex;justify-content:space-between;align-items:center;font-size:18px}.hbox h3{margin:16px 0 6px;color:#4cc9ff}.hbox ul{margin:0;padding-left:20px}.hbox li{margin:5px 0}
+.hint{font-size:14px;color:#8b9bab;margin:0 0 10px;line-height:1.4}
+#sheet{position:fixed;inset:0;background:#000b;z-index:35;display:none;align-items:center;justify-content:center;padding:14px}#sheet.on{display:flex}
+.sbox{background:#11161c;border:1px solid #2a333e;border-radius:14px;padding:16px;width:min(520px,100%)}
+.sbox h3{margin:0 0 12px}.sbox label{display:block;font-size:14px;color:#8b9bab;margin:10px 0 4px}
+.sbox input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid #2a333e;background:#0b0e12;color:#fff;font-size:17px}
+.opts{display:flex;gap:6px;flex-wrap:wrap}.opt{padding:10px 12px;border-radius:10px;border:2px solid #2a333e;background:#151b22;color:#fff;font-size:15px}.opt.on{border-color:#00aeef;background:#0b3a4f}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid transparent}.sw.on{border-color:#fff}
+.srow{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}.srow button{padding:12px 16px;border-radius:10px;border:1px solid #2a333e;background:#1b222b;color:#fff;font-size:16px}.srow .ok{background:#2fb36d;border-color:#2fb36d;color:#001a0d;font-weight:800}
+.btn.newb{background:#151b22;border:2px dashed #3a4654;color:#cfd8e2;box-shadow:none;text-shadow:none}.btn.newb small{font-weight:500;font-size:13px;color:#8b9bab}
+.chipsugg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chipsugg button{padding:7px 10px;border-radius:14px;border:1px solid #2a333e;background:#151b22;color:#cfd8e2;font-size:14px}
+#player{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}
+#player.on{display:flex}#player video{flex:1;width:100%;min-height:0;background:#000}
+#player .bar{display:flex;gap:8px;padding:10px;background:#11161c;align-items:center}
+#player .bar button{padding:12px 14px;border-radius:10px;border:1px solid #2a333e;background:#1b222b;color:#fff;font-size:16px}
+#player .bar .ttl{flex:1;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.btn{border-radius:12px;border:none;min-height:84px;padding:10px;color:#fff;font-weight:800;font-size:18px;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:6px;box-shadow:inset 0 -4px 0 #0004;text-shadow:0 1px 2px #0008}
+.btn:active,.cell:active{transform:scale(.96)}.btn.act{outline:4px solid #fff}
+.cells{display:flex;gap:6px;flex-wrap:wrap}.cell{flex:1 1 40%;min-width:0;border-radius:8px;border:2px solid #fff6;background:#0003;color:#fff;font-weight:700;padding:10px 4px;font-size:15px}
+.flash{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#2fb36d;color:#001a0d;font-weight:800;font-size:22px;padding:18px 26px;border-radius:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.flash.on{opacity:1}
+.last{margin-top:16px}.last div{padding:6px 0;border-bottom:1px solid #1d252e;font-size:14px;color:#cfd8e2}.last .d{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.who{display:flex;gap:8px;align-items:center;margin:4px 0 12px;font-size:14px;color:#8b9bab}.who input{flex:1;padding:8px;border-radius:8px;border:1px solid #2a333e;background:#151b22;color:#fff;font-size:15px}
+.note{background:#3a2a0b;border-left:4px solid #f5b301;padding:10px;border-radius:8px;font-size:14px;margin-bottom:10px}
+#chatBar{display:none;position:fixed;left:0;right:0;bottom:0;background:#0d1117;border-top:1px solid #263041;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5}
+#chatBar.on{display:block}
+#chatBar .cq{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}
+#chatBar .cq button{white-space:nowrap;background:#1b2330;color:#e6edf3;border:1px solid #2c3747;border-radius:16px;padding:6px 12px;font-size:14px}
+#chatBar .ci{display:flex;gap:8px}
+#chatBar input{flex:1;min-width:0;font-size:17px;padding:10px 12px;border-radius:10px;border:1px solid #2c3747;background:#151b24;color:#fff}
+#chatBar #cGo{background:#00a8e8;color:#001018;border:0;border-radius:10px;padding:0 16px;font-weight:700;font-size:16px}
+.cmsgs{display:flex;flex-direction:column;gap:8px;padding-bottom:120px}
+.cm{max-width:82%;align-self:flex-start;background:#1b2330;border-radius:12px;padding:8px 11px;font-size:16px}
+.cm.me{align-self:flex-end;background:#0c4a6e}
+.cm.pend{opacity:.55}
+.cm .w{font-size:11.5px;opacity:.7;margin-bottom:3px}
+.cm .tx{white-space:pre-wrap;word-break:break-word}
+.cm .ev{display:block;margin:2px 0 5px;font-size:13px;background:#0006;border-left:3px solid #2fb36d;border-radius:4px;padding:4px 7px}
+.chn{display:none;background:#ef4444;color:#fff;border-radius:9px;padding:0 7px;font-size:12px;font-weight:700;margin-left:4px}
+.chn.on{display:inline-block}
+</style></head><body>
+<header><img src="data:image/png;base64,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" alt="ATFA"><div class="sc" id="sc">Conectando…</div><div class="st"><span class="dot" id="dot"></span><span id="clock"></span></div><button id="helpBtn" class="hbtn">❓</button></header>
+<nav><button id="tbClips" class="on">🎬 Jugadas</button><button id="tbTag">🏷 Marcar</button><button id="tbChat">💬 Chat <span id="chN" class="chn"></span></button></nav>
+<main id="main"></main>
+<div id="chatBar"><div class="cq" id="cq"></div><div class="ci"><input type="text" id="cIn" maxlength="500" placeholder="Escribí un mensaje…" enterkeyhint="send"><button id="cGo">Enviar</button></div></div>
+<div id="player"><video id="pv" playsinline controls autoplay muted></video><div class="bar"><button id="pPrev">◀</button><div class="ttl" id="pTtl"></div><button id="pTag" title="Agregar una etiqueta a esta jugada">🏷</button><button id="pChat" title="Mandar un mensaje sobre esta jugada">💬</button><button id="pRep">⟲</button><button id="pSlow">0,5x</button><button id="pNext">▶</button><button id="pX">✕</button></div></div>
+<div class="flash" id="flash"></div>
+<div id="sheet"><div class="sbox" id="sbox"></div></div>
+<div id="help"><div class="hbox"><div class="hh"><b>❓ Cómo se usa</b><button id="helpX" class="hbtn">✕</button></div>
+<h3>🎬 Jugadas</h3><ul>
+<li>Cada jugada que se marca en la PC aparece acá sola, uno o dos segundos después de que termina. Están <b>ordenadas por el minuto del partido</b>; con el botón de la derecha (⬆ / ⬇) elegís si arriba va el primer minuto o el último.</li>
+<li><b>⏳ en camino</b>: ya se marcó y se está preparando.</li>
+<li><b>NUEVA</b>: todavía no la viste. <b>ACTUALIZADA</b>: en la PC le cambiaron el inicio o el fin y llegó el vídeo nuevo.</li>
+<li>Tocá una jugada para verla. Abajo: <b>⟲</b> la repite, <b>0,5x</b> cámara lenta, <b>◀ ▶</b> pasan a la anterior o siguiente, <b>✕</b> vuelve a la lista.</li>
+<li><b>★ Importantes</b> muestra solo las jugadas con estrellas.</li></ul>
+<h3>🏷 Marcar</h3><ul>
+<li>Son los mismos botones del panel de la PC. Tocá uno <b>en el momento en que pasa la jugada</b>: se marca en la PC en ese instante (con unos segundos antes y después).</li>
+<li>Los cuadritos dentro del botón (por ejemplo <i>Correcto / Fallo</i>, <i>Amarilla / Roja</i>) marcan la jugada <b>con esa opción</b>. Tocando el nombre del botón se marca sin opción.</li>
+<li>Al marcar aparece un <b>✔</b> verde. Si sale <b>✖ Sin conexión</b>, revisá el WiFi.</li>
+<li>Escribí tu nombre en <b>Marco como</b>: en la PC se ve quién marcó cada jugada (📱).</li>
+<li>La PC tiene que estar <b>grabando</b>: si está en pausa, las marcas no se registran.</li>
+<li>Abajo, <b>Últimas marcas</b> muestra lo último que se marcó (desde la PC o desde acá).</li>
+<li><b>＋ Nuevo</b> (al final de los botones) crea un botón en el panel de la PC: <b>Jugada</b> marca una jugada al tocarlo; <b>Etiqueta</b> queda prendida y se suma a la próxima jugada que se marque.</li></ul>
+<h3>🏷 Etiquetar una jugada</h3><ul><li>Mientras ves una jugada, tocá <b>🏷</b> y escribí una etiqueta (o elegí una de las sugeridas). Se agrega a esa jugada en la PC y sirve para filtrarla después.</li></ul>
+<h3>💬 Chat</h3><ul>
+<li>Mensajes de texto con la PC del analista, por el mismo WiFi. Escribí abajo y tocá <b>Enviar</b>, o usá las frases rápidas.</li>
+<li>Cuando la PC te escribe, la tablet vibra, aparece el mensaje arriba y la pestaña muestra un numerito.</li>
+<li>Mirando una jugada, <b>💬</b> manda un mensaje <b>sobre esa jugada</b>: en la PC se reproduce con un clic.</li>
+<li>Tocá una jugada citada en el chat para verla.</li></ul>
+<h3>Si no anda</h3><ul>
+<li>La tablet y la PC tienen que estar en la <b>misma red WiFi</b>. El puntito verde arriba a la derecha indica que hay conexión.</li>
+<li>Si la página no carga, pedile a quien usa la PC la dirección o el código QR de <b>📡 Banco</b>.</li>
+<li>Agregá esta página a la pantalla de inicio de la tablet para abrirla rápido la próxima vez.</li></ul>
+</div></div>
+<script>
+(function () {
+  var pend = [], chSeen = 0, chSig = '', chInit = false, chRef = null, QUICK = ['Ok 👍', '¿Cuánto falta?', 'Mandame la última', 'Cambio listo', '¿Me repetís?', 'Gracias'];
+  var S = null, tab = 'clips', onlyStars = false, newestTop = false, seen = {}, lastTs = 0, cur = -1, list = [], who = 'Tablet', ok = false;
+  try { seen = JSON.parse(localStorage.getItem('atfa_seen') || '{}'); who = localStorage.getItem('atfa_who') || 'Tablet'; newestTop = localStorage.getItem('atfa_order') === 'desc'; chSeen = +localStorage.getItem('atfa_chseen') || 0; } catch (e) { }
+  function $(s) { return document.querySelector(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function stars(n) { return n ? '<span class="stars">' + '★★★'.slice(0, n) + '</span>' : ''; }
+  function saveSeen() { try { localStorage.setItem('atfa_seen', JSON.stringify(seen)); } catch (e) { } }
+  function flash(t) { var f = $('#flash'); f.textContent = t; f.className = 'flash on'; clearTimeout(f._t); f._t = setTimeout(function () { f.className = 'flash'; }, 900); if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) { } }
+  function header() {
+    if (!S) return; var m = S.match;
+    $('#sc').innerHTML = '<span class="d" style="background:' + esc(m.home.color) + '"></span>' + esc(m.home.name) + '<span class="n">' + m.score.home + ' – ' + m.score.away + '</span>' + esc(m.away.name) + '<span class="d" style="background:' + esc(m.away.color) + '"></span>';
+    $('#clock').textContent = (m.live && m.running ? '● ' : '') + m.time;
+    $('#tbTag').style.display = S.tagging ? '' : 'none'; if (!S.tagging && tab === 'tag') { tab = 'clips'; render(); }
+  }
+  function render() {
+    $('#tbClips').className = tab === 'clips' ? 'on' : ''; $('#tbTag').className = tab === 'tag' ? 'on' : ''; $('#tbChat').className = tab === 'chat' ? 'on' : ''; $('#chatBar').className = tab === 'chat' && S ? 'on' : '';
+    if (tab === 'chat' && S) { chSig = ''; renderChat(); return; }
+    var el = $('#main');
+    if (!S) { el.innerHTML = '<div class="empty">Conectando con la PC…<br><small>La tablet y la PC tienen que estar en la misma red WiFi.</small></div>'; return; }
+    if (tab === 'clips') {
+      list = S.clips.filter(function (c) { return !onlyStars || c.stars > 0; }).sort(function (a, b) { var d = (a.sec || 0) - (b.sec || 0); return newestTop ? -d : d; });
+      el.innerHTML = '<div class="filters"><button class="chip ' + (onlyStars ? '' : 'on') + '" data-f="0">Todas (' + S.clips.length + ')</button><button class="chip ' + (onlyStars ? 'on' : '') + '" data-f="1">★ Importantes</button><button class="chip" data-ord="1" style="margin-left:auto">' + (newestTop ? '⬇ Último minuto arriba' : '⬆ Primer minuto arriba') + '</button></div>' +
+        ((S.pending || []).map(function (c) { return '<div class="clip" style="border-left-color:' + esc(c.color) + ';opacity:.6"><span class="t">' + esc(c.t) + '</span><span class="nm"><b>' + esc(c.name) + '</b><small>⏳ en camino…</small></span></div>'; }).join('')) +
+        (list.length ? list.map(function (c, i) { return '<div class="clip" data-i="' + i + '" style="border-left-color:' + esc(c.color) + '"><span class="t">' + esc(c.t) + '</span><span class="nm"><b>' + esc(c.name) + ' ' + stars(c.stars) + '</b><small>' + esc([c.team].concat(c.tags || [], c.players || []).filter(Boolean).join(' · ')) + '</small></span>' + (!seen[c.id] ? '<span class="new">NUEVA</span>' : (c.upd && !seen[c.id + '@' + c.v]) ? '<span class="new" style="background:#facc15">ACTUALIZADA</span>' : '') + '</div>'; }).join('')
+          : '<div class="empty">Todavía no llegaron jugadas.<br><small>Cada jugada que se marque en la PC aparece acá unos segundos después de terminar.</small></div>');
+    } else {
+      var p = (S.panel || []).filter(function (b) { return b.type !== 'timer'; });
+      el.innerHTML = '<p class="hint">Tocá un botón <b>en el momento en que pasa la jugada</b> y se marca en la PC. Los cuadritos (Correcto, Fallo…) marcan con esa opción. <a href="#" id="hl" style="color:#4cc9ff">Ver ayuda</a></p><div class="who">Marco como <input id="who" value="' + esc(who) + '" maxlength="20"></div>' + (S.match.live && !S.match.running ? '<div class="note">La grabación en la PC está en pausa: las marcas no se van a registrar hasta que vuelva a grabar.</div>' : '') +
+        '<div class="grid">' + p.map(function (b) { return '<button class="btn ' + (b.active ? 'act' : '') + '" data-b="' + esc(b.id) + '" style="background:' + esc(b.color) + '"><span>' + esc(b.name) + '</span>' + (b.cells ? '<span class="cells">' + b.cells.tags.slice(0, 4).map(function (t) { return '<span class="cell" data-sub="' + esc(t) + '" data-g="' + esc(b.cells.group) + '">' + esc(t) + '</span>'; }).join('') + '</span>' : '') + '</button>'; }).join('') + '<button class="btn newb" id="newBtn"><span>＋ Nuevo</span><small>botón o etiqueta</small></button></div>' +
+        '<div class="last"><b>Últimas marcas</b>' + (S.last || []).map(function (l) { return '<div><span class="d" style="background:' + esc(l.color) + '"></span>' + esc(l.t) + ' · ' + esc(l.name) + (l.remote ? ' 📱' : '') + '</div>'; }).join('') + '</div>';
+      var w = $('#who'); w.onchange = function () { who = w.value.trim() || 'Tablet'; try { localStorage.setItem('atfa_who', who); } catch (e) { } };
+    }
+  }
+  function hm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function chatData() { var L = (S && S.chat) || []; var ids = {}; L.forEach(function (m) { if (m.cid) ids[m.cid] = 1; }); pend = pend.filter(function (p) { return !ids[p.cid] && Date.now() - p.at < 60000; }); return L; }
+  function chatUnread() { var L = (S && S.chat) || [], n = 0; L.forEach(function (m) { if (m.from === 'pc' && m.at > chSeen) n++; }); return n; }
+  function chatCheck() {
+    var L = chatData(); var lastPc = null; L.forEach(function (m) { if (m.from === 'pc') lastPc = m; });
+    if (!chInit) { chInit = true; if (!chSeen && lastPc) { chSeen = lastPc.at; try { localStorage.setItem('atfa_chseen', chSeen); } catch (e) { } } }
+    if (tab === 'chat' && lastPc && lastPc.at > chSeen) { chSeen = lastPc.at; try { localStorage.setItem('atfa_chseen', chSeen); } catch (e) { } }
+    var n = chatUnread(); var b = $('#chN'); var prev = +b.getAttribute('data-n') || 0; b.textContent = n; b.className = 'chn' + (n ? ' on' : ''); b.setAttribute('data-n', n);
+    if (n > prev && lastPc) { flash('💬 ' + lastPc.who + ': ' + (lastPc.text.length > 60 ? lastPc.text.slice(0, 60) + '…' : lastPc.text)); if (navigator.vibrate) try { navigator.vibrate([80, 60, 80]); } catch (e) { } }
+    if (tab === 'chat') renderChat();
+  }
+  function renderChat() {
+    var L = chatData(); var sig = L.length + ':' + (L.length ? L[L.length - 1].id : '') + ':' + pend.length; if (sig === chSig && $('#main .cmsgs')) return; chSig = sig;
+    var q = $('#cq'); if (!q.innerHTML) q.innerHTML = QUICK.map(function (t) { return '<button data-cq="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+    var html = L.map(function (m) { return '<div class="cm ' + (m.from === 'pc' ? '' : 'me') + '"><div class="w">' + (m.from === 'pc' ? '💻 ' : '📱 ') + esc(m.who) + ' · ' + hm(m.at) + (m.min ? ' · min ' + esc(m.min) : '') + '</div>' + (m.ev ? '<span class="ev" data-cev="' + esc(m.ev.id) + '">▶ ' + esc(m.ev.name) + ' · ' + esc(m.ev.t) + '</span>' : '') + '<div class="tx">' + esc(m.text) + '</div></div>'; }).join('') +
+      pend.map(function (p) { return '<div class="cm me pend"><div class="w">📱 ' + esc(who) + ' · enviando…</div><div class="tx">' + esc(p.text) + '</div></div>'; }).join('');
+    $('#main').innerHTML = '<div class="cmsgs">' + (html || '<div class="empty">Todavía no hay mensajes.<br><small>Lo que escribas acá le aparece al analista en la PC, y lo que escriba él aparece acá.</small></div>') + '</div>';
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  function chatSend(text, ev) {
+    text = String(text || '').trim(); if (!text) return; var cid = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    pend.push({ cid: cid, text: text, at: Date.now() }); if (tab === 'chat') renderChat();
+    var data = { action: 'chat', text: text, cid: cid, who: who }; if (ev) data.ev = ev;
+    var x = new XMLHttpRequest(); x.open('POST', '/api/tag'); x.setRequestHeader('Content-Type', 'application/json');
+    x.onload = function () { if (ev) flash('✔ Mensaje enviado'); }; x.onerror = function () { pend = pend.filter(function (p) { return p.cid !== cid; }); flash('✖ Sin conexión: no se envió'); if (tab === 'chat') { chSig = ''; renderChat(); } };
+    x.send(JSON.stringify(data));
+  }
+  function chatSheet(c) {
+    $('#sbox').innerHTML = '<h3>💬 Mensaje sobre: ' + esc(c.name) + ' · ' + esc(c.t) + '</h3><label>Mensaje para la PC</label><input type="text" id="chVal" maxlength="500" placeholder="Ej.: mostrala en el entretiempo">' +
+      '<div class="chipsugg">' + ['Mostrala en el entretiempo', 'Ojo con esto', '¿Quién falló acá?', 'Buenísima'].map(function (s) { return '<button data-sg="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' +
+      '<div class="srow"><button data-sx="1">Cancelar</button><button class="ok" id="chOk">Enviar</button></div>';
+    $('#sbox').onclick = function (e) {
+      var t = e.target; var sg = t.closest('[data-sg]'); if (sg) { $('#chVal').value = sg.getAttribute('data-sg'); return; }
+      if (t.closest('[data-sx]')) { closeSheet(); return; }
+      if (t.closest('#chOk')) { var v = $('#chVal').value.trim(); if (!v) { $('#chVal').focus(); return; } chatSend(v, c.id); closeSheet(); }
+    };
+    $('#sheet').className = 'on'; setTimeout(function () { $('#chVal').focus(); }, 50);
+  }
+  function open(i) {
+    if (i < 0 || i >= list.length) return; cur = i; var c = list[i]; seen[c.id] = 1; seen[c.id + '@' + c.v] = 1; saveSeen();
+    var v = $('#pv'); v.playbackRate = 1; $('#pSlow').textContent = '0,5x'; v._c = c; v.src = '/clips/' + encodeURIComponent(c.file) + '?v=' + (c.v || 0);
+    v.onloadedmetadata = function () { if (c.from != null) { try { v.currentTime = c.from; } catch (e) { } } v.play().catch(function () { }); };
+    $('#pTtl').innerHTML = esc(c.t + ' · ' + c.name) + ' ' + stars(c.stars); $('#player').className = 'on';
+  }
+  function close() { var v = $('#pv'); v.pause(); v.removeAttribute('src'); v.load(); $('#player').className = ''; render(); }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.id === 'hl') { e.preventDefault(); $('#help').className = 'on'; return; }
+    if (t.closest('#newBtn')) { newBtnSheet(); return; }
+    if (t.closest('#pTag')) { if (list[cur]) tagSheet(list[cur]); return; }
+    if (t.id === 'sheet') { closeSheet(); return; }
+    if (t.closest('#helpBtn')) { $('#help').className = 'on'; return; }
+    if (t.closest('#helpX') || t.id === 'help') { $('#help').className = ''; return; }
+    if (t.closest('#tbClips')) { tab = 'clips'; render(); return; }
+    if (t.closest('#tbTag')) { tab = 'tag'; render(); return; }
+    if (t.closest('#tbChat')) { tab = 'chat'; render(); chatCheck(); return; }
+    if (t.closest('#pChat')) { if (list[cur]) chatSheet(list[cur]); return; }
+    var cqb = t.closest('[data-cq]'); if (cqb) { chatSend(cqb.getAttribute('data-cq')); return; }
+    if (t.closest('#cGo')) { var ci = $('#cIn'); chatSend(ci.value); ci.value = ''; ci.focus(); return; }
+    var cev = t.closest('[data-cev]'); if (cev) { var id = cev.getAttribute('data-cev'); tab = 'clips'; render(); for (var k = 0; k < list.length; k++) if (list[k].id === id) { open(k); break; } return; }
+    var f = t.closest('[data-f]'); if (f) { onlyStars = f.getAttribute('data-f') === '1'; render(); return; }
+    if (t.closest('[data-ord]')) { newestTop = !newestTop; try { localStorage.setItem('atfa_order', newestTop ? 'desc' : 'asc'); } catch (e) { } render(); return; }
+    var c = t.closest('.clip'); if (c) { open(+c.getAttribute('data-i')); return; }
+    if (t.closest('#pX')) { close(); return; }
+    if (t.closest('#pRep')) { var v = $('#pv'); v.currentTime = (v._c && v._c.from != null) ? v._c.from : 0; v.play().catch(function () { }); return; }
+    if (t.closest('#pSlow')) { var v2 = $('#pv'); v2.playbackRate = v2.playbackRate === 1 ? 0.5 : 1; $('#pSlow').textContent = v2.playbackRate === 1 ? '0,5x' : '1x'; return; }
+    if (t.closest('#pPrev')) { open(newestTop ? cur + 1 : cur - 1); return; }
+    if (t.closest('#pNext')) { open(newestTop ? cur - 1 : cur + 1); return; }
+    if (t.closest('#sheet')) return;
+    var b = t.closest('[data-b]'); if (b) {
+      var cell = t.closest('[data-sub]'); var data = { btn: b.getAttribute('data-b'), who: who };
+      if (cell) { data.sub = cell.getAttribute('data-sub'); data.group = cell.getAttribute('data-g'); }
+      var x = new XMLHttpRequest(); x.open('POST', '/api/tag'); x.setRequestHeader('Content-Type', 'application/json');
+      x.onload = function () { flash('✔ ' + b.querySelector('span').textContent + (data.sub ? ' · ' + data.sub : '')); };
+      x.onerror = function () { flash('✖ Sin conexión'); };
+      x.send(JSON.stringify(data));
+    }
+  });
+  function send(data, okMsg) {
+    data.who = who;
+    var x = new XMLHttpRequest(); x.open('POST', '/api/tag'); x.setRequestHeader('Content-Type', 'application/json');
+    x.onload = function () { flash(okMsg); }; x.onerror = function () { flash('✖ Sin conexión'); }; x.send(JSON.stringify(data));
+  }
+  function closeSheet() { $('#sheet').className = ''; $('#sbox').innerHTML = ''; }
+  var COLORS = ['#e5484d', '#f97316', '#facc15', '#2fb36d', '#14b8a6', '#3b82f6', '#a855f7', '#ec4899', '#64748b'];
+  function newBtnSheet() {
+    var st = { type: 'event', color: '#3b82f6' };
+    var draw = function () {
+      $('#sbox').innerHTML = '<h3>＋ Nuevo en el panel</h3><label>Nombre</label><input type="text" id="nbName" maxlength="40" placeholder="Ej.: Presión alta" value="' + esc(st.name || '') + '">' +
+        '<label>Tipo</label><div class="opts"><button class="opt ' + (st.type === 'event' ? 'on' : '') + '" data-ty="event">🎬 Jugada<br><small>marca una jugada al tocarlo</small></button><button class="opt ' + (st.type === 'tag' ? 'on' : '') + '" data-ty="tag">🏷 Etiqueta<br><small>se suma a la próxima jugada</small></button></div>' +
+        '<label>Color</label><div class="opts">' + COLORS.map(function (c) { return '<button class="sw ' + (st.color === c ? 'on' : '') + '" data-co="' + c + '" style="background:' + c + '"></button>'; }).join('') + '</div>' +
+        '<div class="srow"><button data-sx="1">Cancelar</button><button class="ok" id="nbOk">Crear</button></div>';
+      var n = $('#nbName'); n.oninput = function () { st.name = n.value; };
+    };
+    $('#sbox').onclick = function (e) {
+      var t = e.target; var ty = t.closest('[data-ty]'); if (ty) { st.name = $('#nbName').value; st.type = ty.getAttribute('data-ty'); draw(); return; }
+      var co = t.closest('[data-co]'); if (co) { st.name = $('#nbName').value; st.color = co.getAttribute('data-co'); draw(); return; }
+      if (t.closest('[data-sx]')) { closeSheet(); return; }
+      if (t.closest('#nbOk')) { var nm = $('#nbName').value.trim(); if (!nm) { $('#nbName').focus(); return; } send({ action: 'newbtn', name: nm, type: st.type, color: st.color }, '✔ Creado: ' + nm); closeSheet(); }
+    };
+    draw(); $('#sheet').className = 'on'; setTimeout(function () { $('#nbName').focus(); }, 50);
+  }
+  function tagSheet(c) {
+    var sugg = ['Para revisar', 'Mostrar en la charla', 'Error de marca', 'Buena presión', 'Mala ubicación', 'Pelota parada'];
+    $('#sbox').innerHTML = '<h3>🏷 Etiquetar: ' + esc(c.name) + ' · ' + esc(c.t) + '</h3><label>Etiqueta</label><input type="text" id="tgVal" maxlength="40" placeholder="Escribí una etiqueta">' +
+      '<div class="chipsugg">' + sugg.map(function (s) { return '<button data-sg="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>' +
+      '<div class="srow"><button data-sx="1">Cancelar</button><button class="ok" id="tgOk">Agregar</button></div>';
+    $('#sbox').onclick = function (e) {
+      var t = e.target; var sg = t.closest('[data-sg]'); if (sg) { $('#tgVal').value = sg.getAttribute('data-sg'); return; }
+      if (t.closest('[data-sx]')) { closeSheet(); return; }
+      if (t.closest('#tgOk')) { var v = $('#tgVal').value.trim(); if (!v) { $('#tgVal').focus(); return; } send({ action: 'addtag', ev: c.id, value: v }, '✔ Etiqueta: ' + v); closeSheet(); }
+    };
+    $('#sheet').className = 'on'; setTimeout(function () { $('#tgVal').focus(); }, 50);
+  }
+  function poll() {
+    var x = new XMLHttpRequest(); x.open('GET', '/api/state?_=' + Date.now()); x.timeout = 4000;
+    x.onload = function () {
+      try { var s = JSON.parse(x.responseText); ok = true; $('#dot').className = 'dot ok'; if (!S || s.ts !== lastTs) { var first = !S; S = s; lastTs = s.ts; header(); if (!$('#player').className && (first || tab === 'clips' || tab === 'tag')) { var a = document.activeElement; if (!(a && a.id === 'who')) render(); } } chatCheck(); } catch (e) { }
+      setTimeout(poll, 2000);
+    };
+    x.onerror = x.ontimeout = function () { ok = false; $('#dot').className = 'dot'; setTimeout(poll, 3000); };
+    x.send();
+  }
+  $('#pv').addEventListener('timeupdate', function () { var v = $('#pv'); if (v._c && v._c.to != null && v.currentTime >= v._c.to + 0.3 && !v.paused) v.pause(); });
+  $('#cIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { chatSend(this.value); this.value = ''; } });
+  // Botón "atrás" del celular o la tablet: cierra el reproductor o la ventana abierta en vez de salir de la página
+  var guard = false;
+  function arm() { if (guard) return; try { history.pushState({ atfa: 1 }, ''); guard = true; } catch (e) { } }
+  document.addEventListener('click', arm, true); document.addEventListener('touchend', arm, true);
+  window.addEventListener('popstate', function () {
+    guard = false;
+    if ($('#player').className) { close(); return; }
+    if ($('#sheet').className) { closeSheet(); return; }
+    if ($('#help').className) { $('#help').className = ''; return; }
+    if (tab !== 'clips') { tab = 'clips'; render(); return; }
+    flash('Para salir, tocá atrás otra vez');
+  });
+  render(); poll();
+})();
+</script></body></html>
