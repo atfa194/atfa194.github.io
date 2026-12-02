@@ -617,12 +617,13 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
             <button data-act="share-video">🎬 Vídeo para los jugadores…</button>
             <button data-act="exp-report">📄 Informe en PDF</button>
             <button data-act="exp-xlsx">📊 Estadísticas en Excel</button>
-            <button data-act="exp-json">📦 Pasarle el partido a un compañero</button>
+            <button data-act="exp-json">📦 Pasarle el partido a un compañero (zip con el vídeo)</button>
             <hr>
             <button data-act="more" class="tiny" style="color:var(--tx2)">Más formatos y opciones ▸</button>
             <div id="moreShare" style="display:none;flex-direction:column;gap:2px">
               <button data-act="exp-annot">🎬 Vídeo anotado (partido completo o tramo)…</button>
               <button data-act="exp-allclips">🎬 Vídeo con todas las jugadas…</button>
+              <button data-act="exp-json-only">📄 Partido sin el vídeo (.json, liviano)</button>
               <button data-act="exp-csv">CSV de jugadas</button>
               <button data-act="exp-xml">Sportscode XML (Hudl, Nacsport…)</button>
               <button data-act="imp-xml">Importar Sportscode XML…</button>
@@ -1145,11 +1146,11 @@ async function chooseVideoFile() {
   }
   if (HAS_FS) {
     try {
-      const [h] = await window.showOpenFilePicker({ types: [{ description: 'Vídeo', accept: { 'video/*': ['.mp4', '.mov', '.webm', '.mkv', '.m4v', '.avi', '.ogv'] } }] });
+      const [h] = await window.showOpenFilePicker({ types: [{ description: 'Vídeo', accept: { 'video/*': ['.mp4', '.mov', '.webm', '.mkv', '.m4v', '.avi', '.ogv'] } }, { description: 'Partido ATFA 194 (.zip)', accept: { 'application/zip': ['.zip'] } }] });
       return { file: await h.getFile(), handle: h };
     } catch (e) { if (e.name === 'AbortError') return null; }
   }
-  const f = await pickFile('video/*,.mkv,.mov,.avi');
+  const f = await pickFile('video/*,.mkv,.mov,.avi,.zip');
   return f ? { file: f, handle: null } : null;
 }
 async function attachVideo(cam, file, handle, storeCopy = false) {
@@ -1330,12 +1331,12 @@ function renderProjects() {
   $$('[data-open]', el).forEach(b => b.onclick = () => { const p = APP.projects.find(x => x.id === b.dataset.open); if (p) openProject(p); });
   $('#newProj').onclick = () => projectTypeDialog(false);
   $('#newLive').onclick = () => projectTypeDialog();
-  $('#impProj').onclick = importProjectFile;
+  $('#impProj').onclick = importMatchFlow;
   $('#projCards').onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     const id = e.target.closest('.card').dataset.id; const p = APP.projects.find(x => x.id === id);
     if (b.dataset.a === 'open') openProject(p);
-    if (b.dataset.a === 'exp') exportProjectJSON(p);
+    if (b.dataset.a === 'exp') shareMatchZip(p);
     if (b.dataset.a === 'dup') {
       const c = deep(p); c.id = uid(); c.name += ' (copia)'; c.updated = Date.now();
       APP.projects.push(c); await DB.put('projects', c.id, c);
@@ -1444,19 +1445,37 @@ async function newProjectDialog(mode) {
 
 async function importProjectFile() {
   const f = await pickFile('.json,application/json'); if (!f) return;
-  try {
-    const data = JSON.parse(await readText(f));
-    if (data.format === 'openmatch-backup') return importBackup(data);
-    const p = data.project || data;
-    if (!p.events || !p.dashboard) throw new Error('No es un proyecto de ATFAMatch');
+  try { await importAnyJSON(JSON.parse((await readText(f)).replace(/^\uFEFF/, ''))); }
+  catch (e) { toast('No se pudo importar: ' + (e instanceof SyntaxError ? 'el archivo está dañado o no es de ATFA 194' : e.message), 'bad'); }
+}
+/** Importa cualquier archivo de ATFA 194: partido, copia completa, pizarra, equipo o panel */
+async function importAnyJSON(data, opts = null) {
+  if (!data || typeof data !== 'object') throw new Error('el archivo está vacío');
+  if (data.format === 'openmatch-backup') return importBackup(data);
+  const p = data.project || data;
+  if (p.events && p.dashboard) {
     if (APP.projects.some(x => x.id === p.id)) {
       const ow = await confirmBox(`Ya existe "${p.name}". ¿Reemplazarlo? (Cancelar = importar como copia)`, 'Reemplazar');
       if (ow) APP.projects = APP.projects.filter(x => x.id !== p.id); else { p.id = uid(); p.name += ' (importado)'; }
     }
+    const linked = typeof linkImportedVideos === 'function' ? linkImportedVideos(p, opts) : 0;
     p.updated = Date.now(); APP.projects.push(p); await DB.put('projects', p.id, p);
     for (const pl of data.playlists || []) { if (!APP.playlists.some(x => x.id === pl.id)) { APP.playlists.push(pl); await savePlaylist(pl); } }
-    toast('Proyecto importado: ' + p.name); renderProjects();
-  } catch (e) { toast('No se pudo importar: ' + e.message, 'bad'); }
+    toast('✔ Partido importado: ' + p.name + (linked ? ' — con el vídeo, listo para abrir' : '. Al abrirlo, elegí el vídeo.')); showHomeTab('projects'); return;
+  }
+  if (Array.isArray(data.objects) && Array.isArray(data.frames)) {
+    if (!APP.boards) await loadBoards(); const b = data; if (!b.id || APP.boards.some(x => x.id === b.id)) b.id = uid();
+    b.updated = Date.now(); APP.boards.push(b); await saveBoard(b); toast('✔ Pizarra importada: ' + (b.name || 'Pizarra') + ' (está en Pizarra táctica)'); showHomeTab('boards'); return;
+  }
+  if (Array.isArray(data.players) && !data.events) {
+    const t = data; if (!t.id || APP.teams.some(x => x.id === t.id)) t.id = uid(); APP.teams.push(t); await saveTeam(t);
+    toast('✔ Equipo importado: ' + (t.name || 'Equipo') + ' (está en Equipos y planteles)'); showHomeTab('teams'); return;
+  }
+  if (Array.isArray(data.buttons) && !data.events) {
+    const d = data; if (!d.id || APP.dashboards.some(x => x.id === d.id)) d.id = uid(); APP.dashboards.push(d); await DB.put('dashboards', d.id, d);
+    toast('✔ Panel importado: ' + (d.name || 'Panel') + ' (está en Paneles)'); showHomeTab('dashboards'); return;
+  }
+  throw new Error('este archivo no es un partido de ATFA 194. Para pasar un partido usá, dentro del partido, Compartir → 📦 Pasarle el partido a un compañero (genera un archivo .atfamatch.json)');
 }
 function exportProjectJSON(p) {
   const pls = APP.playlists.filter(pl => pl.items.some(i => i.projectId === p.id));
@@ -1888,6 +1907,7 @@ async function relinkDialog(cams) {
       ${VIDEO_URLS[c.id] ? '<span style="color:var(--acc)">✔ listo</span>' : `<button data-pick="${i}" class="small primary">Buscar archivo…</button>`}</div>`).join('')}`;
     $$('[data-pick]', body).forEach(b => b.onclick = async () => {
       const c = cams[+b.dataset.pick]; const r = await chooseVideoFile(); if (!r) return;
+      if (/\.zip$/i.test(r.file.name || '') && !r.file.path) { try { const vf = await videoFromZip(r.file, c.fileName); if (!vf) return toast('Ese zip no tiene vídeo', 'warn'); r.file = vf; r.handle = null; } catch (e) { return toast('No se pudo leer el zip: ' + e.message, 'bad'); } }
       if (c.fileName && r.file.name !== c.fileName && !await confirmBox(`El archivo se llama "${r.file.name}" pero el proyecto esperaba "${c.fileName}". ¿Usarlo igual?`)) return;
       const st = body._st = !!$('#rlStore', body)?.checked; await attachVideo(c, r.file, r.handle, st); camChanged(c); draw();
     });
@@ -5621,10 +5641,10 @@ const GUIDES = {
       <li>Clic derecho en una jugada → <b>📱 Para WhatsApp</b> → <a data-help="whatsapp">guía</a>.</li>
       <li>Clic derecho en una jugada → <b>⚖ Comparar con otra jugada</b> → <a data-help="comparar">guía</a>.</li></ul>
     <h4>Cómo le paso un partido a un compañero</h4>
-    <ol><li>📤 Compartir → <b>📦 Pasarle el partido a un compañero</b>. Se descarga el archivo <code>.atfamatch.json</code>.</li>
-      <li>Mandale ese archivo <b>y el vídeo</b> (Drive, pendrive, WeTransfer…).</li>
-      <li>Él abre ATFAMatch → <b>Partidos → Importar partido…</b> y elige el <code>.json</code>.</li>
-      <li>Al abrirlo, la app le pide el vídeo: <b>Buscar archivo…</b> y listo.</li></ol>` },
+    <ol><li>📤 Compartir → <b>📦 Pasarle el partido a un compañero</b>. Elegís la carpeta y se arma un <code>.atfa194.zip</code> con <b>el partido y el vídeo adentro</b> (jugadas, dibujos, listas, todo).</li>
+      <li>Mandale ese .zip (Drive, WeTransfer, pendrive…). Un partido entero pesa lo mismo que su vídeo.</li>
+      <li>Él abre ATFA 194 → <b>Partidos → Importar partido…</b> y elige el <code>.zip</code>. El vídeo queda en una carpeta al lado del zip y el partido se abre <b>con el vídeo y las indicaciones</b>, sin buscar nada.</li>
+      <li>¿Solo querés mandar las jugadas (el compañero ya tiene el vídeo)? En <b>Más formatos</b> → <b>📄 Partido sin el vídeo (.json)</b>.</li></ol>` },
 
   estadisticas: { icon: '📊', title: 'Estadísticas y mapas', html: `
     <p>Dentro de un partido tocá <b>📊 Estadísticas</b> (o ${K('S')}).</p>
@@ -6916,6 +6936,171 @@ function exFloat(refresh = false) {
 }
 
 /* =========================================================
+   Pasar un partido completo a un compañero: un .zip con el
+   partido (jugadas, dibujos, listas) y el vídeo adentro.
+   - En la PC (servicio de ATFA 194): el zip lo arma y lo abre
+     el servicio, directo desde la carpeta del vídeo (sin límite
+     de tamaño y sin cargar el vídeo en memoria).
+   - En el navegador / celular: el zip se arma acá (ZIP64 para
+     vídeos de más de 4 GB) y al importar el vídeo se lee del zip.
+   ========================================================= */
+const ZIP_JSON = 'partido.atfa194.json';
+const VIDEO_MIME = { mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm', mkv: 'video/x-matroska', avi: 'video/x-msvideo', ogv: 'video/ogg' };
+const mimeOf = n => VIDEO_MIME[String(n).split('.').pop().toLowerCase()] || '';
+
+function matchPayload(p) {
+  const pls = APP.playlists.filter(pl => pl.items.some(i => i.projectId === p.id));
+  return JSON.stringify({ format: 'openmatch-project', version: 1, exported: new Date().toISOString(), project: p, playlists: pls }, null, 1);
+}
+async function crc32Blob(blob, onProg) {
+  let c = 0xffffffff, done = 0; const rd = blob.stream().getReader();
+  for (;;) { const { value, done: end } = await rd.read(); if (end) break; for (let i = 0; i < value.length; i++) c = CRC_T[(c ^ value[i]) & 255] ^ (c >>> 8); done += value.length; if (onProg) onProg(done); }
+  return (c ^ 0xffffffff) >>> 0;
+}
+/** Zip sin compresión armado como Blob por partes (el vídeo no se copia en memoria). Soporta ZIP64. */
+async function buildZipBlob(entries, onProg) {
+  const enc = new TextEncoder(); const parts = [], central = []; let off = 0, base = 0, any64 = false;
+  const total = entries.reduce((a, e) => a + e.blob.size, 0) || 1;
+  const d = new Date(); const dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const e of entries) {
+    const name = enc.encode(e.name); const size = e.blob.size;
+    const crc = await crc32Blob(e.blob, n => onProg && onProg((base + n) / total)); base += size;
+    const big = size >= 0xffffffff, bigOff = off >= 0xffffffff; if (big || bigOff) any64 = true;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, big ? 45 : 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosT, true); lh.setUint16(12, dosD, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, big ? 0xffffffff : size, true); lh.setUint32(22, big ? 0xffffffff : size, true); lh.setUint16(26, name.length, true); lh.setUint16(28, big ? 20 : 0, true);
+    const lx = big ? new DataView(new ArrayBuffer(20)) : null;
+    if (lx) { lx.setUint16(0, 1, true); lx.setUint16(2, 16, true); lx.setBigUint64(4, BigInt(size), true); lx.setBigUint64(12, BigInt(size), true); }
+    parts.push(new Uint8Array(lh.buffer), name); if (lx) parts.push(new Uint8Array(lx.buffer)); parts.push(e.blob);
+    const cxLen = (big ? 16 : 0) + (bigOff ? 8 : 0);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 45, true); ch.setUint16(6, big || bigOff ? 45 : 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosT, true); ch.setUint16(14, dosD, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, big ? 0xffffffff : size, true); ch.setUint32(24, big ? 0xffffffff : size, true); ch.setUint16(28, name.length, true); ch.setUint16(30, cxLen ? cxLen + 4 : 0, true);
+    ch.setUint32(42, bigOff ? 0xffffffff : off, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    if (cxLen) { const cx = new DataView(new ArrayBuffer(cxLen + 4)); cx.setUint16(0, 1, true); cx.setUint16(2, cxLen, true); let q = 4; if (big) { cx.setBigUint64(q, BigInt(size), true); cx.setBigUint64(q + 8, BigInt(size), true); q += 16; } if (bigOff) cx.setBigUint64(q, BigInt(off), true); central.push(new Uint8Array(cx.buffer)); }
+    off += 30 + name.length + (big ? 20 : 0) + size;
+  }
+  const cdOff = off, cdSize = central.reduce((a, x) => a + x.byteLength, 0), n = entries.length;
+  const tail = [];
+  if (any64 || cdOff >= 0xffffffff) {
+    const z = new DataView(new ArrayBuffer(56)); z.setUint32(0, 0x06064b50, true); z.setBigUint64(4, 44n, true); z.setUint16(12, 45, true); z.setUint16(14, 45, true);
+    z.setBigUint64(24, BigInt(n), true); z.setBigUint64(32, BigInt(n), true); z.setBigUint64(40, BigInt(cdSize), true); z.setBigUint64(48, BigInt(cdOff), true);
+    const l = new DataView(new ArrayBuffer(20)); l.setUint32(0, 0x07064b50, true); l.setBigUint64(8, BigInt(cdOff + cdSize), true); l.setUint32(16, 1, true);
+    tail.push(new Uint8Array(z.buffer), new Uint8Array(l.buffer));
+  }
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, n, true); e.setUint16(10, n, true); e.setUint32(12, cdSize, true); e.setUint32(16, cdOff >= 0xffffffff ? 0xffffffff : cdOff, true);
+  tail.push(new Uint8Array(e.buffer));
+  return new Blob([...parts, ...central, ...tail], { type: 'application/zip' });
+}
+/** Lee el índice de un .zip sin cargarlo entero (sirve para zips de varios GB) */
+async function readZipEntries(file) {
+  const tl = Math.min(file.size, 65557 + 76); const tail = new DataView(await file.slice(file.size - tl).arrayBuffer());
+  let e = -1; for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('no es un archivo .zip válido');
+  let count = tail.getUint16(e + 10, true), cdSize = tail.getUint32(e + 12, true), cdOff = tail.getUint32(e + 16, true);
+  if (cdOff === 0xffffffff || count === 0xffff || cdSize === 0xffffffff) {
+    const l = e - 20; if (l >= 0 && tail.getUint32(l, true) === 0x07064b50) { const zo = Number(tail.getBigUint64(l + 8, true)); const z = new DataView(await file.slice(zo, zo + 56).arrayBuffer()); count = Number(z.getBigUint64(32, true)); cdSize = Number(z.getBigUint64(40, true)); cdOff = Number(z.getBigUint64(48, true)); }
+  }
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer()); const dec = new TextDecoder(); const out = []; let p = 0;
+  for (let k = 0; k < count && p + 46 <= cd.byteLength; k++) {
+    if (cd.getUint32(p, true) !== 0x02014b50) break;
+    const method = cd.getUint16(p + 10, true); let comp = cd.getUint32(p + 20, true), size = cd.getUint32(p + 24, true), lo = cd.getUint32(p + 42, true);
+    const nl = cd.getUint16(p + 28, true), xl = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true);
+    const name = dec.decode(new Uint8Array(cd.buffer, p + 46, nl)); let x = p + 46 + nl; const xe = x + xl;
+    while (x + 4 <= xe) { const id = cd.getUint16(x, true), sz = cd.getUint16(x + 2, true); if (id === 1) { let q = x + 4; if (size === 0xffffffff) { size = Number(cd.getBigUint64(q, true)); q += 8; } if (comp === 0xffffffff) { comp = Number(cd.getBigUint64(q, true)); q += 8; } if (lo === 0xffffffff) lo = Number(cd.getBigUint64(q, true)); } x += 4 + sz; }
+    if (!name.endsWith('/')) out.push({ name, leaf: name.split('/').pop(), method, comp, size, lo });
+    p = xe + cl;
+  }
+  for (const en of out) { const lh = new DataView(await file.slice(en.lo, en.lo + 30).arrayBuffer()); en.start = en.lo + 30 + lh.getUint16(26, true) + lh.getUint16(28, true); }
+  return out;
+}
+async function zipEntryBlob(file, en, type = '') {
+  const raw = file.slice(en.start, en.start + en.comp, type);
+  if (en.method === 0) return raw;
+  if (en.method === 8 && window.DecompressionStream) return new Blob([await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob()], { type });
+  throw new Error('el zip usa una compresión que no se puede leer');
+}
+/** Para "Vincular vídeo": si elegís el .zip del partido, saca el vídeo de adentro */
+async function videoFromZip(file, wantName) {
+  const ents = await readZipEntries(file); const vids = ents.filter(e => !/\.json$/i.test(e.leaf));
+  const en = vids.find(e => e.leaf === wantName) || vids[0]; if (!en) return null;
+  const b = await zipEntryBlob(file, en, mimeOf(en.leaf)); return new File([b], en.leaf, { type: mimeOf(en.leaf), lastModified: file.lastModified });
+}
+
+/* ---------- Exportar ---------- */
+async function shareMatchZip(p = ST.p) {
+  if (!p) return; const json = matchPayload(p); const cams = p.cameras || []; const base = safeName(p.name || 'partido');
+  // En la PC: lo arma el servicio con el vídeo desde su carpeta
+  if (cams.length && cams.every(c => c.path) && await localSrvUp()) {
+    await loadExportDir();
+    let dir = isPathDir(EXPORT_DIR) ? EXPORT_DIR : null;
+    if (!dir || SETTINGS.askExportDir !== false) { dir = await chooseExportDir(); if (!dir || !isPathDir(dir)) return; }
+    toast('📦 Armando el zip con el partido y el vídeo… (un partido largo tarda un par de minutos; no cierres la app)');
+    const q = new URLSearchParams({ dir: dir.path, name: base }); cams.forEach((c, i) => q.append('v' + i, c.path));
+    const j = await localSrv('/api/zipmatch?' + q.toString(), 0, { method: 'POST', body: json });
+    if (j && j.ok) { zipDoneToast(j.path, j.dir); return; }
+    toast('No se pudo armar el zip: ' + ((j && j.error) || 'el servicio de ATFA 194 no respondió. Cerrá y abrí la app.'), 'bad'); return;
+  }
+  // En el navegador: se arma acá
+  const entries = [{ name: ZIP_JSON, blob: new Blob([json], { type: 'application/json' }) }]; let missing = 0; const used = new Set();
+  for (const c of cams) {
+    const u = VIDEO_URLS[c.id]; if (!u) { missing++; continue; }
+    try { const bl = await (await fetch(u)).blob(); let nm = c.fileName || (safeName(c.name || 'video') + '.mp4'); if (used.has(nm)) nm = used.size + '_' + nm; used.add(nm); entries.push({ name: nm, blob: bl }); } catch (e) { missing++; }
+  }
+  if (missing && !await confirmBox(`${missing === cams.length ? 'El vídeo no está abierto' : 'Falta abrir ' + missing + ' vídeo(s)'}, así que el zip va a salir sin ${missing === cams.length ? 'vídeo' : 'esos vídeos'}. ¿Seguir igual?`, 'Seguir')) return;
+  let last = 0; const t0 = performance.now();
+  toast('📦 Armando el zip…');
+  const zip = await buildZipBlob(entries, f => { const now = performance.now(); if (now - last > 1500) { last = now; toast(`📦 Armando el zip… ${Math.round(f * 100)}%`); } });
+  await loadExportDir(); const useDir = !!EXPORT_DIR && await exportDirReady(false);
+  const r = await saveExport(base + '.atfa194.zip', zip, useDir);
+  toast(`📦 Listo (${(zip.size / 1048576).toFixed(0)} MB) ${r && r.folder ? 'en "' + r.folder + '"' : 'en Descargas'}. Mandale ese .zip a tu compañero: lo abre con Importar partido…`);
+}
+function zipDoneToast(path, dir) {
+  toast('📦 Listo: ' + path + ' — mandale ese .zip a tu compañero (Drive, WeTransfer, pendrive…). Tocá acá para abrir la carpeta.');
+  const t = $('#toasts .toast:last-child'); if (t && dir) { t.style.pointerEvents = 'auto'; t.style.cursor = 'pointer'; t.onclick = () => openExportFolder(dir); }
+}
+
+/* ---------- Importar ---------- */
+async function importMatchFlow() {
+  if (await localSrvUp()) {
+    toast('Se abrió la ventana de Windows para elegir el partido (.zip o .json)');
+    const j = await localSrv('/api/pickmatch', 0, { method: 'POST', body: '{}' });
+    if (!j || j.cancel) return;
+    if (j.path) {
+      if (/\.zip$/i.test(j.name)) toast('📦 Abriendo el zip y copiando el vídeo a la carpeta "' + j.name.replace(/\.zip$/i, '') + '"…');
+      const r = await localSrv('/api/openmatch?path=' + encodeURIComponent(j.path), 0, { method: 'POST', body: '{}' });
+      if (!r || !r.ok) return toast('No se pudo abrir: ' + ((r && r.error) || 'el servicio no respondió'), 'bad');
+      try { return await importAnyJSON(JSON.parse(String(r.json || '').replace(/^﻿/, '')), { paths: r.videos || [] }); }
+      catch (e) { return toast('No se pudo importar: ' + (e instanceof SyntaxError ? 'el archivo está dañado o no es de ATFA 194' : e.message), 'bad'); }
+    }
+  }
+  const f = await pickFile('.zip,.json,application/json,application/zip'); if (!f) return;
+  try {
+    if (/\.zip$/i.test(f.name)) {
+      toast('📦 Abriendo el zip…'); const ents = await readZipEntries(f);
+      const je = ents.find(e => /\.json$/i.test(e.leaf)); if (!je) throw new Error('el zip no tiene un partido de ATFA 194 adentro');
+      const data = JSON.parse((await (await zipEntryBlob(f, je)).text()).replace(/^﻿/, ''));
+      const blobs = []; for (const en of ents) if (en !== je) blobs.push({ name: en.leaf, blob: await zipEntryBlob(f, en, mimeOf(en.leaf)) });
+      return await importAnyJSON(data, { blobs });
+    }
+    await importAnyJSON(JSON.parse((await readText(f)).replace(/^﻿/, '')));
+  } catch (e) { toast('No se pudo importar: ' + (e instanceof SyntaxError ? 'el archivo está dañado o no es de ATFA 194' : e.message), 'bad'); }
+}
+/** Vincula los vídeos que venían en el zip a las cámaras del partido importado */
+function linkImportedVideos(p, opts) {
+  if (!opts) return 0; let n = 0;
+  for (const c of p.cameras || []) {
+    const pick = list => list.find(v => v.name === c.fileName) || (p.cameras.length === 1 ? list[0] : null);
+    if (opts.paths && opts.paths.length) { const v = pick(opts.paths); if (v) { c.path = v.path; c.fileSize = v.size; c.fileName = v.name; n++; } }
+    else if (opts.blobs && opts.blobs.length) { const v = pick(opts.blobs); if (v) { delete c.path; if (VIDEO_URLS[c.id]) URL.revokeObjectURL(VIDEO_URLS[c.id]); VIDEO_URLS[c.id] = URL.createObjectURL(v.blob); c.fileName = v.name; c.fileSize = v.blob.size; n++; } }
+  }
+  return n;
+}
+
+/* =========================================================
    Arranque y eventos globales
    ========================================================= */
 function bindUI() {
@@ -6937,7 +7122,7 @@ function bindUI() {
     if (a === 'more') { e.stopPropagation(); const m = $('#moreShare'); m.style.display = m.style.display === 'none' ? 'flex' : 'none'; return; }
     if (a === 'share-video') return shareVideoDialog();
     if (a === 'halftime') return halftimeDialog();
-    ({ 'exp-json': () => exportProjectJSON(ST.p), 'exp-xml': () => exportXML(), 'exp-xlsx': () => exportXLSX(), 'exp-csv': () => exportCSV(), 'exp-report': () => printReport(), 'exp-annot': annotatedVideoDialog, 'exp-allclips': () => { const l = [...ST.p.events].sort((a, b) => a.start - b.start); if (!l.length) return toast('No hay eventos', 'warn'); renderDialog(l.map(e => ({ type: 'event', projectId: ST.p.id, eventId: e.id })), ST.p.name + ' - jugadas'); }, 'imp-xml': importXML, 'imp-csv': importCSV })[a]();
+    ({ 'exp-json': () => shareMatchZip(ST.p), 'exp-json-only': () => exportProjectJSON(ST.p), 'exp-xml': () => exportXML(), 'exp-xlsx': () => exportXLSX(), 'exp-csv': () => exportCSV(), 'exp-report': () => printReport(), 'exp-annot': annotatedVideoDialog, 'exp-allclips': () => { const l = [...ST.p.events].sort((a, b) => a.start - b.start); if (!l.length) return toast('No hay eventos', 'warn'); renderDialog(l.map(e => ({ type: 'event', projectId: ST.p.id, eventId: e.id })), ST.p.name + ' - jugadas'); }, 'imp-xml': importXML, 'imp-csv': importCSV })[a]();
   };
   // controles
   $('#controls').addEventListener('click', e => {
@@ -7025,7 +7210,7 @@ function bindUI() {
   document.addEventListener('dragover', e => e.preventDefault());
   document.addEventListener('drop', async e => {
     e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return;
-    if (/\.json$/i.test(f.name) && !ST.p) { const data = JSON.parse(await readText(f)); if (data.format === 'openmatch-backup') return importBackup(data); const p = data.project || data; if (p.events) { p.updated = Date.now(); if (APP.projects.some(x => x.id === p.id)) p.id = uid(); APP.projects.push(p); await DB.put('projects', p.id, p); for (const pl of data.playlists || []) if (!APP.playlists.some(x => x.id === pl.id)) { APP.playlists.push(pl); await savePlaylist(pl); } renderProjects(); toast('Proyecto importado'); } }
+    if (/\.json$/i.test(f.name) && !ST.p) { try { await importAnyJSON(JSON.parse((await readText(f)).replace(/^\uFEFF/, ''))); } catch (er) { toast('No se pudo importar: ' + (er instanceof SyntaxError ? 'el archivo está dañado o no es de ATFA 194' : er.message), 'bad'); } }
     else if (/\.xml$/i.test(f.name) && ST.p) toast('Usá Exportar/Importar → Importar Sportscode XML', 'warn');
   });
 }
