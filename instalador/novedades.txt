@@ -1,4 +1,4 @@
-ATFA 194 3.2.23
+ATFA 194 3.2.24
 
 Novedades:
-- Intro con el logo nuevo de ATFA 194 y "By Juan Simón Arias".
+- Logo nuevo de ATFA 194 en la intro y en la barra de arriba.

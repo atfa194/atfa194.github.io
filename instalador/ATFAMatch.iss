@@ -3,7 +3,7 @@
 ;  Instalación por usuario: no necesita permisos de administrador.
 ; ============================================================
 #define MyAppName "ATFAMatch"
-#define MyAppVersion "3.2.23"
+#define MyAppVersion "3.2.24"
 #define MyAppPublisher "ATFA"
 
 [Setup]
