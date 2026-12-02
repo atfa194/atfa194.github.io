@@ -7031,6 +7031,14 @@ async function videoFromZip(file, wantName) {
 }
 
 /* ---------- Exportar ---------- */
+/** El vídeo de una cámara como Blob (abierto, guardado en la app, o leído por su ruta en la PC) */
+async function camVideoBlob(c) {
+  if (!VIDEO_URLS[c.id]) { try { await restoreVideo(c, true); } catch (e) { } }
+  const u = VIDEO_URLS[c.id]; if (!u) return null;
+  try { const r = await fetch(u); if (r.ok) return await r.blob(); } catch (e) { }
+  // file:/// (app de escritorio sin el servicio): fetch no lo permite, XHR sí
+  return await new Promise(res => { try { const x = new XMLHttpRequest(); x.open('GET', u); x.responseType = 'blob'; x.onload = () => res(x.response && x.response.size ? x.response : null); x.onerror = () => res(null); x.send(); } catch (e) { res(null); } });
+}
 async function shareMatchZip(p = ST.p) {
   if (!p) return; const json = matchPayload(p); const cams = p.cameras || []; const base = safeName(p.name || 'partido');
   // En la PC: lo arma el servicio con el vídeo desde su carpeta
@@ -7047,16 +7055,22 @@ async function shareMatchZip(p = ST.p) {
   // En el navegador: se arma acá
   const entries = [{ name: ZIP_JSON, blob: new Blob([json], { type: 'application/json' }) }]; let missing = 0; const used = new Set();
   for (const c of cams) {
-    const u = VIDEO_URLS[c.id]; if (!u) { missing++; continue; }
-    try { const bl = await (await fetch(u)).blob(); let nm = c.fileName || (safeName(c.name || 'video') + '.mp4'); if (used.has(nm)) nm = used.size + '_' + nm; used.add(nm); entries.push({ name: nm, blob: bl }); } catch (e) { missing++; }
+    let bl = await camVideoBlob(c);
+    if (!bl) {
+      // el vídeo no está abierto: pedirlo en vez de armar el zip vacío
+      if (!await confirmBox(`Para meter el vídeo en el zip, elegí el archivo de vídeo de "${c.name || 'la cámara'}"${c.fileName ? ' (' + c.fileName + ')' : ''}.`, 'Elegir vídeo…')) { missing++; continue; }
+      const r = await chooseVideoFile(); if (r && r.file) { await attachVideo(c, r.file, r.handle); bl = r.file.path ? await camVideoBlob(c) : r.file; }
+    }
+    if (!bl) { missing++; continue; }
+    let nm = c.fileName || (safeName(c.name || 'video') + '.mp4'); if (used.has(nm)) nm = used.size + '_' + nm; used.add(nm); entries.push({ name: nm, blob: bl });
   }
-  if (missing && !await confirmBox(`${missing === cams.length ? 'El vídeo no está abierto' : 'Falta abrir ' + missing + ' vídeo(s)'}, así que el zip va a salir sin ${missing === cams.length ? 'vídeo' : 'esos vídeos'}. ¿Seguir igual?`, 'Seguir')) return;
+  if (missing && !await confirmBox(`No se pudo agregar ${missing === cams.length ? 'el vídeo' : missing + ' vídeo(s)'}: el zip va a salir solo con las jugadas y los dibujos. ¿Seguir igual?`, 'Seguir sin vídeo')) return;
   let last = 0; const t0 = performance.now();
   toast('📦 Armando el zip…');
   const zip = await buildZipBlob(entries, f => { const now = performance.now(); if (now - last > 1500) { last = now; toast(`📦 Armando el zip… ${Math.round(f * 100)}%`); } });
   await loadExportDir(); const useDir = !!EXPORT_DIR && await exportDirReady(false);
   const r = await saveExport(base + '.atfa194.zip', zip, useDir);
-  toast(`📦 Listo (${(zip.size / 1048576).toFixed(0)} MB) ${r && r.folder ? 'en "' + r.folder + '"' : 'en Descargas'}. Mandale ese .zip a tu compañero: lo abre con Importar partido…`);
+  toast(`📦 Listo: ${entries.length - 1 ? 'partido + vídeo' : 'partido SIN vídeo'} (${(zip.size / 1048576).toFixed(0)} MB) ${r && r.folder ? 'en "' + r.folder + '"' : 'en Descargas'}. Mandale ese .zip a tu compañero: lo abre con Importar partido…`);
 }
 function zipDoneToast(path, dir) {
   toast('📦 Listo: ' + path + ' — mandale ese .zip a tu compañero (Drive, WeTransfer, pendrive…). Tocá acá para abrir la carpeta.');
