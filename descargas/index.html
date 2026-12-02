@@ -11,10 +11,20 @@ h1{margin:0;font-size:26px}.sub{color:#8b9bab;margin:2px 0 0}
 .btn.sec{background:#1b222b;color:#e7edf3;border:1px solid #2a333e;font-weight:600;font-size:15px;padding:10px 16px}
 pre{white-space:pre-wrap;font-family:inherit;line-height:1.5;color:#cfd8e2;margin:8px 0 0}
 ol li{margin:6px 0;line-height:1.5}.muted{color:#8b9bab;font-size:14px}
+.warn{border-color:#e0a81e;background:#231c0b}.warn b.t{color:#ffd77a;font-size:17px}.warn li{margin:6px 0;line-height:1.5}.warn a{color:#4cc9ff}
+.webrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.webrow .imp{color:#ffd77a;font-size:14px;text-decoration:none;border:1px solid #e0a81e88;border-radius:10px;padding:8px 12px}
 .old a{color:#4cc9ff}.old li{margin:4px 0}
 </style></head><body><main>
 <div class="top"><img src="../icon-192.png" alt=""><div><h1>ATFA 194</h1><p class="sub">Videoanálisis y pizarra táctica · by Juan Simón Arias</p></div></div>
 <div class="card" id="last"><b>Buscando la última versión…</b></div>
+<div class="card warn" id="web"><b class="t">⚠ Importante si usás la versión web</b>
+<ul><li><b>Tus datos no se suben a internet:</b> partidos, jugadas, dibujos, planteles, paneles y pizarras quedan guardados <b>dentro del navegador de ese dispositivo</b>.</li>
+<li>Cada celular, PC y navegador tiene <b>sus propios datos</b>: lo que cargás en el Chrome del celular no aparece en la PC ni en otro navegador.</li>
+<li>Si borrás los datos del navegador o desinstalás la app del celular, <b>se pierden</b>. En iPhone agregala a la pantalla de inicio (Compartir → Agregar a inicio) para que Safari no la borre.</li>
+<li><b>Los vídeos no se copian:</b> se leen del dispositivo cuando los elegís. Al volver a abrir un partido hay que elegir el vídeo otra vez (o el .zip del partido).</li>
+<li><b>Hacé copias:</b> en Ajustes → <b>📥 Descargar copia de todo</b>, guardala en Drive y recuperala con <b>Restaurar copia…</b>. Para pasarle un partido a un compañero: dentro del partido, Compartir → <b>📦 Pasarle el partido</b> (zip con el vídeo).</li>
+<li>La versión de escritorio guarda sus datos aparte, en la PC: no se mezclan con los de la web.</li></ul>
+<div class="webrow"><a class="btn sec" href="../">Abrir la versión web</a></div></div>
 <div class="card"><b>Cómo se instala (Windows 10/11)</b>
 <ol><li>Tocá <b>Descargar para Windows</b>.</li><li>Abrí <b>ATFAMatch-Setup.exe</b> y tocá <b>Siguiente</b>. Si Windows avisa "Windows protegió su PC": <b>Más información → Ejecutar de todas formas</b>.</li>
 <li>Si ya lo tenías, se instala encima: <b>no se pierden</b> partidos, planteles, paneles ni pizarras.</li><li>Cuando haya una versión nueva, la app te avisa sola.</li></ol>
@@ -30,7 +40,7 @@ fetch('https://api.github.com/repos/atfa194/atfa194.github.io/releases?per_page=
   const exe = (last.assets || []).find(a => /\.exe$/i.test(a.name));
   document.getElementById('last').innerHTML = `<div class="muted">Última versión · ${new Date(last.published_at).toLocaleDateString('es-AR')}</div><h2 style="margin:4px 0 6px">${esc(last.name || last.tag_name)}</h2>
     ${exe ? `<a class="btn" href="${esc(exe.browser_download_url)}">⬇ Descargar para Windows</a><span class="muted">${(exe.size / 1048576).toFixed(1)} MB</span>` : '<p>El instalador se está preparando, probá en unos minutos.</p>'}
-    <a class="btn sec" href="../">Abrir la versión web</a><pre>${esc(last.body || '')}</pre>`;
+    <span class="webrow"><a class="btn sec" href="../">Abrir la versión web</a><a class="imp" href="#web">⚠ Importante antes de usar la web</a></span><pre>${esc(last.body || '')}</pre>`;
   document.getElementById('old').innerHTML = list.slice(1).map(r => { const e = (r.assets || []).find(a => /\.exe$/i.test(a.name)); return `<li>${esc(r.tag_name)} · ${new Date(r.published_at).toLocaleDateString('es-AR')}${e ? ` · <a href="${esc(e.browser_download_url)}">descargar</a>` : ''}</li>`; }).join('') || '<li class="muted">—</li>';
 }).catch(() => { document.getElementById('last').innerHTML = 'No se pudo consultar GitHub. Entrá a <a style="color:#4cc9ff" href="https://github.com/atfa194/atfa194.github.io/releases">Releases</a>.'; });
 </script></body></html>
