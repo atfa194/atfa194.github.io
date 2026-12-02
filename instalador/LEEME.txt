@@ -2,7 +2,7 @@
 ====================================
 
 INSTALAR
-  1. Doble clic en ATFAMatch-Setup.exe → Siguiente → listo.
+  1. Doble clic en ATFA194-Setup.exe → Siguiente → listo.
      No necesita internet ni permisos de administrador.
   2. Si Windows muestra "Windows protegió su PC", hacé clic en
      "Más información" → "Ejecutar de todas formas" (el instalador
