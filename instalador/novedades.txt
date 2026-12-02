@@ -1,8 +1,9 @@
-ATFA 194 3.2.25
+ATFA 194 3.2.26
 
 Novedades:
 - Logo nuevo de ATFA 194 en la intro, en la barra de arriba y en el ícono.
-- El instalador ahora se llama ATFA194-Setup.exe.
+- El instalador ahora se llama ATFA194-Setup.exe y tiene su propio ícono (con la flecha verde de instalar), distinto del programa.
+- La ventana del programa muestra el ícono ATFA 194.
 - Avisos de actualización: cuando hay una versión nueva, la app lo avisa y se descarga con un botón (también en Ajustes → Buscar actualizaciones).
 - Pasarle el partido a un compañero: un .zip con el partido y el vídeo adentro. Se abre con "Importar partido…" y queda listo, con el vídeo y las indicaciones.
 - Dibujos: zoom al vídeo (clic donde querés acercar), mover el vídeo con la flecha y pestaña ✎ Dibujos para corregir, sacar indicaciones o borrar. Duración por defecto 5 s.

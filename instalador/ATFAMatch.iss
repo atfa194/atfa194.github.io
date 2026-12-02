@@ -3,7 +3,7 @@
 ;  Instalación por usuario: no necesita permisos de administrador.
 ; ============================================================
 #define MyAppName "ATFAMatch"
-#define MyAppVersion "3.2.25"
+#define MyAppVersion "3.2.26"
 #define MyAppPublisher "ATFA"
 
 [Setup]
@@ -22,7 +22,7 @@ DisableReadyPage=yes
 DisableWelcomePage=no
 OutputDir=Output
 OutputBaseFilename=ATFA194-Setup
-SetupIconFile=atfamatch.ico
+SetupIconFile=instalar.ico
 UninstallDisplayIcon={app}\atfamatch.ico
 UninstallDisplayName={#MyAppName}
 WizardStyle=modern
