@@ -452,6 +452,7 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
 .dw-body{padding:4px 10px 8px;border-top:1px solid var(--line)}.dw-shapes{list-style:none;margin:6px 0 0;padding:0}
 .dw-shapes li{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13px;border-bottom:1px dashed #ffffff14}.dw-shapes li button{margin-left:auto;padding:0 7px}
 .dw-shapes .dot{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid #0006}
+#updBanner{display:none;justify-content:center;align-items:center;gap:10px;padding:7px 10px;background:#0b3a55;color:#cdeeff;font-size:13px;flex-wrap:wrap;border-bottom:1px solid #00aeef66}
 
 /* ================= CELULAR (versión web) ================= */
 .screen{height:100dvh}
@@ -1735,7 +1736,7 @@ function renderPresentations() {
 /* ---------------- Ajustes ---------------- */
 function renderSettings() {
   const el = $('#tab-settings'); const S = SETTINGS;
-  el.innerHTML = `<h2>Ajustes</h2>
+  el.innerHTML = `<h2>Ajustes</h2>${typeof versionCardHTML === 'function' ? versionCardHTML() : ''}
   <div class="card" style="max-width:720px;margin-bottom:14px"><div class="form">
     <label>Modo avanzado</label><label class="chk"><input type="checkbox" id="setAdv" ${S.advanced ? 'checked' : ''}> Mostrar todas las opciones (multicámara, zoom, cuadro a cuadro, formatos técnicos, presentaciones…)</label>
     <label>Guía</label><div><button class="small" id="setTour">Volver a ver la guía de inicio</button></div></div></div>
@@ -1757,6 +1758,7 @@ function renderSettings() {
   <h3>Copia manual</h3>
   <div class="row"><button id="bkExp">Exportar todo (.json)</button><button id="bkImp">Importar copia…</button><button class="danger" id="bkReset">Restaurar paneles predeterminados</button></div>
   <p class="tiny">La copia incluye proyectos, paneles, equipos y playlists (no los vídeos). Los datos se guardan en este navegador; usá la copia para pasarlos a otra computadora.</p>`;
+  const upd = $('#setUpd'); if (upd) upd.onclick = () => checkUpdates(true);
   $$('[data-s]', el).forEach(i => i.onchange = async () => {
     const k = i.dataset.s; SETTINGS[k] = i.type === 'checkbox' ? i.checked : i.type === 'number' || k === 'renderRes' ? +i.value : i.value;
     if (k === 'drawDuration') SETTINGS[k] = Math.max(0.5, SETTINGS[k]);
@@ -7115,6 +7117,50 @@ function linkImportedVideos(p, opts) {
 }
 
 /* =========================================================
+   Actualizaciones: la app de escritorio pregunta a GitHub cuál
+   es la última versión publicada (Releases de atfa194) y, si hay
+   una más nueva, muestra un aviso con el botón para descargarla.
+   El instalador lo compila GitHub automáticamente.
+   ========================================================= */
+const APP_VERSION = '3.2.21';
+const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
+const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
+const isDesktopApp = () => location.protocol === 'file:';
+function verCmp(a, b) {
+  const pa = String(a).replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0), pb = String(b).replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
+  return 0;
+}
+async function checkUpdates(manual = false) {
+  if (!isDesktopApp() && !manual) return;
+  try {
+    const r = await fetch(UPDATE_API, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(); const v = String(j.tag_name || '').replace(/^v/i, '');
+    if (v && verCmp(v, APP_VERSION) > 0) { if (isDesktopApp()) showUpdateBanner(v, j); else if (manual) toast('La versión web se actualiza sola: recargá la página.'); }
+    else if (manual) toast(`✔ Tenés la última versión (${APP_VERSION})`);
+  } catch (e) { if (manual) toast('No se pudo revisar si hay actualizaciones (¿sin internet?)', 'warn'); }
+}
+function showUpdateBanner(v, j) {
+  const asset = (j.assets || []).find(a => /\.exe$/i.test(a.name)); const url = asset ? asset.browser_download_url : DOWNLOADS_URL;
+  let b = $('#updBanner');
+  if (!b) { b = document.createElement('div'); b.id = 'updBanner'; const ref = $('#backupBanner'); ref.parentNode.insertBefore(b, ref); }
+  b.innerHTML = `<span>🆕 Hay una versión nueva de ATFA 194: <b>${esc(v)}</b> (tenés la ${APP_VERSION}).</span>
+    <button class="small primary" data-u="dl">⬇ Descargar e instalar</button><button class="small" data-u="notes">¿Qué trae?</button><button class="small" data-u="later">Más tarde</button>`;
+  b.style.display = 'flex';
+  b.onclick = async e => {
+    const a = e.target.closest('[data-u]')?.dataset.u; if (!a) return;
+    if (a === 'dl') { window.open(url, '_blank'); await modal({ title: '⬇ Instalar la actualización', narrow: true, body: `<ol style="line-height:1.6;margin:0;padding-left:20px"><li>Se está descargando <b>${esc(asset ? asset.name : 'el instalador')}</b>.</li><li>Cerrá ATFA 194.</li><li>Abrí el archivo descargado y tocá <b>Siguiente</b>. Si Windows avisa "Windows protegió su PC": <b>Más información → Ejecutar de todas formas</b>.</li></ol><p class="tiny muted">Tus partidos, planteles, paneles y pizarras no se pierden: se instala encima.</p>`, buttons: [{ label: 'Entendido', cls: 'primary' }] }); }
+    if (a === 'notes') await modal({ title: '🆕 Novedades de la ' + esc(v), body: `<div style="white-space:pre-wrap;line-height:1.5">${esc(j.body || 'Mejoras y correcciones.')}</div>`, buttons: [{ label: 'Cerrar' }, { label: '⬇ Descargar', cls: 'primary', value: 'dl' }] }).then(r => { if (r === 'dl') b.querySelector('[data-u=dl]').click(); });
+    if (a === 'later') b.style.display = 'none';
+  };
+}
+function versionCardHTML() {
+  return `<div class="card" style="max-width:720px;margin-bottom:14px"><div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><b>ATFA 194</b> <span class="muted">versión ${APP_VERSION}${isDesktopApp() ? '' : ' (web)'}</span>
+    <button class="small" id="setUpd">🔄 Buscar actualizaciones</button><a class="small" href="${DOWNLOADS_URL}" target="_blank">Página de descargas</a></div></div>`;
+}
+
+/* =========================================================
    Arranque y eventos globales
    ========================================================= */
 function bindUI() {
@@ -7386,6 +7432,7 @@ function hideSplash() { const s = $('#splash'); if (!s || s.classList.contains('
   if (WEB && !window.showDirectoryPicker) document.body.classList.add("nodir");
   if (WEB && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
   if (WEB && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
+  setTimeout(() => checkUpdates(false), 4000);
   bindUI(); initGuides(); showHomeTab('projects'); loadExportDir().then(() => { if ($('#setExpDir') && EXPORT_DIR) $('#setExpDir').innerHTML = exportDirLabel(); }); initBackup();
   if (!SETTINGS.onboarded && !APP.projects.length) setTimeout(welcomeDialog, Math.max(0, 2900 - (performance.now() - t0)));
   setTimeout(hideSplash, Math.max(0, 2600 - (performance.now() - t0)));
