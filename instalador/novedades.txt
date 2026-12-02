@@ -1,6 +1,7 @@
-ATFA 194 3.2.26
+ATFA 194 3.2.27
 
 Novedades:
+- El programa ahora se llama ATFA 194 en el escritorio, el menú Inicio y la lista de programas (los accesos viejos "ATFAMatch" se reemplazan solos). Tus datos no cambian.
 - Logo nuevo de ATFA 194 en la intro, en la barra de arriba y en el ícono.
 - El instalador ahora se llama ATFA194-Setup.exe y tiene su propio ícono (con la flecha verde de instalar), distinto del programa.
 - La ventana del programa muestra el ícono ATFA 194.

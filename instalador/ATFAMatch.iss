@@ -2,8 +2,8 @@
 ;  ATFAMatch - Instalador para Windows 10/11 (Inno Setup 6)
 ;  Instalación por usuario: no necesita permisos de administrador.
 ; ============================================================
-#define MyAppName "ATFAMatch"
-#define MyAppVersion "3.2.26"
+#define MyAppName "ATFA 194"
+#define MyAppVersion "3.2.27"
 #define MyAppPublisher "ATFA"
 
 [Setup]
@@ -37,9 +37,14 @@ MinVersion=10.0
 Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Messages]
-es.WelcomeLabel2=Se instalará [name/ver] en tu computadora.%n%nATFAMatch es la herramienta de ATFA para videoanálisis (etiquetado de jugadas, análisis en vivo y de streaming, dibujo sobre el vídeo, pizarra táctica, playlists, exportación de vídeo y estadísticas).%n%nNo necesita internet ni permisos de administrador. Hacé clic en Siguiente para instalar.
+es.WelcomeLabel2=Se instalará [name/ver] en tu computadora.%n%nATFA 194 es la herramienta de ATFA para videoanálisis (etiquetado de jugadas, análisis en vivo y de streaming, dibujo sobre el vídeo, pizarra táctica, playlists, exportación de vídeo y estadísticas).%n%nNo necesita internet ni permisos de administrador. Hacé clic en Siguiente para instalar.
 
 [InstallDelete]
+; accesos directos con el nombre anterior (ATFAMatch)
+Type: files; Name: "{autoprograms}\ATFAMatch.lnk"
+Type: files; Name: "{autoprograms}\ATFAMatch - Servidor del banco.lnk"
+Type: files; Name: "{autoprograms}\ATFAMatch - Léeme.lnk"
+Type: files; Name: "{autodesktop}\ATFAMatch.lnk"
 ; accesos directos de la versión anterior (OpenMatch)
 Type: files; Name: "{autoprograms}\OpenMatch.lnk"
 Type: files; Name: "{autoprograms}\OpenMatch - Léeme.lnk"
@@ -65,13 +70,13 @@ Root: HKCU; Subkey: "Software\Classes\atfamatch-banco\shell\open\command"; Value
 Type: files; Name: "{app}\launcher.vbs"
 
 [Icons]
-Name: "{autoprograms}\ATFAMatch - Servidor del banco"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\banco\start.vbs"""; IconFilename: "{app}\atfamatch.ico"; Comment: "Enciende el servidor WiFi para la tablet del banco"
-Name: "{autoprograms}\ATFAMatch"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\launcher.vbs"""; IconFilename: "{app}\atfamatch.ico"; Comment: "ATFA - Videoanálisis y pizarra táctica"
-Name: "{autodesktop}\ATFAMatch"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\launcher.vbs"""; IconFilename: "{app}\atfamatch.ico"; Comment: "ATFA - Videoanálisis y pizarra táctica"
-Name: "{autoprograms}\ATFAMatch - Léeme"; Filename: "{app}\LEEME.txt"
+Name: "{autoprograms}\ATFA 194 - Servidor del banco"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\banco\start.vbs"""; IconFilename: "{app}\atfamatch.ico"; Comment: "Enciende el servidor WiFi para la tablet del banco"
+Name: "{autoprograms}\ATFA 194"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\launcher.vbs"""; IconFilename: "{app}\atfamatch.ico"; Comment: "ATFA - Videoanálisis y pizarra táctica"
+Name: "{autodesktop}\ATFA 194"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\launcher.vbs"""; IconFilename: "{app}\atfamatch.ico"; Comment: "ATFA - Videoanálisis y pizarra táctica"
+Name: "{autoprograms}\ATFA 194 - Léeme"; Filename: "{app}\LEEME.txt"
 
 [Run]
-Filename: "{sys}\wscript.exe"; Parameters: """{app}\launcher.vbs"""; Description: "Abrir ATFAMatch ahora"; Flags: nowait postinstall skipifsilent
+Filename: "{sys}\wscript.exe"; Parameters: """{app}\launcher.vbs"""; Description: "Abrir ATFA 194 ahora"; Flags: nowait postinstall skipifsilent
 
 [Code]
 var
@@ -113,7 +118,7 @@ begin
   Result := True;
   if BrowserExe = '' then
   begin
-    if MsgBox('ATFAMatch usa Microsoft Edge (viene con Windows) o Google Chrome para funcionar, y no se encontró ninguno.' + #13#10#13#10 +
+    if MsgBox('ATFA 194 usa Microsoft Edge (viene con Windows) o Google Chrome para funcionar, y no se encontró ninguno.' + #13#10#13#10 +
               '¿Querés abrir la página de descarga de Microsoft Edge?', mbError, MB_YESNO) = IDYES then
       ShellExec('open', 'https://www.microsoft.com/edge', '', '', SW_SHOWNORMAL, ewNoWait, ErrCode);
     Result := False;
@@ -180,7 +185,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
   begin
-    if MsgBox('¿Borrar también tus proyectos, paneles, equipos y playlists guardados en ATFAMatch?' + #13#10#13#10 +
+    if MsgBox('¿Borrar también tus proyectos, paneles, equipos y playlists guardados en ATFA 194?' + #13#10#13#10 +
               'Elegí "No" si vas a reinstalar o actualizar (tus datos se conservan).' + #13#10 +
               'Tus vídeos NO se borran en ningún caso.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       DelTree(ExpandConstant('{localappdata}\ATFAMatch'), True, True, True);

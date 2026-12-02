@@ -1,4 +1,4 @@
-﻿﻿ATFAMatch - Videoanálisis deportivo
+﻿﻿﻿ATFA 194 - Videoanálisis deportivo
 ====================================
 
 INSTALAR
@@ -7,7 +7,7 @@ INSTALAR
   2. Si Windows muestra "Windows protegió su PC", hacé clic en
      "Más información" → "Ejecutar de todas formas" (el instalador
      no está firmado digitalmente, es normal en programas libres).
-  3. Abrí ATFAMatch desde el icono del Escritorio o del menú Inicio.
+  3. Abrí ATFA 194 desde el icono del Escritorio o del menú Inicio.
 
 USO RÁPIDO
   - Proyectos → "+ Nuevo proyecto": elegí el vídeo del partido (hasta 4 cámaras).
@@ -28,7 +28,7 @@ ACTUALIZACIONES
   - Página de descargas: https://atfa194.github.io/descargas/
 
 DÓNDE SE GUARDAN LOS DATOS
-  - Proyectos, paneles y equipos: dentro del perfil de ATFAMatch
+  - Proyectos, paneles y equipos: dentro del perfil de ATFA 194
     (%LOCALAPPDATA%\ATFAMatch). Hacé copias en Ajustes → "Exportar todo".
   - Los vídeos NUNCA se copian ni se suben: se leen desde donde los tengas.
 
@@ -38,4 +38,4 @@ FORMATOS DE VÍDEO
     con HandBrake, gratuito).
 
 DESINSTALAR
-  - Configuración de Windows → Aplicaciones → ATFAMatch → Desinstalar.
+  - Configuración de Windows → Aplicaciones → ATFA 194 → Desinstalar.
