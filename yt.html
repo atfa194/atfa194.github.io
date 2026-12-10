@@ -13,10 +13,12 @@ function msg(h) { const m = document.getElementById('msg'); m.innerHTML = h; m.s
 if (!id) msg('Falta el vídeo. Volvé a ATFA 194 y pegá el link de YouTube.');
 window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player('p', { videoId: id, width: '100%', height: '100%', host: 'https://www.youtube.com',
-    playerVars: { start: t0 || undefined, rel: 0, controls: embed ? 0 : 1, disablekb: embed ? 1 : 0, fs: embed ? 0 : 1, modestbranding: 1, playsinline: 1, iv_load_policy: 3, origin: location.origin },
-    events: { onReady: () => post({ ev: 'ready', d: player.getDuration() || 0 }), onStateChange: report, onError: e => { post({ ev: 'error', code: e.data }); msg(e.data === 101 || e.data === 150 || e.data === 153 ? 'Este vídeo no permite verse fuera de YouTube (lo decidió su dueño). Probá con otro, o usá "Pantalla / streaming" abriendo el vídeo en YouTube.' : 'YouTube no pudo cargar el vídeo (código ' + e.data + ').'); } } });
+    playerVars: { start: t0 || undefined, rel: 0, controls: embed ? 0 : 1, disablekb: embed ? 1 : 0, fs: embed ? 0 : 1, modestbranding: 1, playsinline: 1, iv_load_policy: 3, cc_load_policy: 0, cc_lang_pref: 'none', hl: 'es', origin: location.origin },
+    events: { onReady: () => { noCaps(); post({ ev: 'ready', d: player.getDuration() || 0 }); }, onApiChange: noCaps, onStateChange: e => { if (e.data === 1 || e.data === 3) noCaps(); report(); }, onError: e => { post({ ev: 'error', code: e.data }); msg(e.data === 101 || e.data === 150 || e.data === 153 ? 'Este vídeo no permite verse fuera de YouTube (lo decidió su dueño). Probá con otro, o usá "Pantalla / streaming" abriendo el vídeo en YouTube.' : 'YouTube no pudo cargar el vídeo (código ' + e.data + ').'); } } });
 };
 const embed = q.get('embed') === '1';
+/* sin subtítulos: ATFA 194 los apaga siempre (aunque la cuenta de YouTube los tenga activados) */
+function noCaps() { try { player.unloadModule('captions'); player.unloadModule('cc'); player.setOption('captions', 'track', {}); } catch (e) { } }
 function post(o) { if (window.parent !== window) try { window.parent.postMessage(Object.assign({ atfa: 1 }, o), '*'); } catch (e) {} }
 function report() { if (!player || !player.getCurrentTime) return; post({ ev: 'state', t: player.getCurrentTime() || 0, d: player.getDuration() || 0, st: player.getPlayerState(), r: player.getPlaybackRate() || 1, m: player.isMuted() }); }
 if (embed) setInterval(report, 200);
