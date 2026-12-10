@@ -32,14 +32,33 @@ function Get-Download([string]$From, [string]$To, [string]$Stage) {
       if (([DateTime]::Now - $last).TotalMilliseconds -gt 500) { $last = [DateTime]::Now; $p = 0; if ($len -gt 0) { $p = 100 * $got / $len }; Set-St $Stage $p @{ mb = [math]::Round($got / 1MB) } }
     }
   } finally { $fs.Close(); $in.Close(); $res.Close() }
+  if ($len -gt 0 -and (Get-Item -LiteralPath $part).Length -ne $len) { Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue; throw 'La descarga quedo incompleta (revisa la conexion e intenta de nuevo)' }
   Move-Item -LiteralPath $part -Destination $To -Force
 }
 
 try {
   if ($Url -notmatch '^https://(www\.|m\.|music\.)?(youtube\.com|youtu\.be)/') { throw 'El link no es de YouTube' }
-  if (-not (Test-Path -LiteralPath $Ytdlp)) {
+  $YtUrl = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
+  function Test-Ytdlp {
+    if (-not (Test-Path -LiteralPath $Ytdlp)) { return $false }
+    if ((Get-Item -LiteralPath $Ytdlp).Length -lt 5MB) { return $false }
+    try {
+      $t = New-Object Diagnostics.ProcessStartInfo; $t.FileName = $Ytdlp; $t.Arguments = '--version'; $t.UseShellExecute = $false; $t.CreateNoWindow = $true
+      $t.RedirectStandardOutput = $true; $t.RedirectStandardError = $true
+      $pt = [Diagnostics.Process]::Start($t); $o = $pt.StandardOutput.ReadToEndAsync(); $e2 = $pt.StandardError.ReadToEndAsync()
+      if (-not $pt.WaitForExit(90000)) { try { $pt.Kill() } catch { }; return $false }
+      return ($pt.ExitCode -eq 0 -and ([string]$o.Result) -match '\d{4}\.\d')
+    } catch { return $false }
+  }
+  function Get-Ytdlp {
     Set-St 'tool' 0 $null
-    Get-Download 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe' $Ytdlp 'tool'
+    Remove-Item -LiteralPath $Ytdlp -Force -ErrorAction SilentlyContinue
+    Get-Download $YtUrl $Ytdlp 'tool'
+  }
+  if (-not (Test-Ytdlp)) {
+    Get-Ytdlp
+    if (-not (Test-Ytdlp)) { Start-Sleep -Seconds 3; Get-Ytdlp }
+    if (-not (Test-Ytdlp)) { throw 'El descargador (yt-dlp.exe) no arranca. Puede que el antivirus lo este bloqueando: revisa Windows Defender > Historial de proteccion y permitilo.' }
   }
   if ($Q -gt 360 -and -not (Test-Path -LiteralPath $Ffmpeg)) {
     Set-St 'ffmpeg' 0 $null
@@ -85,7 +104,8 @@ try {
   if ($r.code -ne 0) {
     # YouTube cambia seguido: actualizar yt-dlp y probar otra vez
     Set-St 'update' 0 $null
-    try { $u = New-Object Diagnostics.ProcessStartInfo; $u.FileName = $Ytdlp; $u.Arguments = '-U'; $u.UseShellExecute = $false; $u.CreateNoWindow = $true; [Diagnostics.Process]::Start($u).WaitForExit(120000) } catch { }
+    try { Get-Ytdlp } catch { }
+    if (-not (Test-Ytdlp)) { throw 'No se pudo actualizar el descargador (yt-dlp.exe)' }
     Set-St 'video' 0 $null
     $r = & $runYt $args1
   }
