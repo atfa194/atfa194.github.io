@@ -88,6 +88,8 @@ table.grid td.num,table.grid th.num{text-align:right}
 .thumb{position:relative;flex:1;min-width:0;cursor:pointer;border:2px solid transparent}
 .thumb.active{border-color:var(--acc)}
 .yt-el{position:relative;width:100%;height:100%;background:#000;display:block}.yt-el iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.nt-bar{display:flex;gap:6px;align-items:center;margin:6px 8px}.nt-txt{width:calc(100% - 16px);margin:0 8px;min-height:220px;resize:vertical;font:14px/1.5 system-ui;background:var(--bg2,#111);color:inherit;border:1px solid var(--bd,#333);border-radius:8px;padding:8px}
+.nt-view,.nt-links{margin:8px;line-height:1.6;font-size:14px;word-wrap:break-word}.nt-links{font-size:12px;opacity:.85}.nt-ts{color:var(--acc);font-weight:700;text-decoration:none;white-space:nowrap}.nt-ts:hover{text-decoration:underline}
 #btnYtRec.dl{background:#0e7490;color:#fff;border-color:#0e7490}#btnYtRec.on{background:#dc2626;color:#fff;border-color:#dc2626}
 .thumb video{width:100%;height:100%;object-fit:contain;background:#000}
 .thumb span{position:absolute;left:4px;top:3px;font-size:11px;background:#000a;padding:1px 5px;border-radius:4px}
@@ -573,6 +575,7 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
           <button data-st="players" class="adv">Jugadores</button>
           <button data-st="playlists">Listas de vídeo</button>
           <button data-st="drawings" title="Todos los dibujos del partido: ver, editar o sacar indicaciones">✎ Dibujos</button>
+          <button data-st="notes" title="Apuntes del partido con minutos que se pueden tocar">📝 Apuntes</button>
         </div>
         <div class="side-body">
           <div id="st-panel" class="stab active"><div class="row" id="panelTools" style="margin-bottom:6px"></div><div id="recBar"></div><div class="active-tags" id="activeTags"></div><div class="dash-view" id="dashView"></div></div>
@@ -581,6 +584,7 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
           <div id="st-players" class="stab"></div>
           <div id="st-playlists" class="stab"></div>
           <div id="st-drawings" class="stab"></div>
+          <div id="st-notes" class="stab"></div>
         </div>
       </aside>
     </div>
@@ -2326,6 +2330,7 @@ function renderSide() {
   if (tab === 'playlists') renderPlaylistTab();
   if (tab === 'exercise' && typeof renderExerciseTab === 'function') renderExerciseTab();
   if (tab === 'drawings') renderDrawingsTab();
+  if (tab === 'notes') renderNotesTab();
 }
 /* ---------------- Panel de dibujos: ver, editar, cambiar duración, sacar indicaciones o borrar ---------------- */
 const SHAPE_NAMES = { pen: 'Trazo libre', line: 'Línea', arrow: 'Flecha', curve: 'Flecha curva', wavy: 'Flecha ondulada', rect: 'Rectángulo', ellipse: 'Círculo', area: 'Zona', text: 'Texto', counter: 'Número', cross: 'Cruz', angle: 'Ángulo', ruler: 'Distancia', spot: 'Foco', magnifier: 'Lupa', link: 'Vínculo', player: 'Jugador', image: 'Imagen' };
@@ -3712,9 +3717,9 @@ async function projectSettings() {
       <label>Temporada</label><input type="text" data-k="season" value="${esc(p.season || '')}">
       <label>Descripción</label><textarea data-k="description" rows="2">${esc(p.description || '')}</textarea></div>
     <div class="sect"><div class="sect-t">Cámaras / ángulos (máx. 4)</div>
-      ${p.cameras.map((c, i) => `<div class="row" style="margin-bottom:6px"><b>${i + 1}</b><input type="text" data-cn="${i}" value="${esc(c.name)}" style="width:140px"><span class="tiny grow">${esc(c.fileName || '(sin archivo)')} ${VIDEO_URLS[c.id] ? '✔' : '⚠'}</span>
+      ${p.cameras.map((c, i) => `<div class="row" style="margin-bottom:6px"><b>${i + 1}</b><input type="text" data-cn="${i}" value="${esc(c.name)}" style="width:140px"><span class="tiny grow">${c.youtube ? '▶️ YouTube ' + esc(c.youtube) + (c.ytJob ? ' (descargando)' : '') + ' ✔' : esc(c.fileName || '(sin archivo)') + ' ' + (VIDEO_URLS[c.id] ? '✔' : '⚠')}</span>
         <span class="tiny">Desfase</span><button class="small" data-off="${i}" data-d="-0.1">−</button><input type="number" step="0.04" data-co="${i}" value="${c.offset || 0}" style="width:76px"><button class="small" data-off="${i}" data-d="0.1">+</button>
-        <button class="small" data-rep="${i}">Cambiar vídeo…</button><button class="small" data-crop="${i}" title="Recortar la zona útil">✂${c.crop ? ' ✔' : ''}</button>${i > 0 || p.cameras.length > 1 ? `<button class="small danger" data-rm="${i}">✕</button>` : ''}</div>`).join('')}
+        <button class="small" data-rep="${i}">Cambiar vídeo…</button><button class="small" data-yts="${i}" title="Usar un link de YouTube como fuente de esta cámara">▶️ YouTube…</button>${c.youtube && ytCanDownload() && !c.ytJob ? `<button class="small" data-ytdl="${i}" title="Bajar el vídeo de YouTube a la PC">⬇</button>` : ''}<button class="small" data-crop="${i}" title="Recortar la zona útil">✂${c.crop ? ' ✔' : ''}</button>${i > 0 || p.cameras.length > 1 ? `<button class="small danger" data-rm="${i}">✕</button>` : ''}</div>`).join('')}
       ${p.cameras.length < 4 ? '<button class="small" id="ps-add">+ Añadir cámara / vídeo…</button>' : ''}
       <p class="tiny">El desfase indica en qué segundo de ese vídeo empieza el tiempo del análisis. Ej.: si el reloj del análisis 0:00 corresponde al segundo 12,5 del vídeo, poné 12.5. Sirve también para sincronizar un etiquetado hecho en modo cronómetro.</p></div>
     <div class="sect row"><button id="ps-teams">Equipos y alineaciones…</button><button id="ps-dash">Editar panel de este proyecto…</button><button id="ps-dashsave">Guardar panel como plantilla</button></div>`;
@@ -3723,7 +3728,9 @@ async function projectSettings() {
     $$('[data-co]', body).forEach(i => i.oninput = () => { p.cameras[+i.dataset.co].offset = +i.value || 0; if (isFileMode()) seek(getTime()); });
     $$('[data-off]', body).forEach(b => b.onclick = () => { const c = p.cameras[+b.dataset.off]; c.offset = Math.round(((+c.offset || 0) + +b.dataset.d) * 100) / 100; draw(); if (isFileMode()) seek(getTime()); });
     $$('[data-crop]', body).forEach(b => b.onclick = async () => { const i = +b.dataset.crop; const v = ST.vids.find(x => x.cam === i); if (!v) return toast('Primero vinculá el vídeo de esta cámara', 'warn'); const r = await cropDialog(v.el, p.cameras[i].crop); if (r === undefined) return; p.cameras[i].crop = r; applyCrop(v.el, r); markDirty(); draw(); setTimeout(resizeOverlay, 50); });
-    $$('[data-rep]', body).forEach(b => b.onclick = async () => { const r = await chooseVideoFile(); if (!r) return; await attachVideo(p.cameras[+b.dataset.rep], r.file, r.handle); draw(); });
+    $$('[data-rep]', body).forEach(b => b.onclick = async () => { const r = await chooseVideoFile(); if (!r) return; const c = p.cameras[+b.dataset.rep]; delete c.youtube; delete c.ytJob; delete c.ytAuto; await attachVideo(c, r.file, r.handle); draw(); });
+    $$('[data-yts]', body).forEach(b => b.onclick = async () => { if (await camToYoutube(p, p.cameras[+b.dataset.yts])) draw(); });
+    $$('[data-ytdl]', body).forEach(b => b.onclick = async () => { const c = p.cameras[+b.dataset.ytdl]; c.ytAuto = true; draw(); });
     $$('[data-rm]', body).forEach(b => b.onclick = async () => { if (await confirmBox('¿Quitar esta cámara del proyecto?')) { p.cameras.splice(+b.dataset.rm, 1); draw(); } });
     const add = $('#ps-add', body); if (add) add.onclick = async () => { const r = await chooseVideoFile(); if (!r) return; const cam = { id: uid(), name: p.cameras.length ? 'Cámara ' + (p.cameras.length + 1) : 'Cámara principal', fileName: r.file.name, offset: 0 }; p.cameras.push(cam); await attachVideo(cam, r.file, r.handle); if (p.mode === 'clock') { p.mode = 'file'; toast('Vídeo añadido: ajustá el desfase para sincronizar con tus etiquetas'); } draw(); };
     $('#ps-teams', body).onclick = editProjectTeams;
@@ -3733,7 +3740,7 @@ async function projectSettings() {
   draw();
   await modal({ title: 'Ajustes del proyecto', body, buttons: [{ label: 'Listo', cls: 'primary' }] });
   $('#anTitle').textContent = p.name; markDirty();
-  if (p.mode === 'file') { const keep = getTime(); await buildVideos(); setupLiveControls(); setTimeout(() => seek(keep), 300); }
+  if (p.mode === 'file') { const keep = getTime(); await buildVideos(); setupLiveControls(); if (typeof ytDlCheck === 'function') ytDlCheck(); setTimeout(() => seek(keep), 300); }
   renderScore(); renderSide();
 }
 
@@ -7036,7 +7043,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.33';
+const APP_VERSION = '3.2.34';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
@@ -7275,6 +7282,40 @@ async function ytDownloaded(p, cam, j) {
 function ytDlCheck() {
   const p = ST.p; if (!p || !ytCanDownload()) return;
   for (const c of p.cameras) { if (!c.youtube) continue; if (c.ytJob) ytPoll(p, c); else if (c.ytAuto) ytDownload(p, c, c.ytQ); }
+}
+
+/* ---------------- Apuntes del partido ----------------
+   Texto libre guardado en el proyecto. Escribí [12:34] (o [1:02:03]) y se vuelve un enlace que salta a ese minuto. */
+function parseStamp(s) { const a = String(s).split(':').map(Number); if (a.some(x => !isFinite(x))) return null; return a.length === 3 ? a[0] * 3600 + a[1] * 60 + a[2] : a.length === 2 ? a[0] * 60 + a[1] : null; }
+function stampOf(t) { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60; return '[' + (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0') + ']'; }
+function notesHTML(txt) {
+  return esc(txt || '').replace(/\[(\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?)\]/g, (m, st) => { const t = parseStamp(st); return t == null ? m : `<a href="#" class="nt-ts" data-t="${t}">⏱ ${st}</a>`; }).replace(/\n/g, '<br>');
+}
+function renderNotesTab() {
+  const el = $('#st-notes'); if (!el || !ST.p) return; const p = ST.p;
+  el.innerHTML = `<div class="nt-bar"><button class="small primary" id="ntIns" title="Insertar el minuto actual del vídeo (Ctrl+Enter)">⏱ Insertar minuto</button><span class="tiny muted grow">Escribí <b>[12:34]</b> para saltar a ese minuto.</span><button class="small" id="ntMode">${ST.notesView ? '✎ Editar' : '👁 Ver'}</button></div>
+    ${ST.notesView ? `<div class="nt-view">${notesHTML(p.notes) || '<span class="muted">Sin apuntes todavía.</span>'}</div>` : `<textarea id="ntTxt" class="nt-txt" placeholder="Apuntes del partido…&#10;[05:12] Presión alta del 9 al arquero&#10;[23:40] Mal cierre del lateral">${esc(p.notes || '')}</textarea><div class="nt-links">${notesHTML((p.notes || '').split('\n').filter(l => /\[\d{1,2}:\d{2}/.test(l)).join('\n'))}</div>`}`;
+  const ta = $('#ntTxt', el);
+  const links = () => { const l = $('.nt-links', el); if (l) l.innerHTML = notesHTML((p.notes || '').split('\n').filter(x => /\[\d{1,2}:\d{2}/.test(x)).join('\n')); };
+  if (ta) { ta.oninput = () => { p.notes = ta.value; markDirty(); clearTimeout(ST.ntT); ST.ntT = setTimeout(links, 400); };
+    ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); ins(); } }; }
+  const ins = () => { const tx = $('#ntTxt', el); if (!tx) { ST.notesView = false; renderNotesTab(); return setTimeout(ins, 30); }
+    const s = stampOf(getTime()) + ' '; const a = tx.selectionStart ?? tx.value.length; const pre = tx.value.slice(0, a); const lead = pre && !pre.endsWith('\n') ? '\n' : '';
+    tx.value = pre + lead + s + tx.value.slice(tx.selectionEnd ?? a); const pos = a + lead.length + s.length; tx.focus(); tx.setSelectionRange(pos, pos); p.notes = tx.value; markDirty(); links(); };
+  $('#ntIns', el).onclick = ins;
+  $('#ntMode', el).onclick = () => { ST.notesView = !ST.notesView; renderNotesTab(); };
+  el.onclick = e => { const a = e.target.closest('.nt-ts'); if (!a) return; e.preventDefault(); seek(+a.dataset.t); };
+}
+
+/* ---------------- Cambiar la fuente de una cámara a un link de YouTube ---------------- */
+async function camToYoutube(p, cam) {
+  const link = await promptBox('Cambiar fuente a YouTube', cam.ytUrl || '', 'Pegá el link de YouTube. Las jugadas, dibujos y apuntes se mantienen en el mismo minuto.');
+  if (link == null) return false; const id = ytId(link); if (!id) { toast('El link de YouTube no es válido', 'bad'); return false; }
+  if (VIDEO_URLS[cam.id] && VIDEO_URLS[cam.id].startsWith('blob:')) URL.revokeObjectURL(VIDEO_URLS[cam.id]);
+  delete VIDEO_URLS[cam.id]; delete cam.path; delete cam.ytJob; delete cam.crop; delete YT_MEM[cam.id]; delete YT_DL[cam.id];
+  cam.youtube = id; cam.ytUrl = link.trim(); cam.fileName = ''; cam.ytQ = cam.ytQ || 720; cam.ytAuto = ytCanDownload();
+  if (p.mode === 'clock') p.mode = 'file';
+  markDirty(); toast('Fuente cambiada a YouTube (' + id + ')'); return true;
 }
 
 /* =========================================================
