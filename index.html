@@ -850,8 +850,13 @@ async function saveExport(name, blob, useDir = true) {
   download(name, blob); return { folder: null, file: name, blob };
 }
 async function openExportFolder(dir) { if (!dir) return; const j = await localSrv('/api/opendir?dir=' + encodeURIComponent(dir), 4000); if (!j || !j.ok) toast('No se pudo abrir la carpeta', 'warn'); }
-const QUALITY = { low: { label: 'Liviana (para WhatsApp)', f: 0.5 }, med: { label: 'Normal', f: 1 }, high: { label: 'Alta', f: 1.8 }, max: { label: 'Máxima (archivo grande)', f: 3 } };
-function videoBitrate(h, q, fps = 30) { const base = h >= 2160 ? 20e6 : h >= 1440 ? 12e6 : h >= 1080 ? 8e6 : h >= 720 ? 5e6 : 2.5e6; return Math.round(base * ((QUALITY[q] || QUALITY.med).f) * (fps > 30 ? 1.5 : 1)); }
+const QUALITY = { low: { label: 'Liviana (para WhatsApp)', f: 0.5 }, med: { label: 'Normal', f: 1 }, high: { label: 'Alta', f: 1.8 }, max: { label: 'Máxima (archivo grande)', f: 2.2 } };
+function videoBitrate(h, q, fps = 30) {
+  const base = h >= 2160 ? 20e6 : h >= 1440 ? 12e6 : h >= 1080 ? 8e6 : h >= 720 ? 5e6 : 2.5e6;
+  // tope: más bits de los que el codificador en tiempo real puede manejar traban el vídeo
+  const cap = h >= 2160 ? 40e6 : h >= 1440 ? 25e6 : h >= 1080 ? 18e6 : h >= 720 ? 10e6 : 5e6;
+  return Math.round(Math.min(cap, base * ((QUALITY[q] || QUALITY.med).f) * (fps > 30 ? 1.3 : 1)));
+}
 function videoMimes() {
   const all = [['mp4', 'video/mp4;codecs=avc1.640028,mp4a.40.2'], ['mp4', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2'], ['mp4', 'video/mp4'], ['webm', 'video/webm;codecs=vp9,opus'], ['webm', 'video/webm;codecs=vp8,opus'], ['webm', 'video/webm']];
   const r = {}; for (const [k, m] of all) if (!r[k] && window.MediaRecorder && MediaRecorder.isTypeSupported(m)) r[k] = m; return r;
@@ -3408,13 +3413,20 @@ async function renderDialog(items, name) {
   const fmtSel = SETTINGS.renderFormat === 'webm' || !mimes.mp4 ? 'webm' : 'mp4';
   const dirLabel = () => exportDirLabel();
   const canPickDir = !!window.showDirectoryPicker || await localSrvUp();
+  // resolución del vídeo original (para no exportar "inflado" y avisar si es una grabación de pantalla chica)
+  let srcH = 0, srcRec = false;
+  try { const p0 = ST.p && items.some(i => i.projectId === ST.p.id) ? ST.p : null;
+    if (p0) { const ci = ytFileCam(p0, ST.mainCam); const v = ST.vids.find(x => x.cam === ci && !isYt(x.el)) || ST.vids.find(x => !isYt(x.el)); if (v) { srcH = v.el.videoHeight || 0; srcRec = !!(p0.cameras[v.cam] && p0.cameras[v.cam].ytRec); } } } catch (e) { }
+  const RES = [480, 720, 1080, 1440, 2160]; const fitRes = srcH ? (RES.find(r => r >= srcH - 40) || 2160) : 0;
+  const resDef = fitRes && SETTINGS.renderRes > fitRes ? fitRes : SETTINGS.renderRes;
+  const srcInfo = srcH ? `<p class="tiny" style="margin:8px 0 0">${srcRec ? '⚠ ' : ''}Vídeo original: <b>${srcH}p</b>.${srcRec ? ' Es una <b>grabación de pantalla</b>: su nitidez depende del tamaño del reproductor cuando se grabó, por eso puede verse pixelado. Para mejor calidad, bajá el vídeo con <b>⬇ Descargar vídeo</b> en el programa instalado.' : fitRes && fitRes < 1080 ? ' Exportar en más resolución no le agrega nitidez.' : ''}</p>` : '';
   const body = document.createElement('div');
   body.innerHTML = `<div class="form">
     <label>Nombre del archivo</label><input type="text" id="rd-n" value="${esc(name)}">
     <label>Guardar en</label><div class="row"><span id="rd-dir" class="grow" style="padding:6px 8px;background:var(--bg2,#0b0e12);border-radius:6px">${dirLabel()}</span><button class="small primary" id="rd-pick">📁 Elegir carpeta…</button>${EXPORT_DIR ? '<button class="small" id="rd-reset" title="Volver a Descargas">✕</button>' : ''}</div>
     ${canPickDir ? `<span></span><label class="chk" style="font-size:13px"><input type="checkbox" id="rd-ask" ${SETTINGS.askExportDir === false ? '' : 'checked'}> Preguntar dónde guardar cada vez que exporto</label>` : ''}
     <label>Formato</label><select id="rd-fmt">${mimes.mp4 ? `<option value="mp4" ${fmtSel === 'mp4' ? 'selected' : ''}>MP4 (recomendado, se abre en todos lados)</option>` : ''}${mimes.webm ? `<option value="webm" ${fmtSel === 'webm' ? 'selected' : ''}>WebM</option>` : ''}</select>
-    <label>Resolución</label><select id="rd-res">${[[480, '480p (SD)'], [720, '720p (HD)'], [1080, '1080p (Full HD)'], [1440, '1440p (2K)'], [2160, '2160p (4K)']].map(([r, l]) => `<option value="${r}" ${r === SETTINGS.renderRes ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <label>Resolución</label><select id="rd-res">${[[480, '480p (SD)'], [720, '720p (HD)'], [1080, '1080p (Full HD)'], [1440, '1440p (2K)'], [2160, '2160p (4K)']].map(([r, l]) => `<option value="${r}" ${r === resDef ? 'selected' : ''}>${l}${fitRes && r > fitRes ? ' · más que el original' : ''}</option>`).join('')}</select>
     <label>Calidad</label><select id="rd-q">${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}" ${k === (SETTINGS.renderQuality || 'med') ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
     <label>Fotogramas</label><select id="rd-fps">${[25, 30, 60].map(f => `<option ${f === (SETTINGS.renderFps || 30) ? 'selected' : ''}>${f}</option>`).join('')}</select>
     <label>Tamaño aprox.</label><span id="rd-size" class="tiny" style="padding-top:6px"></span>
@@ -3428,7 +3440,7 @@ async function renderDialog(items, name) {
     <label>Audio</label><label class="chk"><input type="checkbox" id="rd-audio" ${SETTINGS.renderAudio ? 'checked' : ''}> Incluir audio</label>
     <label>Pantalla dividida</label><label class="chk"><input type="checkbox" id="rd-sbs" ${hasBoards ? 'checked' : ''}> Mostrar la pizarra vinculada al lado de la jugada${hasBoards ? '' : ' <span class="tiny">(ninguna jugada tiene pizarra vinculada)</span>'}</label>
     <label>Velocidad</label><select id="rd-rate">${[[1, 'Normal (respeta la velocidad propia de cada jugada)'], [0.5, 'Todo en cámara lenta (0,5x)'], [0.25, 'Todo súper lento (0,25x)'], [1.5, 'Todo rápido (1,5x)'], [2, 'Todo muy rápido (2x)']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
-    </div><p class="tiny">${evCount} jugada(s). La exportación se hace en tiempo real: dejá esta ventana visible hasta que termine. Si la resolución elegida es mayor que la del vídeo original, no gana nitidez.</p>`;
+    </div>${srcInfo}<p class="tiny">${evCount} jugada(s). La exportación se hace en tiempo real: dejá esta ventana visible hasta que termine. Si la resolución elegida es mayor que la del vídeo original, no gana nitidez.</p>`;
   const secs = items.reduce((a, i) => { if (i.type === 'event') { const { ev } = resolveItem(i); return a + (ev ? (ev.stop - ev.start) + (ev.drawings || []).length * (SETTINGS.drawDuration || 5) : 0); } return a + (i.type === 'range' ? i.to - i.from : 4); }, 0);
   const upd = () => { const h = +$('#rd-res', body).value, q = $('#rd-q', body).value, f = +$('#rd-fps', body).value; const mb = videoBitrate(h, q, f) * secs / 8 / 1048576; $('#rd-size', body).textContent = `≈ ${mb < 1 ? mb.toFixed(1) : Math.round(mb)} MB (${fmt(secs).split('.')[0]} de vídeo)`; };
   body.addEventListener('change', upd); upd();
@@ -3460,7 +3472,7 @@ async function urlForCam(p, camIdx) {
 }
 async function runRender(items, o, mime) {
   const H = o.h, W = Math.round(H * 16 / 9 / 2) * 2;
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d');
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { alpha: false }); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
   const vid = document.createElement('video'); vid.playsInline = true; vid.preload = 'auto'; vid.muted = !o.audio;
   let actx = null, dest = null;
   if (o.audio) { try { actx = new AudioContext(); const src = actx.createMediaElementSource(vid); dest = actx.createMediaStreamDestination(); src.connect(dest); } catch (e) { dest = null; } }
@@ -7188,7 +7200,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.40';
+const APP_VERSION = '3.2.41';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
