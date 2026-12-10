@@ -5183,7 +5183,7 @@ function renderProps() {
   const srcHTML = () => {
     if (PP.type === 'file') return `<div class="pp-cams">${PP.cams.map((c, i) => `<div class="pp-cam"><input type="text" data-cn="${i}" value="${esc(c.name)}"><span class="grow">${esc(c.file ? c.file.name : c.cam ? c.cam.fileName : '')}</span>
       ${PP.cams.length > 1 ? `<label class="tiny">desfase <input type="number" step="0.1" data-co="${i}" value="${c.offset}" style="width:64px"> s</label>` : ''}<button class="small" data-crep="${i}">Cambiar…</button><button class="small danger" data-cdel="${i}">🗑</button></div>`).join('')}
-      ${!PP.cams.length ? `<button class="primary" id="ppAddCam" style="font-size:15px;padding:10px 16px">🎬 Seleccioná el vídeo del partido…</button>` : PP.cams.length < 4 ? `<button class="small" id="ppAddCam">＋ Otra cámara</button>` : ''}</div>`;
+      ${!PP.cams.length ? `<button class="primary" id="ppAddCam" style="font-size:15px;padding:10px 16px">🎬 Seleccioná el vídeo del partido…</button><div style="margin-top:10px"><button id="ppToYt" style="font-size:14px;padding:8px 14px">▶️ El partido está en YouTube (pegar link)</button></div>` : PP.cams.length < 4 ? `<button class="small" id="ppAddCam">＋ Otra cámara</button>` : ''}</div>`;
     if (PP.type === 'clock') return `<p class="muted">Sin vídeo: etiquetás con un cronómetro. Después podés añadir el vídeo y ajustar el desfase.</p>`;
     if (PP.type === 'youtube') return `<div class="form" style="grid-template-columns:110px 1fr"><label>Link de YouTube</label><input type="text" id="ppYt" value="${esc(D.live.youtube || '')}" placeholder="https://www.youtube.com/watch?v=…">
       <label>Resolución</label><select id="ppRes">${[720, 1080].map(r => `<option ${r === +(D.live.res || 1080) ? 'selected' : ''}>${r}</option>`).join('')}</select><label>Audio</label><label class="chk"><input type="checkbox" id="ppAudio" ${D.live.audio !== false ? 'checked' : ''}> Grabar audio</label>
@@ -5284,6 +5284,7 @@ function bindProps() {
   $$('[data-crep]', el).forEach(b => b.onclick = async () => { const r = await chooseVideoFile(); if (!r) return; const c = PP.cams[+b.dataset.crep]; c.file = r.file; c.handle = r.handle; renderProps(); });
   const dev = $('#ppDev'); if (dev) { dev.onchange = () => { D.live.dev = dev.value; D.live.extra = (D.live.extra || []).filter(x => x !== dev.value); renderProps(); }; $('#ppRes').onchange = e => D.live.res = +e.target.value; $('#ppAudio').onchange = e => D.live.audio = e.target.checked; }
   const url = $('#ppUrl'); if (url) url.oninput = () => D.live.url = url.value.trim();
+  const toYt = $('#ppToYt'); if (toYt) toYt.onclick = () => { PP.type = 'youtube'; D.live = D.live || {}; renderProps(); setTimeout(() => $('#ppYt') && $('#ppYt').focus(), 50); };
   const yt = $('#ppYt'); if (yt) { D.live.res = +$('#ppRes').value; yt.oninput = () => D.live.youtube = yt.value.trim(); $('#ppRes').onchange = e => D.live.res = +e.target.value; $('#ppAudio').onchange = e => D.live.audio = e.target.checked; }
   const scan = $('#ppScan'); if (scan) scan.onclick = async () => { PP.devs = await listVideoDevices(true); if (!PP.devs.length) toast('No se encontró ninguna cámara', 'warn'); renderProps(); };
   $$('[data-xcam]').forEach(c => c.onchange = () => { const s = new Set(D.live.extra || []); c.checked ? s.add(c.dataset.xcam) : s.delete(c.dataset.xcam); D.live.extra = [...s].slice(0, 3); });
@@ -7151,7 +7152,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.29';
+const APP_VERSION = '3.2.30';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
