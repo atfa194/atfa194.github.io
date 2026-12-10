@@ -1,7 +1,8 @@
-ATFA 194 3.2.36
+ATFA 194 3.2.37
 
 Novedades:
 - YouTube directo al programa: en Nuevo partido tocá "▶️ El partido está en YouTube", pegás el link y el vídeo se ve al instante en el reproductor. Al mismo tiempo se descarga solo a la PC (Vídeos → ATFA 194), sin elegir pantallas ni pestañas. Mientras baja ya podés etiquetar y dibujar; cuando termina queda como un vídeo normal, con clips y exportación. Calidad a elegir: 720p, 1080p o 360p.
+- Compartir un partido de YouTube (zip) ya no pide elegir un vídeo: viaja con el link, las jugadas, dibujos y apuntes. Quien lo abre lo ve desde YouTube y, en el programa instalado, puede bajarlo con ⬇.
 - YouTube: la descarga a la PC ahora es opcional (casilla "Bajar también el vídeo a la PC" al crear el partido, recuerda tu elección). Si no lo bajás, lo hacés cuando quieras con el botón ⬇.
 - Arreglado: exportar clips de un partido de YouTube sin descargar generaba un MP4 vacío que no abría. Ahora avisa y ofrece "⬇ Descargar ahora".
 - Los vídeos de YouTube se ven y se descargan sin subtítulos (aunque tu cuenta de YouTube los tenga activados), para que no tapen la jugada.
