@@ -1254,6 +1254,131 @@ async function cropDialog(video, current) {
 }
 
 /* =========================================================
+   Grabador de exportación con WebCodecs (Edge / Chrome)
+   Reemplaza a MediaRecorder para MP4: el codificador trabaja en
+   modo "calidad" con el bitrate pedido de verdad (MediaRecorder
+   a veces lo ignora y la imagen sale pixelada) y no tiene que
+   seguir el ritmo en tiempo real a costa de saltear cuadros.
+   Arma el MP4 (H.264 + AAC) acá mismo, sin librerías.
+   ========================================================= */
+const WC = {
+  ok: () => !!(window.VideoEncoder && window.VideoFrame && window.EncodedVideoChunk),
+  async videoConfig(W, H, fps, bitrate) {
+    if (!WC.ok()) return null;
+    const lvl = W * H > 2304000 ? ['640033', '4d0033'] : W * H > 921600 ? ['640028', '4d0028', '42e028'] : ['64001f', '4d001f', '42e01f'];
+    for (const p of lvl) for (const hw of ['prefer-hardware', 'no-preference']) {
+      const c = { codec: 'avc1.' + p, width: W, height: H, bitrate, framerate: fps, latencyMode: 'quality', bitrateMode: 'variable', hardwareAcceleration: hw, avc: { format: 'avc' } };
+      try { const s = await VideoEncoder.isConfigSupported(c); if (s && s.supported) return c; } catch (e) { }
+    }
+    return null;
+  },
+  asc(sr, ch) { const fi = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000].indexOf(sr); if (fi < 0) return null; return new Uint8Array([(2 << 3) | (fi >> 1), ((fi & 1) << 7) | (ch << 3)]); },
+  async audioConfig(sr, ch) {
+    if (!window.AudioEncoder || !window.AudioData) return null;
+    const c = { codec: 'mp4a.40.2', sampleRate: sr, numberOfChannels: ch, bitrate: 160000 };
+    try { const s = await AudioEncoder.isConfigSupported(c); if (s && s.supported) return c; } catch (e) { }
+    return null;
+  },
+};
+class WCRecorder {
+  constructor(canvas, { fps, vcfg, acfg, actx, astream }) {
+    this.cv = canvas; this.fps = fps; this.state = 'inactive'; this.vs = []; this.as = []; this.avcC = null; this.asc = null; this.err = null;
+    this.vcfg = vcfg; this.acfg = acfg; this.active = 0; this.since = 0; this.n = 0; this.samples = 0;
+    this.venc = new VideoEncoder({ output: (ch, md) => { if (md && md.decoderConfig && md.decoderConfig.description && !this.avcC) this.avcC = new Uint8Array(md.decoderConfig.description.buffer ? md.decoderConfig.description.buffer.slice(md.decoderConfig.description.byteOffset || 0, (md.decoderConfig.description.byteOffset || 0) + md.decoderConfig.description.byteLength) : md.decoderConfig.description); const b = new Uint8Array(ch.byteLength); ch.copyTo(b); this.vs.push({ b, t: ch.timestamp, k: ch.type === 'key' }); }, error: e => { this.err = e; } });
+    this.venc.configure(vcfg);
+    if (acfg && actx && astream) {
+      this.aenc = new AudioEncoder({ output: (ch, md) => { if (md && md.decoderConfig && md.decoderConfig.description && !this.asc) { const d = md.decoderConfig.description; this.asc = new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset || 0, (d.byteOffset || 0) + d.byteLength) : d); } const b = new Uint8Array(ch.byteLength); ch.copyTo(b); this.as.push(b); }, error: e => { this.aerr = e; } });
+      this.aenc.configure(acfg);
+      const srcN = actx.createMediaStreamSource(astream); const sp = actx.createScriptProcessor(4096, 2, 2); const mute = actx.createGain(); mute.gain.value = 0;
+      srcN.connect(sp); sp.connect(mute); mute.connect(actx.destination); this.anodes = [srcN, sp, mute];
+      sp.onaudioprocess = e => {
+        if (this.state !== 'recording' || this.aerr) return;
+        const ib = e.inputBuffer, n = ib.length, chn = acfg.numberOfChannels; const buf = new Float32Array(n * chn);
+        for (let c = 0; c < chn; c++) buf.set(ib.getChannelData(Math.min(c, ib.numberOfChannels - 1)), c * n);
+        try { const ad = new AudioData({ format: 'f32-planar', sampleRate: acfg.sampleRate, numberOfFrames: n, numberOfChannels: chn, timestamp: Math.round(this.samples / acfg.sampleRate * 1e6), data: buf }); this.samples += n; this.aenc.encode(ad); ad.close(); } catch (er) { this.aerr = er; }
+      };
+    }
+  }
+  elapsed() { return this.active + (this.state === 'recording' ? performance.now() - this.since : 0); }
+  tick() {
+    if (this.state !== 'recording' || this.err) return;
+    const want = Math.floor(this.elapsed() / 1000 * this.fps);
+    if (want < this.n) return;
+    const ts = Math.round(this.n * 1e6 / this.fps);
+    try { const f = new VideoFrame(this.cv, { timestamp: ts, duration: Math.round(1e6 / this.fps) }); this.venc.encode(f, { keyFrame: this.n % (this.fps * 2) === 0 }); f.close(); } catch (e) { this.err = e; }
+    this.n = want + 1; // si la PC se atrasó, el cuadro siguiente sigue el tiempo real (sin acumular atraso)
+  }
+  start() { this.state = 'recording'; this.since = performance.now(); this.timer = setInterval(() => this.tick(), Math.max(4, 500 / this.fps)); this.tick(); }
+  pause() { if (this.state !== 'recording') return; this.tick(); this.active += performance.now() - this.since; this.state = 'paused'; }
+  resume() { if (this.state !== 'paused') return; this.since = performance.now(); this.state = 'recording'; this.tick(); }
+  async finish() {
+    if (this.state === 'recording') this.pause(); clearInterval(this.timer); this.state = 'inactive';
+    try { await this.venc.flush(); } catch (e) { this.err = this.err || e; } try { this.venc.close(); } catch (e) { }
+    if (this.aenc) { try { await this.aenc.flush(); } catch (e) { this.aerr = e; } try { this.aenc.close(); } catch (e) { } }
+    (this.anodes || []).forEach(n => { try { n.disconnect(); } catch (e) { } });
+    if (this.err) throw this.err;
+    return mp4Mux({ W: this.vcfg.width, H: this.vcfg.height, fps: this.fps, vs: this.vs, avcC: this.avcC, as: !this.aerr ? this.as : [], asc: this.asc || (this.acfg ? WC.asc(this.acfg.sampleRate, this.acfg.numberOfChannels) : null), sr: this.acfg && this.acfg.sampleRate, ch: this.acfg && this.acfg.numberOfChannels });
+  }
+}
+function mp4Mux({ W, H, fps, vs, avcC, as, asc, sr, ch }) {
+  if (!vs.length || !avcC) throw new Error('no se codificó ningún cuadro');
+  const enc = new TextEncoder();
+  const u8 = v => new Uint8Array([v & 255]), u16 = v => new Uint8Array([(v >> 8) & 255, v & 255]);
+  const u32 = v => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, v >>> 0); return b; };
+  const u64 = v => { const b = new Uint8Array(8); const d = new DataView(b.buffer); d.setUint32(0, Math.floor(v / 4294967296)); d.setUint32(4, v >>> 0); return b; };
+  const cat = parts => { let n = 0; parts.forEach(p => n += p.length); const o = new Uint8Array(n); let i = 0; parts.forEach(p => { o.set(p, i); i += p.length; }); return o; };
+  const box = (t, ...p) => { const body = cat(p); return cat([u32(body.length + 8), enc.encode(t), body]); };
+  const full = (t, v, f, ...p) => box(t, u8(v), new Uint8Array([(f >> 16) & 255, (f >> 8) & 255, f & 255]), ...p);
+  const zeros = n => new Uint8Array(n);
+  const matrix = cat([u32(0x10000), u32(0), u32(0), u32(0), u32(0x10000), u32(0), u32(0), u32(0), u32(0x40000000)]);
+  const VTS = 90000;
+  // duraciones de vídeo a partir de los tiempos de cada cuadro
+  const vd = vs.map((s, i) => Math.max(1, Math.round(((i + 1 < vs.length ? vs[i + 1].t : s.t + 1e6 / fps) - s.t) * VTS / 1e6)));
+  const vDurTs = vd.reduce((a, b) => a + b, 0);
+  const runs = arr => { const r = []; for (const d of arr) { if (r.length && r[r.length - 1][1] === d) r[r.length - 1][0]++; else r.push([1, d]); } return r; };
+  const stts = arr => { const r = runs(arr); return full('stts', 0, 0, u32(r.length), ...r.map(([c, d]) => cat([u32(c), u32(d)]))); };
+  const stsz = sizes => full('stsz', 0, 0, u32(0), u32(sizes.length), ...sizes.map(s => u32(s)));
+  const stsc = full('stsc', 0, 0, u32(1), u32(1), u32(1), u32(1));
+  const co64 = offs => full('co64', 0, 0, u32(offs.length), ...offs.map(o => u64(o)));
+  const dinf = box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1)));
+  const mdatHead = 16; // tamaño de 64 bits
+  const hasA = as && as.length && asc && sr;
+  const aDurTs = hasA ? as.length * 1024 : 0;
+  const movDur = Math.round(Math.max(vDurTs / VTS, hasA ? aDurTs / sr : 0) * 1000);
+  const build = (vOff, aOff) => {
+    const vtrak = box('trak',
+      full('tkhd', 0, 3, u32(0), u32(0), u32(1), u32(0), u32(Math.round(vDurTs / VTS * 1000)), zeros(8), u16(0), u16(0), u16(0), u16(0), matrix, u32(W << 16), u32(H << 16)),
+      box('mdia', full('mdhd', 0, 0, u32(0), u32(0), u32(VTS), u32(vDurTs), u16(0x55c4), u16(0)),
+        full('hdlr', 0, 0, u32(0), enc.encode('vide'), zeros(12), enc.encode('ATFA194 video\0')),
+        box('minf', full('vmhd', 0, 1, zeros(8)), dinf,
+          box('stbl', full('stsd', 0, 0, u32(1), box('avc1', zeros(6), u16(1), zeros(16), u16(W), u16(H), u32(0x480000), u32(0x480000), u32(0), u16(1), zeros(32), u16(0x18), u16(0xffff), box('avcC', avcC))),
+            stts(vd), full('stss', 0, 0, u32(vs.filter(s => s.k).length), ...vs.map((s, i) => s.k ? u32(i + 1) : null).filter(Boolean)), stsc, stsz(vs.map(s => s.b.length)), co64(vOff)))));
+    let atrak = new Uint8Array(0);
+    if (hasA) {
+      const dsi = cat([u8(5), u8(asc.length), asc]);
+      const dcd = cat([u8(4), u8(13 + dsi.length), u8(0x40), u8(0x15), zeros(3), u32(160000), u32(160000), dsi]);
+      const esd = cat([u8(3), u8(3 + dcd.length + 3), u16(2), u8(0), dcd, u8(6), u8(1), u8(2)]);
+      atrak = box('trak',
+        full('tkhd', 0, 3, u32(0), u32(0), u32(2), u32(0), u32(Math.round(aDurTs / sr * 1000)), zeros(8), u16(0), u16(1), u16(0x100), u16(0), matrix, u32(0), u32(0)),
+        box('mdia', full('mdhd', 0, 0, u32(0), u32(0), u32(sr), u32(aDurTs), u16(0x55c4), u16(0)),
+          full('hdlr', 0, 0, u32(0), enc.encode('soun'), zeros(12), enc.encode('ATFA194 audio\0')),
+          box('minf', full('smhd', 0, 0, u16(0), u16(0)), dinf,
+            box('stbl', full('stsd', 0, 0, u32(1), box('mp4a', zeros(6), u16(1), zeros(8), u16(ch), u16(16), u16(0), u16(0), u32(sr << 16), full('esds', 0, 0, esd))),
+              stts(as.map(() => 1024)), stsc, stsz(as.map(b => b.length)), co64(aOff)))));
+    }
+    return box('moov', full('mvhd', 0, 0, u32(0), u32(0), u32(1000), u32(movDur), u32(0x10000), u16(0x100), zeros(10), matrix, zeros(24), u32(hasA ? 3 : 2)), vtrak, atrak);
+  };
+  const ftyp = box('ftyp', enc.encode('isom'), u32(512), enc.encode('isomiso2avc1mp41'));
+  const moovLen = build(vs.map(() => 0), hasA ? as.map(() => 0) : []).length;
+  let off = ftyp.length + moovLen + mdatHead; const vOff = vs.map(s => { const o = off; off += s.b.length; return o; });
+  const aOff = hasA ? as.map(b => { const o = off; off += b.length; return o; }) : [];
+  const moov = build(vOff, aOff);
+  const mdatSize = off - ftyp.length - moov.length;
+  const mdatH = cat([u32(1), enc.encode('mdat'), u64(mdatSize)]);
+  return new Blob([ftyp, moov, mdatH, ...vs.map(s => s.b), ...(hasA ? as : [])], { type: 'video/mp4' });
+}
+
+/* =========================================================
    Pantalla de inicio: proyectos, paneles, equipos, ajustes
    ========================================================= */
 const APP = { projects: [], dashboards: [], teams: [], playlists: [] };
@@ -3486,11 +3611,22 @@ async function runRender(items, o, mime) {
 
   const stream = cv.captureStream(o.fps || 30);
   if (dest) dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  // MP4: preferir WebCodecs (mejor calidad y sin trabas); si no se puede, MediaRecorder como antes
+  let wcV = null, wcA = null;
+  if ((mime || '').includes('mp4') && SETTINGS.exportEngine !== 'mr') {
+    wcV = await WC.videoConfig(W, H, o.fps || 30, videoBitrate(H, o.q, o.fps));
+    if (wcV && dest && actx) wcA = await WC.audioConfig(actx.sampleRate, 2);
+    if (wcV && o.audio && dest && !wcA) wcV = null; // sin AAC no se puede: usar MediaRecorder para no perder el sonido
+  }
   const newRecorder = () => {
+    if (wcV) return new WCRecorder(cv, { fps: o.fps || 30, vcfg: wcV, acfg: wcA, actx, astream: dest && dest.stream });
     const chunks = []; const r = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: videoBitrate(H, o.q, o.fps) } : undefined);
     r.ondataavailable = e => e.data.size && chunks.push(e.data); r.chunks = chunks; return r;
   };
-  const finishRecorder = r => new Promise(res => { r.onstop = () => res(new Blob(r.chunks, { type: (mime || 'video/webm').split(';')[0] })); r.stop(); });
+  const finishRecorder = async r => {
+    if (r instanceof WCRecorder) { try { return await r.finish(); } catch (e) { SETTINGS.exportEngine = 'mr'; saveSettings(); toast('Error al armar el vídeo: ' + (e && e.message || e) + '. Volvé a exportar: la próxima vez se usa el modo compatible.', 'bad'); return new Blob([]); } }
+    return new Promise(res => { r.onstop = () => res(new Blob(r.chunks, { type: (mime || 'video/webm').split(';')[0] })); r.stop(); });
+  };
   const ext = (mime || '').includes('mp4') ? 'mp4' : 'webm';
 
   let rp = null; // progreso dentro de la jugada
@@ -7200,7 +7336,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.41';
+const APP_VERSION = '3.2.42';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
