@@ -89,6 +89,8 @@ table.grid td.num,table.grid th.num{text-align:right}
 .video-thumbs:empty{display:none}
 .thumb{position:relative;flex:1;min-width:0;cursor:pointer;border:2px solid transparent}
 .thumb.active{border-color:var(--acc)}
+.yt-el{position:relative;width:100%;height:100%;background:#000;display:block}.yt-el iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+#btnYtRec.on{background:#dc2626;color:#fff;border-color:#dc2626}
 .thumb video{width:100%;height:100%;object-fit:contain;background:#000}
 .thumb span{position:absolute;left:4px;top:3px;font-size:11px;background:#000a;padding:1px 5px;border-radius:4px}
 .no-video{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--tx2);text-align:center;padding:20px}
@@ -669,6 +671,7 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
           <button data-c="annot" title="Anotación de texto sobre el vídeo (T)">📝 Texto</button>
           <button data-c="toboard" title="Pasar el fotograma actual a la pizarra táctica">🧩 A pizarra</button>
           <button data-c="banco" id="btnBanco" title="Mandar las jugadas a la tablet del banco y marcar desde el celular (WiFi)">📡 Banco</button><button data-c="chat" id="btnChat" style="display:none" title="Chat de texto con la tablet del banco">💬 Chat</button>
+          <button data-c="ytrec" id="btnYtRec" style="display:none" title="Grabar el vídeo de YouTube">⏺ Grabar</button>
           <button data-c="shots" id="btnShots" title="Detectar y saltar repeticiones y cortes de cámara">✂ Repeticiones</button>
           <button class="adv" data-c="snapshot" title="Guardar captura (PNG)">📷</button>
           <button data-c="fullscreen" title="Pantalla completa">⛶</button>
@@ -1175,6 +1178,7 @@ async function attachVideo(cam, file, handle, storeCopy = false) {
 }
 /** Intenta recuperar el vídeo de una cámara sin interacción. Devuelve true si quedó disponible. */
 async function restoreVideo(cam, interactive = false) {
+  if (cam.youtube) return true;
   if (VIDEO_URLS[cam.id]) return true;
   if (cam.path) {
     const u = pathToUrl(cam.path);
@@ -1212,6 +1216,7 @@ function applyCrop(el, crop) {
 }
 /** Diálogo para elegir la zona útil del vídeo arrastrando un rectángulo sobre el cuadro actual */
 async function cropDialog(video, current) {
+  if (isYt(video)) { toast('Los vídeos de YouTube no se pueden recortar', 'warn'); return undefined; }
   if (!video || !video.videoWidth) { toast('Todavía no hay imagen para recortar', 'warn'); return undefined; }
   const W = video.videoWidth, H = video.videoHeight; const k = Math.min(1, 860 / W, 480 / H);
   const body = document.createElement('div');
@@ -1840,7 +1845,7 @@ function getDuration() {
   return Math.max(clockNow() + 60, last + 10, 120);
 }
 function isPlaying() { if (isFileMode()) return !master().el.paused; return ST.clock.running; }
-function seek(t) {
+function seek(t) { if (ST.ytRec && Math.abs(t - getTime()) > 0.6 && ytRecBlocks('seek')) return;
   if (!isFileMode()) return;
   t = clamp(t, 0, getDuration());
   ST.vids.forEach((v, i) => { const target = t + camOff(i); if (isFinite(v.el.duration)) v.el.currentTime = clamp(target, 0, v.el.duration - 0.01); else v.el.currentTime = Math.max(0, target); });
@@ -1856,7 +1861,7 @@ function togglePlay() {
   if (ST.p.mode === 'live' || ST.p.mode === 'clock') { liveToggle(); return; }
   if (isPlaying()) { pause(); } else { if (ST.hold) { endHold(true); return; } play(); }
 }
-function setRate(r) { ST.vids.forEach(v => v.el.playbackRate = r); $('#rateSel').value = String(r); recRateLog(r); }
+function setRate(r) { if (ST.ytRec && +r !== 1) { ytRecBlocks('rate'); r = 1; const rs = $('#rateSel'); if (rs) rs.value = '1'; } ST.vids.forEach(v => v.el.playbackRate = r); $('#rateSel').value = String(r); recRateLog(r); }
 /* Grabación manual: si cambiás la velocidad mientras está abierta, la jugada guarda esos tramos */
 function recRateLog(r) { if (!ST.p || !isFileMode() || !ST.recRates) return; for (const id in ST.recRates) ST.recRates[id].push({ t: getTime(), r }); }
 function tagModeOf(b) { if (ST.remoteTag) return 'fixed'; const f = ST.p && ST.p.dashboard.forceMode; return f || b.tagMode || 'fixed'; }
@@ -1941,6 +1946,9 @@ async function buildVideos() {
   const p = ST.p;
   if (p.mode === 'file') {
     p.cameras.forEach((c, i) => {
+      if (c.youtube) { const el = ytProxy(c, i); el.muted = i !== 0;
+        el.addEventListener('loadedmetadata', () => { if (i === 0 && (!p.duration || Math.abs(p.duration - el.duration) > 1)) { p.duration = el.duration; markDirty(); } fitTimeline(); resizeOverlay(); });
+        ST.vids.push({ el, cam: i }); return; }
       if (!VIDEO_URLS[c.id]) return;
       const el = document.createElement('video'); el.preload = 'auto'; el.playsInline = true; el.src = VIDEO_URLS[c.id];
       el.muted = i !== 0; el.dataset.cam = i; applyCrop(el, c.crop);
@@ -1970,7 +1978,7 @@ async function buildVideos() {
   }
   ST.mainCam = Math.min(ST.mainCam, Math.max(0, ST.vids.length - 1));
   layoutVideos();
-  zw.appendChild(ovKeep);
+  zw.appendChild(ovKeep); if (typeof ytRecBtn === 'function') ytRecBtn();
   setRate(+$('#rateSel').value || 1);
 }
 function layoutVideos() {
@@ -3234,7 +3242,7 @@ function label(ctx, txt, x, y, k, color) {
 
 /* --------- Captura PNG del cuadro actual con dibujos --------- */
 function exportSnapshot(withDrawing) {
-  const m = master(); const v = m ? m.el : ST.liveEl; if (!v || !v.videoWidth) return toast('No hay imagen de vídeo', 'warn');
+  const m = master(); const v = m ? m.el : ST.liveEl; if (isYt(v)) return toast('Con YouTube la captura no está disponible: usá la tecla Impr Pant de Windows (o Win+Shift+S).', 'warn'); if (!v || !v.videoWidth) return toast('No hay imagen de vídeo', 'warn');
   const vc = vcrop(v); const c = document.createElement('canvas'); c.width = Math.round(vc.sw); c.height = Math.round(vc.sh); const ctx = c.getContext('2d');
   ctx.drawImage(v, vc.sx, vc.sy, vc.sw, vc.sh, 0, 0, c.width, c.height);
   const shapes = DRAW.active ? DRAW.shapes : ST.hold ? ST.hold.d.shapes : [];
@@ -3423,6 +3431,7 @@ async function renderDialog(items, name) {
 }
 async function urlForCam(p, camIdx) {
   const cam = p.cameras[camIdx] || p.cameras[0]; if (!cam) return null;
+  if (cam.youtube) { ytNoVideoMsg('Exportar vídeo'); return null; }
   if (VIDEO_URLS[cam.id] || await restoreVideo(cam, true)) return VIDEO_URLS[cam.id];
   const ok = await modal({ title: 'Vídeo necesario', narrow: true, body: `<p>Para exportar jugadas de <b>${esc(p.name)}</b> hace falta su vídeo (${esc(cam.fileName || cam.name)}).</p>`,
     buttons: [{ label: 'Omitir', value: false }, { label: 'Buscar archivo…', cls: 'primary', onClick: async () => { const r = await chooseVideoFile(); if (!r) return false; await attachVideo(cam, r.file, r.handle); return true; } }] });
@@ -3503,7 +3512,7 @@ async function runRender(items, o, mime) {
   const renderEvent = async (p, ev, range = null) => {
     const allDraw = range ? p.events.flatMap(e => (e.drawings || []).filter(d => d.time >= range.from && d.time <= range.to)) : (ev.drawings || []);
     const d0 = allDraw[0];
-    const lbl = () => { const tt = vid.currentTime - off; if (!range) return titleBar(p, ev, tt - Math.max(0, ev.start)); if (!o.title) return; const act = p.events.filter(e => e.kind !== 'draw' && tt >= e.start && tt <= e.stop).sort((a, b) => b.start - a.start)[0]; if (act) titleBar(p, act, tt - Math.max(0, act.start)); }; const camIdx = d0 && d0.cam != null ? d0.cam : (p === ST.p ? ST.mainCam : 0);
+    const lbl = () => { const tt = vid.currentTime - off; if (!range) return titleBar(p, ev, tt - Math.max(0, ev.start)); if (!o.title) return; const act = p.events.filter(e => e.kind !== 'draw' && tt >= e.start && tt <= e.stop).sort((a, b) => b.start - a.start)[0]; if (act) titleBar(p, act, tt - Math.max(0, act.start)); }; const camIdx = ytFileCam(p, d0 && d0.cam != null ? d0.cam : (p === ST.p ? ST.mainCam : 0));
     const url = await urlForCam(p, camIdx); if (!url) return false;
     const off = +(p.cameras[camIdx] || p.cameras[0]).offset || 0;
     if (vid.src !== url) { if (/^https?:/.test(url)) vid.crossOrigin = 'anonymous'; else vid.removeAttribute('crossorigin'); vid.src = url; await once(vid, 'loadedmetadata'); }
@@ -3595,7 +3604,7 @@ function exportDoneBox(saved) {
 async function snapshotSeries(ev) {
   const step = parseFloat(String(await promptBox('Serie de capturas', '1', 'Cada cuántos segundos capturar un fotograma de la jugada:') || '').replace(',', '.'));
   if (!(step > 0)) return;
-  const cam = ST.p.cameras[ST.mainCam] || ST.p.cameras[0]; const url = VIDEO_URLS[cam && cam.id]; if (!url) return toast('Falta el vídeo', 'warn');
+  const cam = ST.p.cameras[ytFileCam(ST.p, ST.mainCam)] || ST.p.cameras[0]; if (cam && cam.youtube) return ytNoVideoMsg('La serie de capturas'); const url = VIDEO_URLS[cam && cam.id]; if (!url) return toast('Falta el vídeo', 'warn');
   const v = document.createElement('video'); v.muted = true; v.src = url; await once(v, 'loadedmetadata'); v._crop = cam.crop || null;
   const vc = vcrop(v); const c = document.createElement('canvas'); c.width = Math.round(vc.sw); c.height = Math.round(vc.sh); const ctx = c.getContext('2d');
   const files = []; let n = 0;
@@ -4631,11 +4640,13 @@ function boardFrameAt(b, sec) {
 /* ============ Del vídeo a la pizarra ============ */
 /** Envía un fotograma a la pizarra. Con ev: el instante de la jugada; sin ev: el cuadro actual (y se vincula a la jugada que lo contiene, si hay). */
 async function eventToBoard(ev, atCurrent = false) {
-  const p = ST.p; const m = master(); if (!m) return toast('Hace falta el vídeo', 'warn');
+  const p = ST.p; let m = master(); if (!m) return toast('Hace falta el vídeo', 'warn');
+  if (isYt(m.el)) { const alt = ST.vids.find(v => !isYt(v.el)); if (!alt) return ytNoVideoMsg('Pasar a la pizarra'); m = alt; }
   const tNow = getTime();
   if (!ev) ev = p.events.filter(e => e.kind !== 'draw' && tNow >= e.start && tNow <= e.stop).sort((a, b) => (a.stop - a.start) - (b.stop - b.start))[0] || null;
   const tFrame = atCurrent || !ev ? tNow : (ev.eventTime ?? ev.start);
   cancelEvPlay(); pause(); if (Math.abs(getTime() - tFrame) > 0.01) { seek(tFrame); await once(m.el, 'seeked').catch(() => { }); } await sleep(120);
+  if (m !== master()) { try { m.el.currentTime = tFrame + camOff(m.cam); await once(m.el, 'seeked', 4000); } catch (e) { } }
   const v = m.el; const vc = vcrop(v); const k = Math.min(1, 1600 / vc.sw);
   const c = document.createElement('canvas'); c.width = Math.round(vc.sw * k); c.height = Math.round(vc.sh * k); c.getContext('2d').drawImage(v, vc.sx, vc.sy, vc.sw, vc.sh, 0, 0, c.width, c.height);
   const b = newBoard('football', 'image');
@@ -5140,7 +5151,7 @@ async function projectTypeDialog(live = true) {
   const types = [
     ['file', '🎞️', 'Fichero de vídeo', 'Un partido grabado (MP4, MOV, MKV…). Hasta 4 cámaras.'],
     ['camera', '📹', 'Dispositivo de captura', 'Webcam USB o capturadora HDMI/SDI (Elgato, OBS…).'],
-    ['youtube', '▶️', 'Video de YouTube', 'Pegás el link: se abre el vídeo y se graba mientras etiquetás.'],
+    ['youtube', '▶️', 'Video de YouTube', 'Pegás el link y el vídeo se ve directo en el programa.'],
     ['screen', '🖥️', 'Pantalla / streaming', 'Partido que se ve en una página web, TV online o app.'],
     ['ip', '📡', 'Cámara IP', 'Dirección (URL) de una cámara de red o stream HTTP.'],
     ['clock', '⏱️', 'Captura simulada', 'Sin vídeo: etiquetás con cronómetro y sincronizás después.'],
@@ -5186,8 +5197,7 @@ function renderProps() {
       ${!PP.cams.length ? `<button class="primary" id="ppAddCam" style="font-size:15px;padding:10px 16px">🎬 Seleccioná el vídeo del partido…</button><div style="margin-top:10px"><button id="ppToYt" style="font-size:14px;padding:8px 14px">▶️ El partido está en YouTube (pegar link)</button></div>` : PP.cams.length < 4 ? `<button class="small" id="ppAddCam">＋ Otra cámara</button>` : ''}</div>`;
     if (PP.type === 'clock') return `<p class="muted">Sin vídeo: etiquetás con un cronómetro. Después podés añadir el vídeo y ajustar el desfase.</p>`;
     if (PP.type === 'youtube') return `<div class="form" style="grid-template-columns:110px 1fr"><label>Link de YouTube</label><input type="text" id="ppYt" value="${esc(D.live.youtube || '')}" placeholder="https://www.youtube.com/watch?v=…">
-      <label>Resolución</label><select id="ppRes">${[720, 1080].map(r => `<option ${r === +(D.live.res || 1080) ? 'selected' : ''}>${r}</option>`).join('')}</select><label>Audio</label><label class="chk"><input type="checkbox" id="ppAudio" ${D.live.audio !== false ? 'checked' : ''}> Grabar audio</label>
-      <label></label><p class="tiny" style="margin:0">Al abrir el partido se abre el vídeo en una ventana aparte: la elegís para grabarla y etiquetás como siempre. Al terminar te queda el vídeo grabado, con clips y exportación. Algunos vídeos no permiten verse fuera de YouTube (aparece "no disponible").</p></div>`;
+      <label></label><p class="tiny" style="margin:0">El vídeo se ve directo en el reproductor del programa: etiquetás, dibujás y usás la línea de tiempo como con un archivo. Para exportar clips, tocá <b>⏺ Grabar</b> mientras lo mirás. Necesita internet. Algunos vídeos no permiten verse fuera de YouTube.</p></div>`;
     if (PP.type === 'ip') return `<div class="form" style="grid-template-columns:110px 1fr"><label>URL de la cámara</label><input type="text" id="ppUrl" value="${esc(D.live.url || '')}" placeholder="http://192.168.1.50:8080/video">
       <label></label><p class="tiny" style="margin:0">Funciona con cámaras que emiten por HTTP (MJPEG, MP4/WebM o HLS) y permiten el acceso desde el navegador. Si tu cámara usa RTSP, abrila en OBS o VLC y elegí "Pantalla / streaming" o la cámara virtual de OBS.</p></div>`;
     return `<div class="form" style="grid-template-columns:110px 1fr"><label>Fuente</label><select id="ppDev"><option value="__screen" ${D.live.dev === '__screen' ? 'selected' : ''}>🖥 Pantalla / ventana / pestaña</option><option value="" ${D.live.dev === '' ? 'selected' : ''}>📷 Cámara predeterminada</option>${(PP.devs || []).map(d => `<option value="${esc(d.id)}" ${D.live.dev === d.id ? 'selected' : ''}>📷 ${esc(d.label)}</option>`).join('')}</select>
@@ -5285,7 +5295,7 @@ function bindProps() {
   const dev = $('#ppDev'); if (dev) { dev.onchange = () => { D.live.dev = dev.value; D.live.extra = (D.live.extra || []).filter(x => x !== dev.value); renderProps(); }; $('#ppRes').onchange = e => D.live.res = +e.target.value; $('#ppAudio').onchange = e => D.live.audio = e.target.checked; }
   const url = $('#ppUrl'); if (url) url.oninput = () => D.live.url = url.value.trim();
   const toYt = $('#ppToYt'); if (toYt) toYt.onclick = () => { PP.type = 'youtube'; D.live = D.live || {}; renderProps(); setTimeout(() => $('#ppYt') && $('#ppYt').focus(), 50); };
-  const yt = $('#ppYt'); if (yt) { D.live.res = +$('#ppRes').value; yt.oninput = () => D.live.youtube = yt.value.trim(); $('#ppRes').onchange = e => D.live.res = +e.target.value; $('#ppAudio').onchange = e => D.live.audio = e.target.checked; }
+  const yt = $('#ppYt'); if (yt) { yt.oninput = () => D.live.youtube = yt.value.trim(); yt.onkeydown = e => { if (e.key === 'Enter' && ytId(yt.value)) { e.preventDefault(); const ok = $('#ppOk'); if (ok) ok.click(); } }; }
   const scan = $('#ppScan'); if (scan) scan.onclick = async () => { PP.devs = await listVideoDevices(true); if (!PP.devs.length) toast('No se encontró ninguna cámara', 'warn'); renderProps(); };
   $$('[data-xcam]').forEach(c => c.onchange = () => { const s = new Set(D.live.extra || []); c.checked ? s.add(c.dataset.xcam) : s.delete(c.dataset.xcam); D.live.extra = [...s].slice(0, 3); });
   const ds = $('#ppDash'); if (ds) ds.onchange = () => { D.dash = ds.value; renderProps(); };
@@ -5302,7 +5312,7 @@ async function saveProps() {
     const p = { id: uid(), format: 'openmatch-project', version: 1, name: D.name || 'Partido', date: D.date, competition: D.competition, season: D.season, description: D.description,
       home: mkTeam(D.home), away: mkTeam(D.away), dashboard: d, events: [], timers: {}, cameras: [], mode: 'file', period: d.periods[0] || '1', created: Date.now(), updated: Date.now(), duration: 0, calib: null };
     if (PP.type === 'clock') p.mode = 'clock';
-    else if (PP.type === 'youtube') { if (!ytId(D.live.youtube)) { toast('Pegá un link de YouTube válido', 'warn'); return; } p.mode = 'live'; p.live = { dev: '__screen', youtube: D.live.youtube, res: +D.live.res || 1080, audio: D.live.audio !== false, extra: [] }; p.cameras.push({ id: uid(), name: 'YouTube', fileName: '', offset: 0 }); }
+    else if (PP.type === 'youtube') { if (!ytId(D.live.youtube)) { toast('Pegá un link de YouTube válido', 'warn'); return; } p.cameras.push({ id: uid(), name: 'YouTube', fileName: '', offset: 0, youtube: ytId(D.live.youtube), ytUrl: D.live.youtube }); }
     else if (PP.type !== 'file') { p.mode = 'live'; p.live = { dev: PP.type === 'screen' ? '__screen' : PP.type === 'ip' ? '__ip' : D.live.dev, res: D.live.res, audio: D.live.audio, url: D.live.url, extra: PP.type === 'camera' ? (D.live.extra || []).filter(x => x !== D.live.dev) : [] }; p.cameras.push({ id: uid(), name: PP.type === 'screen' ? 'Captura de pantalla' : PP.type === 'ip' ? 'Cámara IP' : 'Cámara en vivo', fileName: '', offset: 0 }); }
     else for (const c of PP.cams) { const cam = { id: uid(), name: c.name, fileName: c.file.name, offset: c.offset }; p.cameras.push(cam); await attachVideo(cam, c.file, c.handle); }
     if (PP.trainingSession) { p.kind = 'training'; p.sessionId = PP.trainingSession; PP.trainingSession = null; }
@@ -7152,7 +7162,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.30';
+const APP_VERSION = '3.2.31';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
@@ -7195,6 +7205,144 @@ function versionCardHTML() {
     <button class="small" id="setUpd">🔄 Buscar actualizaciones</button><a class="small" href="${DOWNLOADS_URL}" target="_blank">Página de descargas</a></div></div>`;
 }
 
+/* ---------------- YouTube directo en el reproductor ----------------
+   Un partido de YouTube es un proyecto de vídeo normal cuya cámara tiene `youtube: <id>`.
+   En vez de <video> se usa un "elemento sustituto" (un <div> con el reproductor de YouTube
+   adentro, vía la página puente atfa194.github.io/yt.html) que imita la API de <video>
+   (currentTime, duration, paused, play(), pause(), playbackRate, muted, eventos…),
+   así la línea de tiempo, las etiquetas y los dibujos funcionan igual que con un archivo. */
+const YT_EMBED = 'https://atfa194.github.io/yt.html';
+const isYt = el => !!(el && el._yt);
+const YT_MEM = {}; // último punto de cada cámara de YouTube (el iframe se recarga si se mueve o se reconstruye)
+const ytCamOf = p => (p && p.cameras || []).findIndex(c => c && c.youtube);
+
+function ytProxy(cam, i) {
+  const el = document.createElement('div'); el.className = 'yt-el'; el._yt = cam.youtube; el.dataset.cam = i;
+  const fr = document.createElement('iframe');
+  fr.src = `${YT_EMBED}?v=${encodeURIComponent(cam.youtube)}&embed=1`;
+  fr.allow = 'autoplay; encrypted-media; picture-in-picture'; fr.setAttribute('allowfullscreen', ''); fr.setAttribute('frameborder', '0');
+  fr.referrerPolicy = 'strict-origin-when-cross-origin';
+  el.appendChild(fr);
+  const mem = YT_MEM[cam.id] || {};
+  const S = { t: mem.t || 0, d: mem.d || 0, st: -1, r: 1, at: performance.now(), ready: false, want: null, muted: false, vol: 1, resume: mem.t > 0.5 ? { t: mem.t, play: false } : null };
+  const send = o => { try { fr.contentWindow && fr.contentWindow.postMessage(Object.assign({ atfa: 1 }, o), '*'); } catch (e) { } };
+  const fire = n => el.dispatchEvent(new Event(n));
+  const now = () => S.st === 1 ? S.t + (performance.now() - S.at) / 1000 * S.r : S.t;
+  let seeking = false;
+  Object.defineProperties(el, {
+    currentTime: { get: now, set: v => { v = Math.max(0, +v || 0); if (S.d) v = Math.min(v, S.d - 0.05); S.t = v; S.at = performance.now(); seeking = true; send({ cmd: 'seek', t: v }); fire('seeking'); } },
+    duration: { get: () => S.d || NaN },
+    paused: { get: () => S.want != null ? !S.want : S.st !== 1 && S.st !== 3 },
+    ended: { get: () => S.st === 0 },
+    readyState: { get: () => S.ready ? 4 : 0 },
+    videoWidth: { get: () => S.ready ? 1280 : 0 }, videoHeight: { get: () => S.ready ? 720 : 0 },
+    playbackRate: { get: () => S.r, set: v => { const r = Math.max(0.25, Math.min(2, +v || 1)); if (r === S.r) return; S.t = now(); S.at = performance.now(); S.r = r; send({ cmd: 'rate', r }); fire('ratechange'); } },
+    muted: { get: () => S.muted, set: v => { S.muted = !!v; send({ cmd: 'mute', on: S.muted }); } },
+    volume: { get: () => S.vol, set: v => { S.vol = +v; send({ cmd: 'vol', v: S.vol }); } },
+    src: { get: () => 'youtube:' + cam.youtube, set: () => { } },
+    _st: { get: () => S.st },
+  });
+  el.play = () => { S.want = true; send({ cmd: 'play' }); fire('play'); return Promise.resolve(); };
+  el.pause = () => { if (S.st === 1) { S.t = now(); S.at = performance.now(); } S.want = false; S.st = S.st === 1 ? 2 : S.st; send({ cmd: 'pause' }); fire('pause'); };
+  el.load = () => { };
+  const onMsg = e => {
+    if (!fr.contentWindow || e.source !== fr.contentWindow) return; const d = e.data || {}; if (!d.atfa) return;
+    if (!el.isConnected && !document.contains(el)) { /* sigue vivo mientras exista */ }
+    if (d.ev === 'error') { el._ytErr = d.code; toast(d.code === 101 || d.code === 150 || d.code === 153 ? 'El dueño de este vídeo no permite verlo fuera de YouTube. Probá con otro link, o usá "Pantalla / streaming".' : 'YouTube no pudo cargar el vídeo (código ' + d.code + ').', 'bad'); return; }
+    if (d.ev === 'ready') {
+      if (S.muted) send({ cmd: 'mute', on: true }); if (S.r !== 1) send({ cmd: 'rate', r: S.r });
+      const rs = S.resume || (S.ready && S.t > 0.5 ? { t: S.t, play: S.want === true || S.st === 1 } : null); S.resume = null;
+      if (rs) { S.t = rs.t; S.at = performance.now(); send({ cmd: 'seek', t: rs.t }); if (rs.play) send({ cmd: 'play' }); S.ignoreUntil = performance.now() + 1500; }
+      return;
+    }
+    if (d.ev !== 'state') return;
+    if (S.ignoreUntil && performance.now() < S.ignoreUntil && Math.abs((+d.t || 0) - S.t) > 1) return; S.ignoreUntil = 0;
+    const prevSt = S.st; const was = !el.paused;
+    S.t = +d.t || 0; S.at = performance.now(); S.r = +d.r || S.r; S.st = d.st;
+    if (d.d > 0 && !S.ready) { S.d = +d.d; S.ready = true; fire('loadedmetadata'); fire('loadeddata'); fire('canplay'); }
+    else if (d.d > 0) S.d = +d.d;
+    if (S.want != null && ((S.want && (d.st === 1 || d.st === 3)) || (!S.want && d.st !== 1 && d.st !== 3))) S.want = null;
+    if (seeking && d.st !== 3) { seeking = false; fire('seeked'); }
+    if (prevSt !== d.st) { fire('ytstate'); if (d.st === 1) fire('playing'); if (d.st === 0) fire('ended'); if (was && el.paused) fire('pause'); }
+    YT_MEM[cam.id] = { t: S.t, d: S.d };
+    fire('timeupdate');
+  };
+  window.addEventListener('message', onMsg);
+  // si YouTube no responde (sin internet / bloqueado) avisar una vez
+  setTimeout(() => { if (!S.ready && el.isConnected && !el._ytErr) toast('El vídeo de YouTube tarda en cargar. Revisá la conexión a internet.', 'warn'); }, 15000);
+  return el;
+}
+
+/** Al exportar: si la cámara pedida es de YouTube y hay una grabación, usar la grabación. */
+function ytFileCam(p, idx) {
+  const c = p.cameras[idx] || p.cameras[0]; if (!c || !c.youtube) return idx;
+  const j = p.cameras.findIndex(x => x && !x.youtube && x.ytRec); return j >= 0 ? j : idx;
+}
+function ytNoVideoMsg(what) {
+  toast(`${what} necesita el vídeo grabado. Con YouTube tocá "⏺ Grabar" mientras mirás el partido y después vas a poder ${what.toLowerCase().startsWith('export') ? 'exportar' : 'usarlo'}.`, 'warn');
+}
+
+/* ---------------- Grabar el vídeo de YouTube desde el propio programa ----------------
+   Graba la zona del reproductor (pestaña actual recortada al vídeo) con su sonido.
+   La grabación avanza solo mientras el vídeo se reproduce, así queda sincronizada con las etiquetas. */
+async function ytRecToggle() {
+  if (ST.ytRec) return ytRecStop();
+  const p = ST.p; const yi = ytCamOf(p); if (yi < 0) return;
+  const m = ST.vids.find(v => v.cam === yi); if (!m || !m.el.readyState) return toast('Esperá a que cargue el vídeo de YouTube', 'warn');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return toast('Este navegador no permite grabar. Usá Microsoft Edge o Chrome.', 'bad');
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: { suppressLocalAudioPlayback: false }, preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude', systemAudio: 'include' });
+  } catch (e) { return toast('No se pudo empezar a grabar' + (e && e.name === 'NotAllowedError' ? ' (permiso cancelado). Si aparece el aviso, elegí "Esta pestaña" y Permitir.' : ': ' + e.message), 'warn'); }
+  const vt = stream.getVideoTracks()[0];
+  // recortar al reproductor (Edge / Chrome) para no grabar botones ni la línea de tiempo
+  try { if (window.CropTarget && vt.cropTo) { const ct = await CropTarget.fromElement($('#videoMain')); await vt.cropTo(ct); } } catch (e) { }
+  const ms = videoMimes(); const mime = ms.webm || ms.mp4 || '';
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4e6 } : undefined);
+  const R = ST.ytRec = { rec, stream, chunks: [], mime: rec.mimeType || mime, cam: yi, el: m.el, t0: m.el.currentTime, recT: 0, segStart: null };
+  rec.ondataavailable = e => e.data.size && R.chunks.push(e.data);
+  vt.addEventListener('ended', () => { if (ST.ytRec === R) ytRecStop(); });
+  setRate(1); $('#rateSel').value = '1';
+  const sync = () => { if (ST.ytRec !== R) return; const playing = R.el._st === 1;
+    if (playing && rec.state === 'paused') { rec.resume(); R.segStart = performance.now(); }
+    else if (!playing && rec.state === 'recording') { rec.pause(); if (R.segStart != null) R.recT += (performance.now() - R.segStart) / 1000; R.segStart = null; }
+    ytRecBtn(); };
+  R.sync = sync; ['ytstate', 'pause', 'ended'].forEach(n => R.el.addEventListener(n, sync));
+  rec.start(1000); R.segStart = performance.now();
+  if (R.el._st !== 1) { rec.pause(); R.segStart = null; if (R.el.paused) play(); }
+  ytRecBtn(); toast('⏺ Grabando el vídeo de YouTube. Mientras grabás la velocidad queda en 1x y no se puede saltar; pausá cuando quieras.');
+}
+function ytRecBtn() {
+  const b = $('#btnYtRec'); if (!b || !ST.p) return; const R = ST.ytRec; const yi = ytCamOf(ST.p);
+  b.style.display = yi >= 0 ? '' : 'none';
+  b.classList.toggle('on', !!R); b.textContent = R ? (R.rec.state === 'recording' ? '⏹ Terminar grabación' : '⏹ Terminar (en pausa)') : '⏺ Grabar';
+  b.title = R ? 'Terminar la grabación y guardarla como vídeo del partido' : 'Grabar el vídeo de YouTube mientras lo mirás (para poder exportar clips)';
+}
+async function ytRecStop() {
+  const R = ST.ytRec; if (!R || R.stopping) return; R.stopping = true;
+  ['ytstate', 'pause', 'ended'].forEach(n => R.el.removeEventListener(n, R.sync));
+  const done = new Promise(r => R.rec.onstop = r); try { R.rec.stop(); } catch (e) { } await done;
+  R.stream.getTracks().forEach(t => t.stop()); ST.ytRec = null; ytRecBtn();
+  if (!R.chunks.length) return toast('La grabación quedó vacía', 'warn');
+  const p = ST.p; const ext = (R.mime || '').includes('mp4') ? 'mp4' : 'webm';
+  const name = safeName(p.name) + '_YouTube_' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.' + ext;
+  const blob = new Blob(R.chunks, { type: R.mime || 'video/webm' }); const file = new File([blob], name, { type: blob.type });
+  // la grabación empieza en el segundo R.t0 del vídeo de YouTube → desfase negativo
+  const old = p.cameras.findIndex(c => c && c.ytRec);
+  const cam = { id: uid(), name: 'Grabación', fileName: name, offset: -R.t0, ytRec: true };
+  if (old >= 0) p.cameras.splice(old, 1, cam); else p.cameras.push(cam);
+  await attachVideo(cam, file, null, true);
+  await loadExportDir(); const sv = await saveExport(name, blob, await exportDirReady(true));
+  markDirty(); await buildVideos(); renderSide(); fitTimeline(); ytRecBtn();
+  toast(`✔ Grabación guardada: ${sv.file}${sv.folder ? ` en "${sv.folder}"` : ' (en Descargas)'}. Ya podés exportar los clips de la parte grabada.`);
+}
+/** Mientras se graba no se puede saltar ni cambiar la velocidad (la grabación quedaría desfasada). */
+function ytRecBlocks(kind) {
+  if (!ST.ytRec) return false;
+  toast(kind === 'rate' ? 'Mientras grabás la velocidad queda en 1x' : 'Mientras grabás no se puede saltar. Terminá la grabación (⏹) para moverte por el vídeo.', 'warn');
+  return true;
+}
+
 /* =========================================================
    Arranque y eventos globales
    ========================================================= */
@@ -7235,7 +7383,8 @@ function bindUI() {
       case 'snapshot': exportSnapshot(true); break;
       case 'annot': quickAnnotation(); break;
       case 'toboard': eventToBoard(null, true); break;
-      case 'shots': shotsDialog(); break;
+      case 'shots': if (ytCamOf(ST.p) >= 0 && !ST.p.cameras.some(c => c.ytRec)) { ytNoVideoMsg('Detectar repeticiones'); break; } shotsDialog(); break;
+      case 'ytrec': ytRecToggle(); break;
       case 'banco': bancoDialog(); break;
       case 'chat': chatToggle(); break;
       case 'more': $('#controls').classList.toggle('more'); break;
