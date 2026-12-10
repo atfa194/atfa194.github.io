@@ -3,7 +3,7 @@
 ;  Instalación por usuario: no necesita permisos de administrador.
 ; ============================================================
 #define MyAppName "ATFA 194"
-#define MyAppVersion "3.2.30"
+#define MyAppVersion "3.2.31"
 #define MyAppPublisher "ATFA"
 
 [Setup]
@@ -150,7 +150,7 @@ begin
             ' --user-data-dir="' + ExpandConstant('{localappdata}\ATFAMatch\Perfil') + '"' +
             ' --no-first-run --no-default-browser-check --start-maximized' +
             ' --disable-features=Translate,LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights' +
-            ' --auto-accept-camera-and-microphone-capture --allow-file-access-from-files' +
+            ' --auto-accept-camera-and-microphone-capture --auto-accept-this-tab-capture --allow-file-access-from-files' +
             ' --autoplay-policy=no-user-gesture-required';
 end;
 

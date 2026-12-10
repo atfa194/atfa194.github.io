@@ -1,7 +1,7 @@
-ATFA 194 3.2.30
+ATFA 194 3.2.31
 
 Novedades:
-- Analizar vídeos de YouTube: en Nuevo partido tocá "▶️ El partido está en YouTube" (o Análisis en vivo → "Video de YouTube"), pegás el link, se abre en una ventana aparte y se graba mientras etiquetás (play y pausa se controlan desde ATFA 194). Al terminar quedan los clips para exportar.
+- YouTube directo en el programa: en Nuevo partido tocá "▶️ El partido está en YouTube", pegás el link y el vídeo se ve al instante en el reproductor, sin ventanas aparte. Etiquetás, dibujás y usás la línea de tiempo como con un archivo. Con "⏺ Grabar" grabás el vídeo desde el mismo programa (sin elegir pantalla) y después exportás los clips.
 - El acceso directo del escritorio y del menú Inicio muestra el ícono nuevo ATFA 194.
 - El programa ahora se llama ATFA 194 en el escritorio, el menú Inicio y la lista de programas (los accesos viejos "ATFAMatch" se reemplazan solos). Tus datos no cambian.
 - Logo nuevo de ATFA 194 en la intro, en la barra de arriba y en el ícono.
