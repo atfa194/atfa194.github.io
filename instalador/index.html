@@ -2574,15 +2574,38 @@ function setupTimeline() {
   $('#tlScroll').oninput = e => { const vis = ($('#tlBox').clientWidth - TL.label) / ST.tl.pps; ST.tl.t0 = (+e.target.value / 1000) * Math.max(0, getDuration() - vis); };
 }
 
+/* ---------------- Vídeo de YouTube: se abre en una ventana aparte y se graba con la captura de pantalla ---------------- */
+const YT_BRIDGE = 'https://atfa194.github.io/yt.html';
+function ytId(u) { const m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})/) || String(u || '').trim().match(/^([\w-]{11})$/); return m ? m[1] : null; }
+function ytStartAt(u) { const m = String(u || '').match(/[?&#]t=(\d+)/); return m ? +m[1] : 0; }
+function ytOpen(u) {
+  const id = ytId(u); if (!id) return toast('El link de YouTube no es válido', 'bad');
+  const w = Math.min(1280, screen.availWidth - 40), h = Math.round(w * 9 / 16);
+  ST.ytWin = window.open(`${YT_BRIDGE}?v=${id}&t=${ytStartAt(u)}`, 'atfa194yt', `popup=yes,width=${w},height=${h},left=20,top=40`);
+  if (!ST.ytWin) toast('El navegador bloqueó la ventana: permití las ventanas emergentes y tocá "▶ Abrir YouTube" otra vez', 'warn');
+  return ST.ytWin;
+}
+function ytCmd(cmd, t) { try { if (ST.ytWin && !ST.ytWin.closed) ST.ytWin.postMessage({ atfa: 1, cmd, t }, '*'); } catch (e) { } }
+async function ytStartGuide(u) {
+  const step = await modal({ title: '▶ Analizar un vídeo de YouTube', narrow: true, body: `<ol style="line-height:1.7;margin:0;padding-left:20px">
+    <li>Tocá <b>Abrir el vídeo</b>: se abre en una ventana aparte, llamada <b>"ATFA 194 · YouTube"</b>.</li>
+    <li>Volvé acá y tocá <b>🖥 Elegir pantalla / pestaña</b>. Elegí esa ventana. Si aparece en <b>Pestaña</b>, elegila ahí y tildá <b>Compartir audio</b>.</li>
+    <li>Tocá <b>● Grabar</b>: el vídeo arranca solo y se graba mientras etiquetás. Pausar la grabación también pausa YouTube.</li></ol>
+    <p class="tiny muted">Al finalizar te queda el vídeo grabado con todas las jugadas, para exportar clips. Si una publicidad aparece en el vídeo, también se graba.</p>`,
+    buttons: [{ label: 'Más tarde' }, { label: '▶ Abrir el vídeo', cls: 'primary', value: 'open' }] });
+  if (step === 'open') { if (ytOpen(u)) toast('Ahora tocá "🖥 Elegir pantalla / pestaña" y elegí la ventana "ATFA 194 · YouTube"'); }
+}
+
 /* ---------------- Directo (cámara) y cronómetro ---------------- */
 function setupLiveControls() {
   const box = $('#liveCtl'); const p = ST.p; box.innerHTML = '';
   if (p.mode === 'live') {
-    const scr = (p.live || {}).dev === '__screen';
-    box.innerHTML = `${scr ? '<button id="lvSrc">🖥 Elegir pantalla / pestaña</button>' : ''}<button id="lvCrop" title="Recortar la zona útil de la imagen">✂ Recortar</button><button id="lvRec" class="primary">● Grabar</button><button id="lvRev" title="Ver hacia atrás sin cortar la grabación">⏪ Revisar</button><button id="lvStop" class="danger" disabled>■ Finalizar</button>`;
+    const scr = (p.live || {}).dev === '__screen'; const yt = (p.live || {}).youtube;
+    box.innerHTML = `${yt ? '<button id="lvYt" title="Abrir el vídeo de YouTube en una ventana aparte">▶ Abrir YouTube</button>' : ''}${scr ? '<button id="lvSrc">🖥 Elegir pantalla / pestaña</button>' : ''}<button id="lvCrop" title="Recortar la zona útil de la imagen">✂ Recortar</button><button id="lvRec" class="primary">● Grabar</button><button id="lvRev" title="Ver hacia atrás sin cortar la grabación">⏪ Revisar</button><button id="lvStop" class="danger" disabled>■ Finalizar</button>`;
     $('#lvRec').onclick = liveToggle; $('#lvStop').onclick = liveStop; $('#lvRev').onclick = () => liveReview(null);
     $('#lvCrop').onclick = async () => { const cam = p.cameras[0]; const r = await cropDialog(ST.liveEl, cam.crop); if (r === undefined) return; cam.crop = r; applyCrop(ST.liveEl, r); markDirty(); setTimeout(resizeOverlay, 50); };
-    if (scr) { $('#lvSrc').onclick = () => startStream(true); toast('Pulsá "🖥 Elegir pantalla / pestaña" y seleccioná dónde se ve el partido'); }
+    if (yt) { $('#lvYt').onclick = () => ytOpen(yt); $('#lvSrc').onclick = () => startStream(true); ytStartGuide(yt); }
+    else if (scr) { $('#lvSrc').onclick = () => startStream(true); toast('Pulsá "🖥 Elegir pantalla / pestaña" y seleccioná dónde se ve el partido'); }
     else startStream();
   } else if (p.mode === 'clock') {
     box.innerHTML = `<button id="lvRec" class="primary">▶ Iniciar reloj</button><button id="lvStop" disabled>■ Pausar</button>`;
@@ -2643,10 +2666,10 @@ function liveToggle() {
       // una imagen completa por segundo: permite cortar clips al instante para el banco
       L.recorder = new MediaRecorder(L.stream, mime ? { mimeType: mime, videoBitsPerSecond: 4e6, videoKeyFrameIntervalDuration: 1000 } : undefined);
       L.recorder.ondataavailable = e => { if (e.data.size) { L.chunks.push(e.data); L.chunkT.push(clockNow()); } };
-      L.recorder.start(1000); extrasRecorder('start'); c.running = true; c.t0 = performance.now(); c.base = 0;
+      L.recorder.start(1000); extrasRecorder('start'); ytCmd('play'); c.running = true; c.t0 = performance.now(); c.base = 0;
       $('#lvRec').textContent = '❚❚ Pausar'; $('#lvStop').disabled = false; toast('● Grabando');
-    } else if (L.recorder.state === 'recording') { L.recorder.pause(); extrasRecorder('pause'); c.base = clockNow(); c.running = false; $('#lvRec').textContent = '● Reanudar'; }
-    else { L.recorder.resume(); extrasRecorder('resume'); c.t0 = performance.now(); c.running = true; $('#lvRec').textContent = '❚❚ Pausar'; }
+    } else if (L.recorder.state === 'recording') { L.recorder.pause(); extrasRecorder('pause'); ytCmd('pause'); c.base = clockNow(); c.running = false; $('#lvRec').textContent = '● Reanudar'; }
+    else { L.recorder.resume(); extrasRecorder('resume'); ytCmd('play'); c.t0 = performance.now(); c.running = true; $('#lvRec').textContent = '❚❚ Pausar'; }
   } else {
     if (c.running) { c.base = clockNow(); c.running = false; $('#lvRec').textContent = '▶ Reanudar reloj'; $('#lvStop').disabled = true; }
     else { c.t0 = performance.now(); c.running = true; $('#lvRec').textContent = '❚❚ Pausar reloj'; $('#lvStop').disabled = false; }
@@ -2655,7 +2678,7 @@ function liveToggle() {
   refreshButtonStates();
 }
 async function liveStop() {
-  const L = ST.live; if (!L || !L.recorder) return; if (L.stopping) return; L.stopping = true;
+  const L = ST.live; if (!L || !L.recorder) return; if (L.stopping) return; L.stopping = true; ytCmd('pause');
   const c = ST.clock; c.base = clockNow(); c.running = false;
   const done = new Promise(r => L.recorder.onstop = r); L.recorder.stop(); await done;
   // cerrar intervalos abiertos
@@ -4989,12 +5012,13 @@ async function projectTypeDialog(live = true) {
   const types = [
     ['file', '🎞️', 'Fichero de vídeo', 'Un partido grabado (MP4, MOV, MKV…). Hasta 4 cámaras.'],
     ['camera', '📹', 'Dispositivo de captura', 'Webcam USB o capturadora HDMI/SDI (Elgato, OBS…).'],
+    ['youtube', '▶️', 'Video de YouTube', 'Pegás el link: se abre el vídeo y se graba mientras etiquetás.'],
     ['screen', '🖥️', 'Pantalla / streaming', 'Partido que se ve en una página web, TV online o app.'],
     ['ip', '📡', 'Cámara IP', 'Dirección (URL) de una cámara de red o stream HTTP.'],
     ['clock', '⏱️', 'Captura simulada', 'Sin vídeo: etiquetás con cronómetro y sincronizás después.'],
   ].filter(t => t[0] !== 'file');
   const body = document.createElement('div');
-  body.innerHTML = `<p class="tiny" style="margin:0 0 10px">Etiquetás mientras se juega el partido. Elegí de dónde llega la imagen:</p><div class="ptype-grid" style="grid-template-columns:repeat(4,1fr)">${types.map(([k, ic, t, d]) => `<button class="ptype" data-pt="${k}"><span class="ic">${ic}</span><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
+  body.innerHTML = `<p class="tiny" style="margin:0 0 10px">Etiquetás mientras se juega el partido. Elegí de dónde llega la imagen:</p><div class="ptype-grid" style="grid-template-columns:repeat(3,1fr)">${types.map(([k, ic, t, d]) => `<button class="ptype" data-pt="${k}"><span class="ic">${ic}</span><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
   const r = await modal({ title: '● Análisis en vivo', wide: true, body, onOpen: m => $$('[data-pt]', m).forEach(b => b.onclick = () => m.close(b.dataset.pt)), buttons: [{ label: 'Cancelar' }] });
   if (r) openProjectProps(null, r);
 }
@@ -5012,7 +5036,7 @@ function teamDraft(t) { return { name: t.name, color: t.color || '#1e6fd9', colo
 /** Ordena: titulares primero (en el orden de su posición), luego suplentes */
 function orderedPlayers(t) { const st = t.players.filter(p => p.active !== false), bn = t.players.filter(p => p.active === false); return { st, bn }; }
 function openProjectProps(p, type) {
-  PP.p = p; PP.type = p ? (p.mode === 'clock' ? 'clock' : p.mode === 'live' ? ((p.live || {}).dev === '__screen' ? 'screen' : (p.live || {}).url ? 'ip' : 'camera') : 'file') : type;
+  PP.p = p; PP.type = p ? (p.mode === 'clock' ? 'clock' : p.mode === 'live' ? ((p.live || {}).youtube ? 'youtube' : (p.live || {}).dev === '__screen' ? 'screen' : (p.live || {}).url ? 'ip' : 'camera') : 'file') : type;
   PP.sel = null; PP.returnTo = p ? 'analysis' : 'home';
   const today = new Date().toISOString().slice(0, 10);
   PP.draft = p ? { name: p.name, season: p.season || '', competition: p.competition || '', description: p.description || '', date: p.date || today, dash: null, home: teamDraft(p.home), away: teamDraft(p.away), live: deep(p.live || {}) }
@@ -5033,6 +5057,9 @@ function renderProps() {
       ${PP.cams.length > 1 ? `<label class="tiny">desfase <input type="number" step="0.1" data-co="${i}" value="${c.offset}" style="width:64px"> s</label>` : ''}<button class="small" data-crep="${i}">Cambiar…</button><button class="small danger" data-cdel="${i}">🗑</button></div>`).join('')}
       ${!PP.cams.length ? `<button class="primary" id="ppAddCam" style="font-size:15px;padding:10px 16px">🎬 Seleccioná el vídeo del partido…</button>` : PP.cams.length < 4 ? `<button class="small" id="ppAddCam">＋ Otra cámara</button>` : ''}</div>`;
     if (PP.type === 'clock') return `<p class="muted">Sin vídeo: etiquetás con un cronómetro. Después podés añadir el vídeo y ajustar el desfase.</p>`;
+    if (PP.type === 'youtube') return `<div class="form" style="grid-template-columns:110px 1fr"><label>Link de YouTube</label><input type="text" id="ppYt" value="${esc(D.live.youtube || '')}" placeholder="https://www.youtube.com/watch?v=…">
+      <label>Resolución</label><select id="ppRes">${[720, 1080].map(r => `<option ${r === +(D.live.res || 1080) ? 'selected' : ''}>${r}</option>`).join('')}</select><label>Audio</label><label class="chk"><input type="checkbox" id="ppAudio" ${D.live.audio !== false ? 'checked' : ''}> Grabar audio</label>
+      <label></label><p class="tiny" style="margin:0">Al abrir el partido se abre el vídeo en una ventana aparte: la elegís para grabarla y etiquetás como siempre. Al terminar te queda el vídeo grabado, con clips y exportación. Algunos vídeos no permiten verse fuera de YouTube (aparece "no disponible").</p></div>`;
     if (PP.type === 'ip') return `<div class="form" style="grid-template-columns:110px 1fr"><label>URL de la cámara</label><input type="text" id="ppUrl" value="${esc(D.live.url || '')}" placeholder="http://192.168.1.50:8080/video">
       <label></label><p class="tiny" style="margin:0">Funciona con cámaras que emiten por HTTP (MJPEG, MP4/WebM o HLS) y permiten el acceso desde el navegador. Si tu cámara usa RTSP, abrila en OBS o VLC y elegí "Pantalla / streaming" o la cámara virtual de OBS.</p></div>`;
     return `<div class="form" style="grid-template-columns:110px 1fr"><label>Fuente</label><select id="ppDev"><option value="__screen" ${D.live.dev === '__screen' ? 'selected' : ''}>🖥 Pantalla / ventana / pestaña</option><option value="" ${D.live.dev === '' ? 'selected' : ''}>📷 Cámara predeterminada</option>${(PP.devs || []).map(d => `<option value="${esc(d.id)}" ${D.live.dev === d.id ? 'selected' : ''}>📷 ${esc(d.label)}</option>`).join('')}</select>
@@ -5049,7 +5076,7 @@ function renderProps() {
     <div class="pp-center">
       <div class="pp-vs">${teamHead('home')}<div class="vs">VS</div>${teamHead('away')}</div>
       <div class="pp-names"><input type="text" data-tn="home" value="${esc(D.home.name)}"><input type="text" data-tn="away" value="${esc(D.away.name)}"></div>
-      <div class="pp-src"><div class="sect-t">${{ file: 'Vídeos', camera: 'Dispositivo de captura', screen: 'Pantalla / streaming', ip: 'Cámara IP', clock: 'Captura simulada' }[PP.type]}</div>${srcHTML()}</div>
+      <div class="pp-src"><div class="sect-t">${{ file: 'Vídeos', camera: 'Dispositivo de captura', youtube: 'Video de YouTube', screen: 'Pantalla / streaming', ip: 'Cámara IP', clock: 'Captura simulada' }[PP.type]}</div>${srcHTML()}</div>
     </div>
     <div class="pp-dash">${isNew ? `<label class="tiny">Panel (botonera)</label><select id="ppDash" style="width:100%">${dashOptions(D.dash)}</select>` : `<label class="tiny">Panel (botonera)</label><div class="row"><b class="grow">${esc(PP.p.dashboard.name)}</b><button class="small" id="ppEditDash">✎ Editar</button></div>`}
       ${!isNew && PP.p.mode === 'file' ? '<button class="small" id="ppAdvCam" style="margin-top:10px">Cámaras: recorte y desfase fino…</button>' : ''}
@@ -5129,6 +5156,7 @@ function bindProps() {
   $$('[data-crep]', el).forEach(b => b.onclick = async () => { const r = await chooseVideoFile(); if (!r) return; const c = PP.cams[+b.dataset.crep]; c.file = r.file; c.handle = r.handle; renderProps(); });
   const dev = $('#ppDev'); if (dev) { dev.onchange = () => { D.live.dev = dev.value; D.live.extra = (D.live.extra || []).filter(x => x !== dev.value); renderProps(); }; $('#ppRes').onchange = e => D.live.res = +e.target.value; $('#ppAudio').onchange = e => D.live.audio = e.target.checked; }
   const url = $('#ppUrl'); if (url) url.oninput = () => D.live.url = url.value.trim();
+  const yt = $('#ppYt'); if (yt) { D.live.res = +$('#ppRes').value; yt.oninput = () => D.live.youtube = yt.value.trim(); $('#ppRes').onchange = e => D.live.res = +e.target.value; $('#ppAudio').onchange = e => D.live.audio = e.target.checked; }
   const scan = $('#ppScan'); if (scan) scan.onclick = async () => { PP.devs = await listVideoDevices(true); if (!PP.devs.length) toast('No se encontró ninguna cámara', 'warn'); renderProps(); };
   $$('[data-xcam]').forEach(c => c.onchange = () => { const s = new Set(D.live.extra || []); c.checked ? s.add(c.dataset.xcam) : s.delete(c.dataset.xcam); D.live.extra = [...s].slice(0, 3); });
   const ds = $('#ppDash'); if (ds) ds.onchange = () => { D.dash = ds.value; renderProps(); };
@@ -5145,6 +5173,7 @@ async function saveProps() {
     const p = { id: uid(), format: 'openmatch-project', version: 1, name: D.name || 'Partido', date: D.date, competition: D.competition, season: D.season, description: D.description,
       home: mkTeam(D.home), away: mkTeam(D.away), dashboard: d, events: [], timers: {}, cameras: [], mode: 'file', period: d.periods[0] || '1', created: Date.now(), updated: Date.now(), duration: 0, calib: null };
     if (PP.type === 'clock') p.mode = 'clock';
+    else if (PP.type === 'youtube') { if (!ytId(D.live.youtube)) { toast('Pegá un link de YouTube válido', 'warn'); return; } p.mode = 'live'; p.live = { dev: '__screen', youtube: D.live.youtube, res: +D.live.res || 1080, audio: D.live.audio !== false, extra: [] }; p.cameras.push({ id: uid(), name: 'YouTube', fileName: '', offset: 0 }); }
     else if (PP.type !== 'file') { p.mode = 'live'; p.live = { dev: PP.type === 'screen' ? '__screen' : PP.type === 'ip' ? '__ip' : D.live.dev, res: D.live.res, audio: D.live.audio, url: D.live.url, extra: PP.type === 'camera' ? (D.live.extra || []).filter(x => x !== D.live.dev) : [] }; p.cameras.push({ id: uid(), name: PP.type === 'screen' ? 'Captura de pantalla' : PP.type === 'ip' ? 'Cámara IP' : 'Cámara en vivo', fileName: '', offset: 0 }); }
     else for (const c of PP.cams) { const cam = { id: uid(), name: c.name, fileName: c.file.name, offset: c.offset }; p.cameras.push(cam); await attachVideo(cam, c.file, c.handle); }
     if (PP.trainingSession) { p.kind = 'training'; p.sessionId = PP.trainingSession; PP.trainingSession = null; }
@@ -6994,7 +7023,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.28';
+const APP_VERSION = '3.2.29';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
