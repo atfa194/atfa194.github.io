@@ -7060,7 +7060,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.38';
+const APP_VERSION = '3.2.39';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
@@ -7070,6 +7070,21 @@ function verCmp(a, b) {
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
   return 0;
 }
+/* Web: si se publicó una versión nueva mientras la página estaba abierta, ofrecer recargar. */
+async function checkWebUpdate() {
+  if (isDesktopApp() || window.__webUpdShown) return;
+  try { const r = await fetch(VERSION_URL + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const vj = await r.json();
+    if (vj.version && verCmp(vj.version, APP_VERSION) > 0) { window.__webUpdShown = true;
+      let b = $('#updBanner'); if (!b) { b = document.createElement('div'); b.id = 'updBanner'; const ref = $('#backupBanner'); ref.parentNode.insertBefore(b, ref); }
+      b.innerHTML = `<span>🆕 Hay una versión nueva de la web: <b>${esc(vj.version)}</b> (tenés la ${APP_VERSION}). Tus partidos no se pierden.</span><button class="small primary" data-u="r">🔄 Actualizar ahora</button><button class="small" data-u="later">Más tarde</button>`;
+      b.style.display = 'flex';
+      b.onclick = async e => { const a = e.target.closest('[data-u]')?.dataset.u; if (a === 'later') b.style.display = 'none';
+        if (a === 'r') { try { if (typeof saveNow === 'function') await saveNow(); } catch (er) { }
+          try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (er) { }
+          location.replace(location.pathname + '?v=' + encodeURIComponent(vj.version)); } };
+    } } catch (e) { }
+}
+if (location.protocol !== 'file:') { setTimeout(checkWebUpdate, 5000); setInterval(checkWebUpdate, 5 * 60 * 1000); }
 async function checkUpdates(manual = false) {
   if (!isDesktopApp() && !manual) return;
   try {
@@ -7080,7 +7095,7 @@ async function checkUpdates(manual = false) {
       j = { tag_name: 'v' + vj.version, body: vj.notes || '', assets: [{ name: 'ATFA194-Setup.exe', browser_download_url: vj.setup || DOWNLOADS_URL }] };
     }
     const v = String(j.tag_name || '').replace(/^v/i, '');
-    if (v && verCmp(v, APP_VERSION) > 0) { if (isDesktopApp()) showUpdateBanner(v, j); else if (manual) toast('La versión web se actualiza sola: recargá la página.'); }
+    if (v && verCmp(v, APP_VERSION) > 0) { if (isDesktopApp()) showUpdateBanner(v, j); else { window.__webUpdShown = false; checkWebUpdate(); } }
     else if (manual) toast(`✔ Tenés la última versión (${APP_VERSION})`);
   } catch (e) { if (manual) toast('No se pudo revisar si hay actualizaciones (¿sin internet?)', 'warn'); }
 }
