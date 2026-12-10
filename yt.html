@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATFA 194 · YouTube</title><link rel="icon" href="icon-192.png">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif}#p{position:fixed;inset:0;width:100%;height:100%}
+#msg{position:fixed;inset:0;display:none;align-items:center;justify-content:center;color:#ddd;text-align:center;padding:20px;line-height:1.5}</style></head>
+<body><div id="p"></div><div id="msg"></div>
+<script>
+/* Página puente de ATFA 194: muestra el vídeo de YouTube a pantalla completa en esta ventana
+   (para grabarla desde ATFA 194) y obedece play / pausa / ir a minuto que manda la app. */
+const q = new URLSearchParams(location.search); const id = (q.get('v') || '').replace(/[^\w-]/g, '').slice(0, 11); const t0 = +(q.get('t') || 0);
+let player = null;
+function msg(h) { const m = document.getElementById('msg'); m.innerHTML = h; m.style.display = 'flex'; }
+if (!id) msg('Falta el vídeo. Volvé a ATFA 194 y pegá el link de YouTube.');
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('p', { videoId: id, width: '100%', height: '100%', host: 'https://www.youtube.com',
+    playerVars: { start: t0 || undefined, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, origin: location.origin },
+    events: { onError: e => msg(e.data === 101 || e.data === 150 || e.data === 153 ? 'Este vídeo no permite verse fuera de YouTube (lo decidió su dueño). Probá con otro, o usá "Pantalla / streaming" abriendo el vídeo en YouTube.' : 'YouTube no pudo cargar el vídeo (código ' + e.data + ').') } });
+};
+window.addEventListener('message', e => {
+  const d = e.data || {}; if (!d.atfa || !player || !player.playVideo) return;
+  if (d.cmd === 'play') player.playVideo(); else if (d.cmd === 'pause') player.pauseVideo(); else if (d.cmd === 'seek') player.seekTo(+d.t || 0, true);
+});
+const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+</script></body></html>
