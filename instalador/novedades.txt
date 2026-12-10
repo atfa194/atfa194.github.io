@@ -1,7 +1,7 @@
-ATFA 194 3.2.31
+ATFA 194 3.2.32
 
 Novedades:
-- YouTube directo en el programa: en Nuevo partido tocá "▶️ El partido está en YouTube", pegás el link y el vídeo se ve al instante en el reproductor, sin ventanas aparte. Etiquetás, dibujás y usás la línea de tiempo como con un archivo. Con "⏺ Grabar" grabás el vídeo desde el mismo programa (sin elegir pantalla) y después exportás los clips.
+- YouTube directo al programa: en Nuevo partido tocá "▶️ El partido está en YouTube", pegás el link y el vídeo se ve al instante en el reproductor. Al mismo tiempo se descarga solo a la PC (Vídeos → ATFA 194), sin elegir pantallas ni pestañas. Mientras baja ya podés etiquetar y dibujar; cuando termina queda como un vídeo normal, con clips y exportación. Calidad a elegir: 720p, 1080p o 360p.
 - El acceso directo del escritorio y del menú Inicio muestra el ícono nuevo ATFA 194.
 - El programa ahora se llama ATFA 194 en el escritorio, el menú Inicio y la lista de programas (los accesos viejos "ATFAMatch" se reemplazan solos). Tus datos no cambian.
 - Logo nuevo de ATFA 194 en la intro, en la barra de arriba y en el ícono.

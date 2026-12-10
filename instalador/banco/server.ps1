@@ -309,7 +309,7 @@ function Handle($S, $R) {
   if ($m -eq 'GET' -and ($p -eq '/' -or $p -eq '/index.html')) {
     Send-Bytes $S 200 'OK' 'text/html; charset=utf-8' ([IO.File]::ReadAllBytes((Join-Path $Here 'banco.html'))); return
   }
-  if ($p -eq '/api/ping') { $lan = 'false'; if ($script:Lan) { $lan = 'true' }; Send-Json $S ('{"app":"atfamatch-banco","version":4,"lan":' + $lan + ',"port":' + $Port + ',"ips":' + (Get-IpsJson) + '}'); return }
+  if ($p -eq '/api/ping') { $lan = 'false'; if ($script:Lan) { $lan = 'true' }; Send-Json $S ('{"app":"atfamatch-banco","version":5,"lan":' + $lan + ',"port":' + $Port + ',"ips":' + (Get-IpsJson) + '}'); return }
   if ($p -eq '/api/keepalive') { $script:LastApp = Get-Date; Send-Json $S '{"ok":true}'; return }
   if ($p -eq '/api/lan' -and $m -eq 'POST') { $script:LastApp = Get-Date; if (-not $script:Lan) { $script:WantLan = $true }; Send-Json $S '{"ok":true}'; return }
   if ($p -eq '/api/state') {
@@ -406,6 +406,31 @@ function Handle($S, $R) {
     try { $out = Open-Match ([string]$R.Query['path']); $script:LastApp = Get-Date; Send-Json $S $out }
     catch { $script:LastApp = Get-Date; Send-Json $S ('{"ok":false,"error":' + (Json-Str ([string]$_.Exception.Message)) + '}') }
     return
+  }
+  if ($p -eq '/api/ytdl' -and $m -eq 'POST') {
+    if (-not $script:CurLocal) { Send-Text $S 403 'Forbidden' 'solo desde esta PC'; return }
+    $script:LastApp = Get-Date
+    $url = [string]$R.Query['url']; $q = 720; [void][int]::TryParse([string]$R.Query['q'], [ref]$q)
+    if ($url -notmatch '^https://(www\.|m\.|music\.)?(youtube\.com|youtu\.be)/[\w\-\./?=&%]+$') { Send-Json $S '{"ok":false,"error":"link no valido"}'; return }
+    $jobs = Join-Path $env:LOCALAPPDATA 'ATFAMatch\tools\jobs'; [void](New-Item -ItemType Directory -Force -Path $jobs)
+    $job = 'yt' + [DateTime]::Now.ToString('yyyyMMddHHmmssfff'); $st = Join-Path $jobs ($job + '.json')
+    $vids = [Environment]::GetFolderPath('MyVideos'); if (-not $vids) { $vids = Join-Path $env:USERPROFILE 'Videos' }
+    $out = Join-Path $vids 'ATFA 194'
+    $ps = Join-Path $PSHOME 'powershell.exe'; if (-not (Test-Path -LiteralPath $ps)) { $ps = 'powershell.exe' }
+    $a = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $Here 'ytdl.ps1') + '" -Url "' + $url + '" -Q ' + $q + ' -Out "' + $out + '" -Status "' + $st + '"'
+    try { Start-Process -FilePath $ps -ArgumentList $a -WindowStyle Hidden; Send-Json $S ('{"ok":true,"job":"' + $job + '","dir":' + (Json-Str $out) + '}') }
+    catch { Send-Json $S ('{"ok":false,"error":' + (Json-Str ([string]$_.Exception.Message)) + '}') }
+    return
+  }
+  if ($p -eq '/api/ytstatus') {
+    if (-not $script:CurLocal) { Send-Text $S 403 'Forbidden' 'solo desde esta PC'; return }
+    $script:LastApp = Get-Date
+    $job = [string]$R.Query['job']
+    if ($job -notmatch '^yt\d{17}$') { Send-Json $S '{"stage":"error","error":"trabajo desconocido"}'; return }
+    $st = Join-Path $env:LOCALAPPDATA ('ATFAMatch\tools\jobs\' + $job + '.json')
+    $txt = $null; for ($i = 0; $i -lt 3 -and $null -eq $txt; $i++) { try { if (Test-Path -LiteralPath $st) { $txt = [IO.File]::ReadAllText($st) } else { $txt = '{"stage":"start","pct":0}' } } catch { Start-Sleep -Milliseconds 60 } }
+    if (-not $txt) { $txt = '{"stage":"start","pct":0}' }
+    Send-Json $S $txt; return
   }
   if ($p -eq '/api/opendir') {
     if (-not $script:CurLocal) { Send-Text $S 403 'Forbidden' 'solo desde esta PC'; return }

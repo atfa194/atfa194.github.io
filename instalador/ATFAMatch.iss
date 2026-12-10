@@ -3,7 +3,7 @@
 ;  Instalación por usuario: no necesita permisos de administrador.
 ; ============================================================
 #define MyAppName "ATFA 194"
-#define MyAppVersion "3.2.31"
+#define MyAppVersion "3.2.32"
 #define MyAppPublisher "ATFA"
 
 [Setup]
@@ -57,6 +57,7 @@ Source: "index.html"; DestDir: "{app}\app"; Flags: ignoreversion
 Source: "atfa194.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LEEME.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "banco\server.ps1"; DestDir: "{app}\banco"; Flags: ignoreversion
+Source: "banco\ytdl.ps1"; DestDir: "{app}\banco"; Flags: ignoreversion
 Source: "banco\start.vbs"; DestDir: "{app}\banco"; Flags: ignoreversion
 Source: "banco\banco.html"; DestDir: "{app}\banco"; Flags: ignoreversion
 
