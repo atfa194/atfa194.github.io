@@ -3261,6 +3261,7 @@ async function renderDialog(items, name) {
   if (!items.length) return toast('No hay nada para exportar', 'warn');
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return toast('Este navegador no permite exportar vídeo. Usá Chrome o Edge.', 'bad');
   const mimes = videoMimes(); if (!mimes.mp4 && !mimes.webm) return toast('Este navegador no permite exportar vídeo', 'bad');
+  if (!await ytExportCheck(items)) return;
   const evCount = items.filter(i => i.type === 'event').length;
   if (!APP.boards) await loadBoards();
   await loadExportDir();
@@ -3434,16 +3435,16 @@ async function runRender(items, o, mime) {
 
   window.__busy = true;
   try {
-    const total = items.length; let done = 0; const outName = safeName(o.name); const saved = [];
+    const total = items.length; let done = 0; const outName = safeName(o.name); const saved = []; let anyVideo = false, anyOther = false;
     if (!o.split) { curRec = newRecorder(); curRec.start(500); }
     let clip = 0;
     for (const it of items) {
       if (cancelled) break;
       setP(`Procesando ${done + 1} de ${total}…`, done / total); { const d0 = done; rp = f => setP(`Procesando ${d0 + 1} de ${total}… ${Math.round(f * 100)}%`, (d0 + f) / total); }
-      if (it.type === 'title' || it.type === 'image') { if (!o.split) await renderTitle(it); }
+      if (it.type === 'title' || it.type === 'image') { if (!o.split) { await renderTitle(it); anyOther = true; } }
       else if (it.type === 'board') {
         const b = (APP.boards || []).find(x => x.id === it.boardId);
-        if (b && !o.split) {
+        if (b && !o.split) { anyOther = true;
           const { W: bw, H: bh } = boardSize(b); const bc = document.createElement('canvas'); bc.width = bw; bc.height = bh; const bctx = bc.getContext('2d');
           const total = boardDuration(b); const t0 = performance.now();
           while (!cancelled) { const sec = (performance.now() - t0) / 1000; const { fi, t } = boardFrameAt(b, sec); drawBoardFrame(bctx, b, fi, t, bw, bh, true, true);
@@ -3454,19 +3455,20 @@ async function runRender(items, o, mime) {
         const p = APP.projects.find(x => x.id === it.projectId) || ST.p;
         const fake = { id: '__range', name: '', start: it.from, stop: it.to, drawings: [], tags: [], players: [] };
         if (o.split) { curRec = newRecorder(); curRec.start(500); curRec.pause(); }
-        const ok = await renderEvent(p, fake, { from: it.from, to: it.to });
+        const ok = await renderEvent(p, fake, { from: it.from, to: it.to }); if (ok) anyVideo = true;
         if (o.split && curRec) { const blob = await finishRecorder(curRec); curRec = null; if (ok && !cancelled) saved.push(await saveExport(`${outName}.${ext}`, blob, o.useDir)); }
       }
       else {
         const { p, ev } = resolveItem(it); if (!ev) { done++; continue; }
         if (o.split) { curRec = newRecorder(); curRec.start(500); curRec.pause(); }
-        const ok = await renderEvent(p, ev);
+        const ok = await renderEvent(p, ev); if (ok) anyVideo = true;
         if (o.split && curRec) { const blob = await finishRecorder(curRec); curRec = null; if (ok && !cancelled) { clip++; saved.push(await saveExport(`${outName}_${String(clip).padStart(2, '0')}_${safeName(ev.name)}.${ext}`, blob, o.useDir)); } }
       }
       done++;
     }
-    if (!o.split && curRec) { const blob = await finishRecorder(curRec); if (!cancelled) saved.push(await saveExport(`${outName}.${ext}`, blob, o.useDir)); }
+    if (!o.split && curRec) { const blob = await finishRecorder(curRec); if (!cancelled && (anyVideo || anyOther) && blob.size > 0) saved.push(await saveExport(`${outName}.${ext}`, blob, o.useDir)); }
     closeProg();
+    if (!cancelled && !saved.length) { window.__busy = false; toast('No se exportó nada: no se pudo leer el vídeo de ninguna jugada (¿falta el vídeo o es de YouTube sin descargar?).', 'bad'); return null; }
     const where = saved.length && saved[0].folder ? `en la carpeta "${saved[0].folder}"` : 'en tu carpeta de Descargas';
     window.__busy = false; if (cancelled) return null;
     toast(cancelled ? 'Exportación cancelada' : `✔ Vídeo exportado ${where}` + (saved.length > 1 ? ` (${saved.length} archivos)` : `: ${saved[0] ? saved[0].file : ''}`), cancelled ? 'warn' : '');
@@ -5077,8 +5079,9 @@ function renderProps() {
       ${!PP.cams.length ? `<button class="primary" id="ppAddCam" style="font-size:15px;padding:10px 16px">🎬 Seleccioná el vídeo del partido…</button><div style="margin-top:10px"><button id="ppToYt" style="font-size:14px;padding:8px 14px">▶️ El partido está en YouTube (pegar link)</button></div>` : PP.cams.length < 4 ? `<button class="small" id="ppAddCam">＋ Otra cámara</button>` : ''}</div>`;
     if (PP.type === 'clock') return `<p class="muted">Sin vídeo: etiquetás con un cronómetro. Después podés añadir el vídeo y ajustar el desfase.</p>`;
     if (PP.type === 'youtube') return `<div class="form" style="grid-template-columns:110px 1fr"><label>Link de YouTube</label><input type="text" id="ppYt" value="${esc(D.live.youtube || '')}" placeholder="https://www.youtube.com/watch?v=…">
-      ${ytCanDownload() ? `<label>Calidad</label><select id="ppYtQ">${[[720, '720p (recomendado)'], [1080, '1080p (más pesado)'], [360, '360p (rápido)']].map(([v, t]) => `<option value="${v}" ${v === +(D.live.ytQ || 720) ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}
-      <label></label><p class="tiny" style="margin:0">${ytCanDownload() ? 'El vídeo se ve al instante y se descarga solo al programa (carpeta Vídeos → ATFA 194). Mientras baja ya podés etiquetar y dibujar; cuando termina queda como un vídeo normal, con clips y exportación. La primera descarga en 720p/1080p baja además un componente de unos 150 MB (una sola vez).' : 'El vídeo se ve directo en el reproductor del programa: etiquetás, dibujás y usás la línea de tiempo como con un archivo. Para exportar clips, tocá <b>⏺ Grabar</b> mientras lo mirás.'} Necesita internet. Algunos vídeos no permiten verse fuera de YouTube.</p></div>`;
+      ${ytCanDownload() ? `<label>Descargar</label><label class="chk"><input type="checkbox" id="ppYtDl" ${(D.live.ytDl ?? SETTINGS.ytAutoDl) ? 'checked' : ''}> Bajar también el vídeo a la PC ahora (hace falta para exportar clips; si no, lo bajás después con ⬇)</label>
+      <label>Calidad</label><select id="ppYtQ">${[[720, '720p (recomendado)'], [1080, '1080p (más pesado)'], [360, '360p (rápido)']].map(([v, t]) => `<option value="${v}" ${v === +(D.live.ytQ || 720) ? 'selected' : ''}>${t}</option>`).join('')}</select>` : ''}
+      <label></label><p class="tiny" style="margin:0">${ytCanDownload() ? 'El vídeo se ve al instante en el programa. Si lo bajás a la PC (carpeta Vídeos → ATFA 194), mientras baja ya podés etiquetar y dibujar; cuando termina queda como un vídeo normal, con clips y exportación. La primera descarga en 720p/1080p baja además un componente de unos 150 MB (una sola vez).' : 'El vídeo se ve directo en el reproductor del programa: etiquetás, dibujás y usás la línea de tiempo como con un archivo. Para exportar clips, tocá <b>⏺ Grabar</b> mientras lo mirás.'} Necesita internet. Algunos vídeos no permiten verse fuera de YouTube.</p></div>`;
     if (PP.type === 'ip') return `<div class="form" style="grid-template-columns:110px 1fr"><label>URL de la cámara</label><input type="text" id="ppUrl" value="${esc(D.live.url || '')}" placeholder="http://192.168.1.50:8080/video">
       <label></label><p class="tiny" style="margin:0">Funciona con cámaras que emiten por HTTP (MJPEG, MP4/WebM o HLS) y permiten el acceso desde el navegador. Si tu cámara usa RTSP, abrila en OBS o VLC y elegí "Pantalla / streaming" o la cámara virtual de OBS.</p></div>`;
     return `<div class="form" style="grid-template-columns:110px 1fr"><label>Fuente</label><select id="ppDev"><option value="__screen" ${D.live.dev === '__screen' ? 'selected' : ''}>🖥 Pantalla / ventana / pestaña</option><option value="" ${D.live.dev === '' ? 'selected' : ''}>📷 Cámara predeterminada</option>${(PP.devs || []).map(d => `<option value="${esc(d.id)}" ${D.live.dev === d.id ? 'selected' : ''}>📷 ${esc(d.label)}</option>`).join('')}</select>
@@ -5176,7 +5179,7 @@ function bindProps() {
   const dev = $('#ppDev'); if (dev) { dev.onchange = () => { D.live.dev = dev.value; D.live.extra = (D.live.extra || []).filter(x => x !== dev.value); renderProps(); }; $('#ppRes').onchange = e => D.live.res = +e.target.value; $('#ppAudio').onchange = e => D.live.audio = e.target.checked; }
   const url = $('#ppUrl'); if (url) url.oninput = () => D.live.url = url.value.trim();
   const toYt = $('#ppToYt'); if (toYt) toYt.onclick = () => { PP.type = 'youtube'; D.live = D.live || {}; renderProps(); setTimeout(() => $('#ppYt') && $('#ppYt').focus(), 50); };
-  const yt = $('#ppYt'); if (yt) { yt.oninput = () => D.live.youtube = yt.value.trim(); const yq = $('#ppYtQ'); if (yq) yq.onchange = () => D.live.ytQ = +yq.value; yt.onkeydown = e => { if (e.key === 'Enter' && ytId(yt.value)) { e.preventDefault(); const ok = $('#ppOk'); if (ok) ok.click(); } }; }
+  const yt = $('#ppYt'); if (yt) { yt.oninput = () => D.live.youtube = yt.value.trim(); const yq = $('#ppYtQ'); if (yq) yq.onchange = () => D.live.ytQ = +yq.value; const yd = $('#ppYtDl'); if (yd) yd.onchange = () => { D.live.ytDl = yd.checked; SETTINGS.ytAutoDl = yd.checked; saveSettings(); }; yt.onkeydown = e => { if (e.key === 'Enter' && ytId(yt.value)) { e.preventDefault(); const ok = $('#ppOk'); if (ok) ok.click(); } }; }
   const scan = $('#ppScan'); if (scan) scan.onclick = async () => { PP.devs = await listVideoDevices(true); if (!PP.devs.length) toast('No se encontró ninguna cámara', 'warn'); renderProps(); };
   $$('[data-xcam]').forEach(c => c.onchange = () => { const s = new Set(D.live.extra || []); c.checked ? s.add(c.dataset.xcam) : s.delete(c.dataset.xcam); D.live.extra = [...s].slice(0, 3); });
   const ds = $('#ppDash'); if (ds) ds.onchange = () => { D.dash = ds.value; renderProps(); };
@@ -5193,7 +5196,7 @@ async function saveProps() {
     const p = { id: uid(), format: 'openmatch-project', version: 1, name: D.name || 'Partido', date: D.date, competition: D.competition, season: D.season, description: D.description,
       home: mkTeam(D.home), away: mkTeam(D.away), dashboard: d, events: [], timers: {}, cameras: [], mode: 'file', period: d.periods[0] || '1', created: Date.now(), updated: Date.now(), duration: 0, calib: null };
     if (PP.type === 'clock') p.mode = 'clock';
-    else if (PP.type === 'youtube') { if (!ytId(D.live.youtube)) { toast('Pegá un link de YouTube válido', 'warn'); return; } p.cameras.push({ id: uid(), name: 'YouTube', fileName: '', offset: 0, youtube: ytId(D.live.youtube), ytUrl: D.live.youtube, ytQ: +D.live.ytQ || 720, ytAuto: ytCanDownload() }); }
+    else if (PP.type === 'youtube') { if (!ytId(D.live.youtube)) { toast('Pegá un link de YouTube válido', 'warn'); return; } p.cameras.push({ id: uid(), name: 'YouTube', fileName: '', offset: 0, youtube: ytId(D.live.youtube), ytUrl: D.live.youtube, ytQ: +D.live.ytQ || 720, ytAuto: ytCanDownload() && !!(D.live.ytDl ?? SETTINGS.ytAutoDl) }); }
     else if (PP.type !== 'file') { p.mode = 'live'; p.live = { dev: PP.type === 'screen' ? '__screen' : PP.type === 'ip' ? '__ip' : D.live.dev, res: D.live.res, audio: D.live.audio, url: D.live.url, extra: PP.type === 'camera' ? (D.live.extra || []).filter(x => x !== D.live.dev) : [] }; p.cameras.push({ id: uid(), name: PP.type === 'screen' ? 'Captura de pantalla' : PP.type === 'ip' ? 'Cámara IP' : 'Cámara en vivo', fileName: '', offset: 0 }); }
     else for (const c of PP.cams) { const cam = { id: uid(), name: c.name, fileName: c.file.name, offset: c.offset }; p.cameras.push(cam); await attachVideo(cam, c.file, c.handle); }
     if (PP.trainingSession) { p.kind = 'training'; p.sessionId = PP.trainingSession; PP.trainingSession = null; }
@@ -7043,7 +7046,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.35';
+const APP_VERSION = '3.2.36';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
@@ -7313,9 +7316,24 @@ async function camToYoutube(p, cam) {
   if (link == null) return false; const id = ytId(link); if (!id) { toast('El link de YouTube no es válido', 'bad'); return false; }
   if (VIDEO_URLS[cam.id] && VIDEO_URLS[cam.id].startsWith('blob:')) URL.revokeObjectURL(VIDEO_URLS[cam.id]);
   delete VIDEO_URLS[cam.id]; delete cam.path; delete cam.ytJob; delete cam.crop; delete YT_MEM[cam.id]; delete YT_DL[cam.id];
-  cam.youtube = id; cam.ytUrl = link.trim(); cam.fileName = ''; cam.ytQ = cam.ytQ || 720; cam.ytAuto = ytCanDownload();
+  cam.youtube = id; cam.ytUrl = link.trim(); cam.fileName = ''; cam.ytQ = cam.ytQ || 720; cam.ytAuto = ytCanDownload() && !!SETTINGS.ytAutoDl;
   if (p.mode === 'clock') p.mode = 'file';
   markDirty(); toast('Fuente cambiada a YouTube (' + id + ')'); return true;
+}
+
+/** Antes de exportar: los partidos de YouTube necesitan el vídeo descargado (o grabado). */
+async function ytExportCheck(items) {
+  const ps = new Map();
+  for (const it of items) { if (it.type !== 'event' && it.type !== 'range') continue; const p = (ST.p && ST.p.id === it.projectId) ? ST.p : APP.projects.find(x => x.id === it.projectId); if (p) ps.set(p.id, p); }
+  const bad = [...ps.values()].filter(p => { const yi = ytCamOf(p); return yi >= 0 && ytFileCam(p, yi) === yi; });
+  if (!bad.length) return true;
+  const names = bad.map(p => '• ' + esc(p.name)).join('<br>');
+  if (!ytCanDownload()) { await modal({ title: 'Falta el vídeo', body: `<p>Estas jugadas son de un vídeo de YouTube que no está en la PC:</p><p>${names}</p><p class="tiny">En la versión web tocá <b>⏺ Grabar</b> mientras mirás el partido, o usá el programa instalado, que descarga el vídeo.</p>`, buttons: [{ label: 'Entendido', cls: 'primary' }] }); return false; }
+  const busy = bad.filter(p => p.cameras.some(c => c.youtube && c.ytJob));
+  const r = await modal({ title: 'Primero hay que descargar el vídeo', body: `<p>Para exportar clips, el vídeo de YouTube tiene que estar descargado en la PC:</p><p>${names}</p>${busy.length ? '<p class="tiny">Ya se está descargando: esperá a que el botón ⬇ termine y volvé a exportar.</p>' : '<p class="tiny">Se guarda en Vídeos → ATFA 194. Las jugadas y dibujos quedan igual.</p>'}`,
+    buttons: [{ label: 'Cancelar' }, ...(busy.length === bad.length ? [] : [{ label: '⬇ Descargar ahora', cls: 'primary', value: 'dl' }])] });
+  if (r === 'dl') for (const p of bad) { const c = p.cameras[ytCamOf(p)]; if (!c.ytJob) await ytDownload(p, c, c.ytQ); }
+  return false;
 }
 
 /* =========================================================
