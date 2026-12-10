@@ -1,7 +1,8 @@
-ATFA 194 3.2.34
+ATFA 194 3.2.35
 
 Novedades:
 - YouTube directo al programa: en Nuevo partido tocá "▶️ El partido está en YouTube", pegás el link y el vídeo se ve al instante en el reproductor. Al mismo tiempo se descarga solo a la PC (Vídeos → ATFA 194), sin elegir pantallas ni pestañas. Mientras baja ya podés etiquetar y dibujar; cuando termina queda como un vídeo normal, con clips y exportación. Calidad a elegir: 720p, 1080p o 360p.
+- Los vídeos de YouTube se ven y se descargan sin subtítulos (aunque tu cuenta de YouTube los tenga activados), para que no tapen la jugada.
 - 📝 Apuntes del partido (pestaña al lado de Dibujos): escribís notas y con "⏱ Insertar minuto" (o escribiendo [12:34]) quedan minutos que se tocan para saltar a esa jugada.
 - Cambiar fuente: en ⚙ Ajustes del proyecto → "▶️ YouTube…" cambiás el link de YouTube de un partido (o pasás un partido de archivo a YouTube) sin perder jugadas, dibujos ni apuntes.
 - El acceso directo del escritorio y del menú Inicio muestra el ícono nuevo ATFA 194.

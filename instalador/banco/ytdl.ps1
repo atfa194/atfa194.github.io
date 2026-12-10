@@ -77,7 +77,7 @@ try {
     $pr.WaitForExit()
     return @{ code = $pr.ExitCode; err = $errTask.Result }
   }
-  $args1 = @('--no-playlist', '--newline', '--no-mtime', '--windows-filenames', '--no-part', '-f', $fmt, '--merge-output-format', 'mp4', '-o', $tpl)
+  $args1 = @('--no-playlist', '--no-write-subs', '--no-write-auto-subs', '--no-embed-subs', '--newline', '--no-mtime', '--windows-filenames', '--no-part', '-f', $fmt, '--merge-output-format', 'mp4', '-o', $tpl)
   if (Test-Path -LiteralPath $Ffmpeg) { $args1 += @('--ffmpeg-location', $Ffmpeg) }
   $args1 += $Url
   Set-St 'video' 0 $null
