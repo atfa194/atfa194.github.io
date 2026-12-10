@@ -92,6 +92,14 @@ table.grid td.num,table.grid th.num{text-align:right}
 .nt-view,.nt-links{margin:8px;line-height:1.6;font-size:14px;word-wrap:break-word}.nt-links{font-size:12px;opacity:.85}.nt-ts{color:var(--acc);font-weight:700;text-decoration:none;white-space:nowrap}.nt-ts:hover{text-decoration:underline}
 #btnYtRec.dl{background:#0e7490;color:#fff;border-color:#0e7490}#btnYtRec.on{background:#dc2626;color:#fff;border-color:#dc2626}
 .thumb video{width:100%;height:100%;object-fit:contain;background:#000}
+/* otras cámaras: miniaturas flotantes en la esquina, sin achicar el vídeo principal */
+.video-area:not(.grid) .video-thumbs{position:absolute;right:10px;bottom:10px;height:auto;gap:6px;background:transparent;z-index:6;align-items:flex-end}
+.video-area:not(.grid) .video-thumbs .thumb{flex:none;width:176px;height:99px;border-radius:6px;overflow:hidden;box-shadow:0 2px 12px #000c;border:2px solid #ffffff40;background:#000}
+.video-area:not(.grid) .video-thumbs .thumb:hover{border-color:var(--acc)}
+.video-area:not(.grid) .video-thumbs.min .thumb{display:none!important}
+.th-tog{align-self:flex-end;font-size:12px;padding:3px 8px;border-radius:6px;background:#000b;color:#fff;border:1px solid #ffffff40;cursor:pointer;white-space:nowrap}
+.video-area.grid .th-tog{display:none}
+
 .thumb span{position:absolute;left:4px;top:3px;font-size:11px;background:#000a;padding:1px 5px;border-radius:4px}
 .no-video{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--tx2);text-align:center;padding:20px}
 .title-card{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;font-size:34px;font-weight:800;text-align:center;padding:20px;z-index:5}
@@ -1869,16 +1877,22 @@ function layoutVideos() {
   th.innerHTML = '';
   const wasPlaying = isFileMode() && isPlaying();
   ST.vids.forEach((v, i) => {
-    if (!grid && i === ST.mainCam) { zw.insertBefore(v.el, zw.firstChild); }
+    if (!grid && i === ST.mainCam) { if (zw.firstChild !== v.el) zw.insertBefore(v.el, zw.firstChild); }
     else {
       const d = document.createElement('div'); d.className = 'thumb' + (i === ST.mainCam ? ' active' : ''); d.dataset.i = i;
-      if (ST.p.cameras[v.cam] && ST.p.cameras[v.cam].ytRec && ytCamOf(ST.p) >= 0) d.style.display = 'none'; // la grabación de YouTube no ocupa lugar
+      if (ST.p.cameras[v.cam] && ST.p.cameras[v.cam].ytRec) d.style.display = 'none'; // la grabación de YouTube no ocupa lugar (se usa por dentro para exportar)
       d.innerHTML = `<span>${esc(ST.p.cameras[v.cam].name)}</span>`; d.appendChild(v.el); th.appendChild(d);
       d.onclick = () => { if (DRAW.active) return; ST.mainCam = i; ST.vids.forEach((x, j) => x.el.muted = j !== i || $('#muteBtn').dataset.m === '1'); if (ST.layout === 'grid') ST.layout = 'single', $('#layoutSel').value = 'single'; layoutVideos(); };
     }
   });
   if (ov) zw.appendChild(ov);
-  if (ST.vids.length <= 1 || ![...th.children].some(x => x.style.display !== 'none')) { if (ST.vids.length <= 1) th.innerHTML = ''; else th.style.display = 'none'; } else th.style.display = '';
+  const nVis = [...th.children].filter(x => x.style.display !== 'none').length;
+  if (ST.vids.length <= 1 || !nVis) { if (ST.vids.length <= 1) th.innerHTML = ''; else th.style.display = 'none'; }
+  else {
+    th.style.display = ''; th.classList.toggle('min', !grid && !!SETTINGS.thumbsMin);
+    if (!grid) { const tg = document.createElement('button'); tg.className = 'th-tog'; tg.textContent = SETTINGS.thumbsMin ? `🎥 Otras cámaras (${nVis}) ▴` : '▾ Ocultar'; tg.title = 'Mostrar u ocultar las otras cámaras';
+      tg.onclick = e => { e.stopPropagation(); SETTINGS.thumbsMin = !SETTINGS.thumbsMin; saveSettings(); th.classList.toggle('min', SETTINGS.thumbsMin); tg.textContent = SETTINGS.thumbsMin ? `🎥 Otras cámaras (${nVis}) ▴` : '▾ Ocultar'; }; th.insertBefore(tg, th.firstChild); }
+  }
   if (wasPlaying) play();
   resizeOverlay();
 }
@@ -7046,7 +7060,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.37';
+const APP_VERSION = '3.2.38';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
