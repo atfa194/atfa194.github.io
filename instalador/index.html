@@ -1868,12 +1868,13 @@ function layoutVideos() {
     if (!grid && i === ST.mainCam) { zw.insertBefore(v.el, zw.firstChild); }
     else {
       const d = document.createElement('div'); d.className = 'thumb' + (i === ST.mainCam ? ' active' : ''); d.dataset.i = i;
+      if (ST.p.cameras[v.cam] && ST.p.cameras[v.cam].ytRec && ytCamOf(ST.p) >= 0) d.style.display = 'none'; // la grabación de YouTube no ocupa lugar
       d.innerHTML = `<span>${esc(ST.p.cameras[v.cam].name)}</span>`; d.appendChild(v.el); th.appendChild(d);
       d.onclick = () => { if (DRAW.active) return; ST.mainCam = i; ST.vids.forEach((x, j) => x.el.muted = j !== i || $('#muteBtn').dataset.m === '1'); if (ST.layout === 'grid') ST.layout = 'single', $('#layoutSel').value = 'single'; layoutVideos(); };
     }
   });
   if (ov) zw.appendChild(ov);
-  if (ST.vids.length <= 1) th.innerHTML = '';
+  if (ST.vids.length <= 1 || ![...th.children].some(x => x.style.display !== 'none')) { if (ST.vids.length <= 1) th.innerHTML = ''; else th.style.display = 'none'; } else th.style.display = '';
   if (wasPlaying) play();
   resizeOverlay();
 }
@@ -7035,7 +7036,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.32';
+const APP_VERSION = '3.2.33';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';

@@ -1,4 +1,4 @@
-ATFA 194 3.2.32
+ATFA 194 3.2.33
 
 Novedades:
 - YouTube directo al programa: en Nuevo partido tocá "▶️ El partido está en YouTube", pegás el link y el vídeo se ve al instante en el reproductor. Al mismo tiempo se descarga solo a la PC (Vídeos → ATFA 194), sin elegir pantallas ni pestañas. Mientras baja ya podés etiquetar y dibujar; cuando termina queda como un vídeo normal, con clips y exportación. Calidad a elegir: 720p, 1080p o 360p.
