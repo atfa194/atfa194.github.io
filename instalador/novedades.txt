@@ -1,7 +1,8 @@
-ATFA 194 3.2.41
+ATFA 194 3.2.42
 
 Novedades:
 - YouTube directo al programa: en Nuevo partido tocá "▶️ El partido está en YouTube", pegás el link y el vídeo se ve al instante en el reproductor. Al mismo tiempo se descarga solo a la PC (Vídeos → ATFA 194), sin elegir pantallas ni pestañas. Mientras baja ya podés etiquetar y dibujar; cuando termina queda como un vídeo normal, con clips y exportación. Calidad a elegir: 720p, 1080p o 360p.
+- Exportar vídeo, nuevo motor: los MP4 ahora se arman con el codificador de vídeo de la PC en modo calidad (H.264 + sonido AAC). Se ven nítidos, sin pixelado ni trabas, y abren en VLC, WhatsApp y Windows. Si la PC no lo soporta, usa el modo anterior automáticamente.
 - Exportar vídeo: la calidad "Máxima" ya no traba el vídeo (se ajusta a lo que la PC puede grabar en tiempo real), mejor escalado de imagen, y la ventana muestra la resolución del vídeo original y avisa cuando es una grabación de pantalla (que se ve pixelada).
 - Arreglado: "No se pudo descargar el vídeo… PyInstaller… yt-dlp.exe". Si el descargador quedó dañado (descarga cortada o antivirus), el programa lo detecta, lo vuelve a bajar solo y sigue.
 - Versión web: cuando se publica una versión nueva aparece el aviso "🔄 Actualizar ahora" (sin perder partidos), así nadie queda con la vieja.
