@@ -1,7 +1,11 @@
-﻿ATFA 194 Beta IA (4.0.0-beta10) - version de prueba
+﻿ATFA 194 Beta IA (4.0.0-beta11) - version de prueba
 
 Se instala AL LADO de ATFA 194 (no la reemplaza) y usa los mismos partidos.
 No abras las dos al mismo tiempo.
+
+Novedades beta11:
+- Pelota: detector reentrenado con 11 videos propios; menos pelotas falsas en postes, pasto y publico.
+- El arbitro de negro ya no sale como jugador del equipo negro con rayas.
 
 Novedades beta10:
 - Detector propio de la pelota, entrenado con video de cancha sintetica y alambrado.

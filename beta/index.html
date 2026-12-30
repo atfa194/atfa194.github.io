@@ -7411,17 +7411,19 @@ async function ai2Frame(cv, q = 'auto', first = true) {
 function ai2Kit(px, W, H, x, y, w, h) {
   const g = (x0, x1, y0, y1, nx, ny) => { const o = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const X = clamp(Math.floor(x0 + (x1 - x0) * i / (nx - 1)), 0, W - 1), Y = clamp(Math.floor(y0 + (y1 - y0) * j / (ny - 1)), 0, H - 1), k = (Y * W + X) * 4, l = ai2Lab(px[k], px[k + 1], px[k + 2]); o.push([l[0] / 1.53, l[1] / 1.3, l[2] / 1.3]); } return o; };
   const pc = (L, c, q) => { const a = L.map(p => p[c]).sort((u, v) => u - v), z = (a.length - 1) * q, i = Math.floor(z); return a[i] + ((a[i + 1] ?? a[i]) - a[i]) * (z - i); };
-  const part = (a, b) => { const y0 = y + h * a, y1 = y + h * b, bg = g(x - w * 0.35, x - w * 0.08, y0, y1, 4, 14).concat(g(x + w * 1.08, x + w * 1.35, y0, y1, 4, 14)), m = [0, 1, 2].map(c => pc(bg, c, 0.5)); const L = g(x + w * 0.25, x + w * 0.75, y0, y1, 12, 14), F = L.filter(q => Math.hypot(q[0] - m[0], (q[1] - m[1]) * 1.3, (q[2] - m[2]) * 1.3) > 14), U = F.length < L.length * 0.2 ? L : F; return [0, 1, 2].map(c => U.reduce((t, q) => t + q[c], 0) / U.length).concat(pc(U, 1, 0.2), pc(U, 1, 0.8)); };
+  const part = (a, b) => { const y0 = y + h * a, y1 = y + h * b, bg = g(x - w * 0.35, x - w * 0.08, y0, y1, 4, 14).concat(g(x + w * 1.08, x + w * 1.35, y0, y1, 4, 14)), m = [0, 1, 2].map(c => pc(bg, c, 0.5)); const L = g(x + w * 0.25, x + w * 0.75, y0, y1, 12, 14), F = L.filter(q => Math.hypot(q[0] - m[0], (q[1] - m[1]) * 1.3, (q[2] - m[2]) * 1.3) > 14), U = F.length < L.length * 0.2 ? L : F; return [0, 1, 2].map(c => U.reduce((t, q) => t + q[c], 0) / U.length).concat(pc(U, 1, 0.2), pc(U, 1, 0.8), pc(U, 0, 0.8), pc(U, 2, 0.8)); }; // los dos últimos: rayas claras o amarillas sobre camiseta oscura
   const A = part(0.18, 0.46), B = part(0.48, 0.68), N = g(x + w * 0.36, x + w * 0.64, y + h * 0.2, y + h * 0.4, 6, 8); // N: centro del pecho sin quitar fondo (una camiseta verde se confunde con el césped)
   return [...A, B[0], B[1], B[2], B[4], pc(N, 0, 0.5), pc(N, 1, 0.5), pc(N, 2, 0.5)];
 }
 /** Distancia entre dos ropas, medida en "cuánto varía normalmente un mismo equipo" */
 const ai2FD = (a, b, sd) => { let t = 0; for (let i = 0; i < a.length; i++) { const d = (a[i] - b[i]) / sd[i]; t += d * d; } return Math.sqrt(t / a.length); };
-const AI2_CAP = 2; // más lejos que esto de los dos equipos: árbitro, arquero u otra persona
+/** ¿El pecho es claramente distinto al de ese equipo? (todo negro contra negro con rayas, o verde/flúo) → árbitro o arquero */
+const ai2Odd = (f, C) => (f[11] < 12 && C[11] - f[11] > 11 && C[5] - f[5] > 2 && C[6] - f[6] > 3) || (f[12] < -11 && C[12] - f[12] > 9 && C[3] - f[3] > 8);
+const AI2_CAP = 2.3; // más lejos que esto de los dos equipos: árbitro, arquero u otra persona
 /** Agrupa la ropa en dos equipos + otros. L = [{f, n}] (uno por jugador seguido) */
 function ai2Split(L) {
   if (L.length < 4) return null; const K = L.length > 90 ? L.slice().sort((a, b) => b.n - a.n).slice(0, 90) : L, n = K.length, D = K[0].f.length; let sd = new Array(D).fill(6), A = null, B = null;
-  const md = a => { a.sort((x, y) => x - y); return a[a.length >> 1]; }; const cl = f => { const p = ai2FD(f, A, sd), q = ai2FD(f, B, sd); return Math.min(p, q) > AI2_CAP ? 2 : p <= q ? 0 : 1; };
+  const md = a => { a.sort((x, y) => x - y); return a[a.length >> 1]; }; const cl = f => { const p = ai2FD(f, A, sd), q = ai2FD(f, B, sd); return Math.min(p, q) > AI2_CAP || ai2Odd(f, p <= q ? A : B) ? 2 : p <= q ? 0 : 1; };
   for (let it = 0; it < 6; it++) {
     const M = K.map(a => K.map(b => ai2FD(a.f, b.f, sd))); let b = null;
     for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { let s = 0; for (let k = 0; k < n; k++) s += Math.min(AI2_CAP, M[k][i], M[k][j]) * K[k].n; if (!b || s < b[0]) b = [s, i, j]; }
@@ -8511,7 +8513,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '4.0.0-beta10';
+const APP_VERSION = '4.0.0-beta11';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
