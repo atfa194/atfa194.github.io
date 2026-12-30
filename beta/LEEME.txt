@@ -1,7 +1,12 @@
-﻿ATFA 194 Beta IA (4.0.0-beta9) - version de prueba
+﻿ATFA 194 Beta IA (4.0.0-beta10) - version de prueba
 
 Se instala AL LADO de ATFA 194 (no la reemplaza) y usa los mismos partidos.
 No abras las dos al mismo tiempo.
+
+Novedades beta10:
+- Detector propio de la pelota, entrenado con video de cancha sintetica y alambrado.
+- El arbitro y los arqueros quedan aparte, en amarillo (antes salian como jugadores de un equipo).
+- Los circulos ya no van un cuadro atrasados.
 
 Novedades beta9:
 - Aprende el color de la cancha: funciona con cesped sintetico, sol fuerte, arboles detras y alambrado.

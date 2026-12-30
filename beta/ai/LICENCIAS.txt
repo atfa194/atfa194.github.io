@@ -4,3 +4,5 @@ Componentes de IA incluidos (todos de licencia libre):
   Megvii Inc. - Licencia Apache 2.0 - https://github.com/Megvii-BaseDetection/YOLOX
 - ONNX Runtime Web 1.31.1 (motor para ejecutar el modelo)
   Microsoft - Licencia MIT - https://github.com/microsoft/onnxruntime
+- pelota.onnx (detector de pelota)
+  Entrenado para ATFA 194 con video propio.

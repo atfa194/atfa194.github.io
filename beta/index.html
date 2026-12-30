@@ -7253,6 +7253,7 @@ async function yoloLoad(onMsg = () => { }) {
       } catch (e) { last = e; console.warn('YOLOX', ep, file, e); try { ses && ses.release && ses.release(); } catch (e2) { } }
     }
     if (!YX.session) throw new Error('no se pudo iniciar el modelo: ' + (last && last.message));
+    try { onMsg('Preparando el detector de pelota…'); const rb = await fetch(base + 'pelota.onnx'); if (!rb.ok) throw new Error('falta pelota.onnx'); YX.ball = await ort.InferenceSession.create(await rb.arrayBuffer(), { executionProviders: [YX.ep], graphOptimizationLevel: 'all' }); } catch (e) { YX.ball = null; console.warn('pelota', e); }
     YX.cv = document.createElement('canvas'); YX.cv.width = YX.cv.height = YX.S; YX.ctx = YX.cv.getContext('2d', { willReadFrequently: true });
     return YX.session;
   })();
@@ -7400,24 +7401,35 @@ async function ai2Frame(cv, q = 'auto', first = true) {
   const hAt = y => keep.fit ? Math.max(8, keep.fit[0] * y + keep.fit[1]) : 0;
   const balls = B.map(([x, y, w, h, s]) => ({ x: x + w / 2, y: y + h, w: Math.max(w, h), s })).filter(b => (ai2On(pm, b.x, b.y, W, H) || ai2On(pm, b.x, b.y - H * 0.08, W, H) || ai2On(pm, b.x, b.y + H * 0.06, W, H)) && (!keep.fit || b.w < Math.max(10, hAt(b.y) * 0.45))).slice(0, 6);
   for (const b of balls) if (ai2OnBody(b, keep)) b.s *= 0.5;
+  await ai2BallAdd(cv, keep, balls, pm, hAt);
   // para reconocer a los sentados en el banco: ¿está pegado al borde? ¿mide menos de lo que debería estando de pie?
   if (pm) for (const o of keep) { const X = clamp(Math.floor(o.x / W * pm.W), 0, pm.W - 1), e = pm.edge[X] / pm.H * H; o.bd = o.y - e < H * 0.035 || !ai2On(pm, o.x - W * 0.03, o.y, W, H) && o.x > W * 0.04 || !ai2On(pm, o.x + W * 0.03, o.y, W, H) && o.x < W * 0.96 ? 1 : 0; o.hr = keep.fit ? o.h / hAt(o.y) : 1; }
+  for (const o of keep) { o.oc = 0; for (const q of keep) if (q !== o) { const w = Math.min(o.x + o.w / 2, q.x + q.w / 2) - Math.max(o.x - o.w / 2, q.x - q.w / 2), h = Math.min(o.y, q.y) - Math.max(o.y - o.h, q.y - q.h); if (w > 0 && h > 0) o.oc += w * h / (o.w * o.h); } }
   return { P: keep, balls, pitch: pm ? pm.frac : 0 };
 }
-/** Color de la ropa (camiseta + pantalón, en LAB), quitando los píxeles parecidos al fondo de alrededor */
+/** Ropa de un jugador: color de camiseta y pantalón (media, y los tonos más y menos rojos), quitando el fondo de alrededor */
 function ai2Kit(px, W, H, x, y, w, h) {
-  const g = (x0, x1, y0, y1) => { const o = [], sx = Math.max(1, (x1 - x0) / 12), sy = Math.max(1, (y1 - y0) / 14); for (let yy = Math.max(0, y0); yy < Math.min(H, y1); yy += sy) for (let xx = Math.max(0, x0); xx < Math.min(W, x1); xx += sx) { const i = (Math.floor(yy) * W + Math.floor(xx)) * 4; o.push(ai2Lab(px[i], px[i + 1], px[i + 2])); } return o; };
-  const part = (a, b) => { const bg = g(x - w * 0.35, x - w * 0.08, y + h * a, y + h * b).concat(g(x + w * 1.08, x + w * 1.35, y + h * a, y + h * b)); const m = [0, 1, 2].map(c => { const v = bg.map(p => p[c]).sort((p, q) => p - q); return v.length ? v[v.length >> 1] : 0; }); const L = g(x + w * 0.22, x + w * 0.78, y + h * a, y + h * b); const F = L.filter(p => ai2Dist(p, m) > 16); const U = F.length > Math.max(4, L.length * 0.2) ? F : L; return U.length ? [0, 1, 2].map(c => U.reduce((t, p) => t + p[c], 0) / U.length) : [70, 0, 0]; };
-  const wt = p => [p[0] * 0.55, p[1] * 1.35, p[2] * 1.35]; return wt(part(0.18, 0.46)).concat(wt(part(0.5, 0.68)).map(v => v * 0.8));
+  const g = (x0, x1, y0, y1, nx, ny) => { const o = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const X = clamp(Math.floor(x0 + (x1 - x0) * i / (nx - 1)), 0, W - 1), Y = clamp(Math.floor(y0 + (y1 - y0) * j / (ny - 1)), 0, H - 1), k = (Y * W + X) * 4, l = ai2Lab(px[k], px[k + 1], px[k + 2]); o.push([l[0] / 1.53, l[1] / 1.3, l[2] / 1.3]); } return o; };
+  const pc = (L, c, q) => { const a = L.map(p => p[c]).sort((u, v) => u - v), z = (a.length - 1) * q, i = Math.floor(z); return a[i] + ((a[i + 1] ?? a[i]) - a[i]) * (z - i); };
+  const part = (a, b) => { const y0 = y + h * a, y1 = y + h * b, bg = g(x - w * 0.35, x - w * 0.08, y0, y1, 4, 14).concat(g(x + w * 1.08, x + w * 1.35, y0, y1, 4, 14)), m = [0, 1, 2].map(c => pc(bg, c, 0.5)); const L = g(x + w * 0.25, x + w * 0.75, y0, y1, 12, 14), F = L.filter(q => Math.hypot(q[0] - m[0], (q[1] - m[1]) * 1.3, (q[2] - m[2]) * 1.3) > 14), U = F.length < L.length * 0.2 ? L : F; return [0, 1, 2].map(c => U.reduce((t, q) => t + q[c], 0) / U.length).concat(pc(U, 1, 0.2), pc(U, 1, 0.8)); };
+  const A = part(0.18, 0.46), B = part(0.48, 0.68), N = g(x + w * 0.36, x + w * 0.64, y + h * 0.2, y + h * 0.4, 6, 8); // N: centro del pecho sin quitar fondo (una camiseta verde se confunde con el césped)
+  return [...A, B[0], B[1], B[2], B[4], pc(N, 0, 0.5), pc(N, 1, 0.5), pc(N, 2, 0.5)];
 }
-const ai2FD = (a, b) => Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) * (v - b[i]), 0));
-/** Agrupa la ropa en dos equipos + otros. L = [{f, rgb, n}] (uno por jugador seguido) */
+/** Distancia entre dos ropas, medida en "cuánto varía normalmente un mismo equipo" */
+const ai2FD = (a, b, sd) => { let t = 0; for (let i = 0; i < a.length; i++) { const d = (a[i] - b[i]) / sd[i]; t += d * d; } return Math.sqrt(t / a.length); };
+const AI2_CAP = 2; // más lejos que esto de los dos equipos: árbitro, arquero u otra persona
+/** Agrupa la ropa en dos equipos + otros. L = [{f, n}] (uno por jugador seguido) */
 function ai2Split(L) {
-  if (L.length < 4) return null; const n = L.length; let b = null;
-  for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { if (ai2FD(L[i].f, L[j].f) < 20) continue; let s = 0; for (const k of L) s += Math.min(38, ai2FD(k.f, L[i].f), ai2FD(k.f, L[j].f)) * k.n; if (!b || s < b[0]) b = [s, L[i].f, L[j].f]; }
-  if (!b) return null; let A = b[1], B = b[2]; const cl = f => { const p = ai2FD(f, A), q = ai2FD(f, B); return Math.min(p, q) > 48 ? 2 : p <= q ? 0 : 1; };
-  for (let r = 0; r < 4; r++) { const m = k => { const G = L.filter(o => cl(o.f) === k), w = G.reduce((s, o) => s + o.n, 0); return w ? A.map((_, c) => G.reduce((s, o) => s + o.f[c] * o.n, 0) / w) : k ? B : A; }; const a = m(0), c = m(1); A = a; B = c; }
-  return { A, B, cl };
+  if (L.length < 4) return null; const K = L.length > 90 ? L.slice().sort((a, b) => b.n - a.n).slice(0, 90) : L, n = K.length, D = K[0].f.length; let sd = new Array(D).fill(6), A = null, B = null;
+  const md = a => { a.sort((x, y) => x - y); return a[a.length >> 1]; }; const cl = f => { const p = ai2FD(f, A, sd), q = ai2FD(f, B, sd); return Math.min(p, q) > AI2_CAP ? 2 : p <= q ? 0 : 1; };
+  for (let it = 0; it < 6; it++) {
+    const M = K.map(a => K.map(b => ai2FD(a.f, b.f, sd))); let b = null;
+    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { let s = 0; for (let k = 0; k < n; k++) s += Math.min(AI2_CAP, M[k][i], M[k][j]) * K[k].n; if (!b || s < b[0]) b = [s, i, j]; }
+    A = K[b[1]].f.slice(); B = K[b[2]].f.slice(); let G;
+    for (let r = 0; r < 4; r++) { G = [[], [], []]; for (const o of K) G[cl(o.f)].push(o.f); if (G[0].length) A = A.map((_, c) => md(G[0].map(f => f[c]))); if (G[1].length) B = B.map((_, c) => md(G[1].map(f => f[c]))); }
+    const R = G[0].map(f => f.map((v, c) => Math.abs(v - A[c]))).concat(G[1].map(f => f.map((v, c) => Math.abs(v - B[c])))); if (R.length) sd = sd.map((_, c) => clamp(1.48 * md(R.map(r => r[c])), 3, 10));
+  }
+  return { A, B, sd, cl };
 }
 /** Tamaño esperado según la perspectiva: altura = a·y + b (ajuste que ignora errores) */
 function ai2Persp(q, H) {
@@ -7465,9 +7477,25 @@ function ai2Ball(F, W, fill = true) {
     bk.push(cur); prev = cur;
   }
   let k = 0; prev.forEach((p, j) => { if (p.s > prev[k].s) k = j; }); for (let i = N - 1; i >= 0; i--) { const c = bk[i][k]; if (c.b) out[i] = [c.b.x, c.b.y, c.b.s]; k = c.j; }
+  for (let i = 0; i < N; i++) if (out[i] && out[i][2] < 0.7) { let n = 0; for (let j = Math.max(0, i - 4); j < Math.min(N, i + 5); j++) if (j !== i && out[j] && Math.abs(F[j].t - F[i].t) < 0.65) n++; if (!n && N > 3) out[i] = null; } // un destello suelto no es la pelota
   if (!fill) return out; let a = -1;
-  for (let i = 0; i < N; i++) if (out[i]) { if (a >= 0 && i - a > 1 && F[i].t - F[a].t <= 1 && !F.slice(a + 1, i + 1).some(f => f.cut)) for (let j = a + 1; j < i; j++) { const z = (F[j].t - F[a].t) / (F[i].t - F[a].t); out[j] = [out[a][0] + (out[i][0] - out[a][0]) * z, out[a][1] + (out[i][1] - out[a][1]) * z]; } a = i; }
+  for (let i = 0; i < N; i++) if (out[i]) { if (a >= 0 && i - a > 1 && F[i].t - F[a].t <= 0.5 && !F.slice(a + 1, i + 1).some(f => f.cut)) for (let j = a + 1; j < i; j++) { const z = (F[j].t - F[a].t) / (F[i].t - F[a].t); out[j] = [out[a][0] + (out[i][0] - out[a][0]) * z, out[a][1] + (out[i][1] - out[a][1]) * z]; } a = i; }
   return out;
+}
+/** Detector propio de la pelota (red chica entrenada con pelotas reales sobre sintético, alambrado y sombras). → [{x, y (apoyo), w, s, net}] */
+async function ai2BallNet(cv, P) {
+  if (!YX.ball) return []; const W = cv.width, H = cv.height, hs = P.map(o => o.h).sort((a, b) => a - b), mh = hs.length > 3 ? hs[hs.length >> 1] : H * 0.13; const op = [0.5, 0.75, 1, 1.5, 2].map(k => k * 1280 / W).filter(k => k * W * k * H < 2.4e6); const sc = op.sort((a, b) => Math.abs(Math.log(a * mh / 100)) - Math.abs(Math.log(b * mh / 100)))[0];
+  const w = Math.ceil(W * sc / 8) * 8, h = Math.ceil(H * sc / 8) * 8, c = YX.bcv || (YX.bcv = document.createElement('canvas')); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = 'rgb(114,114,114)'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, W * sc, H * sc);
+  const d = x.getImageData(0, 0, w, h).data, n = w * h, a = YX.binp && YX.binp.length === 3 * n ? YX.binp : (YX.binp = new Float32Array(3 * n)); for (let i = 0, j = 0; i < n; i++, j += 4) { a[i] = d[j + 2]; a[n + i] = d[j + 1]; a[2 * n + i] = d[j]; }
+  const r = await YX.ball.run({ [YX.ball.inputNames[0]]: new ort.Tensor('float32', a, [1, 3, h, w]) }), o = r[YX.ball.outputNames[0]], m = o.data, gw = w >> 2, gh = h >> 2, L = [];
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { const v = m[gy * gw + gx]; if (v < -1.4) continue; let top = true; for (let b = -2; b <= 2 && top; b++) for (let e = -2; e <= 2; e++) { const Y = gy + b, X = gx + e; if (Y >= 0 && X >= 0 && Y < gh && X < gw && m[Y * gw + X] > v) { top = false; break; } } if (top) L.push([(gx * 4 + 1.5) / sc, (gy * 4 + 1.5) / sc, 1 / (1 + Math.exp(-v))]); }
+  if (o.dispose) o.dispose(); return L;
+}
+/** Suma a los candidatos lo que vio el detector de pelota */
+async function ai2BallAdd(cv, P, balls, pm, hAt) {
+  const W = cv.width, H = cv.height, L = (await ai2BallNet(cv, P)).filter(([x, y]) => ai2On(pm, x, y, W, H) || ai2On(pm, x, y + H * 0.03, W, H)).sort((a, b) => b[2] - a[2]).slice(0, 8);
+  const fl = L.filter(q => q[2] > 0.5).length > 3 ? 0.55 : 1; // ve demasiadas a la vez (gráficos en pantalla, público): se le cree menos
+  for (const [x, y, s] of L) { const w = clamp((hAt(y) || 90) * 0.14, 6, 60); let q = (s - 0.3) * 1.3 * fl; if (P.some(o => Math.abs(x - o.x) < o.w * 0.45 && y > o.y - o.h * 1.02 && y < o.y - o.h * 0.2)) q *= 0.45; if (q < 0.05) continue; const e = balls.find(b => Math.hypot(b.x - x, b.y - b.w / 2 - y) < Math.max(8, w)); if (e) { e.s = Math.min(1.2, Math.max(e.s, q) + 0.3); e.x = x; e.y = y + w / 2; } else balls.push({ x, y: y + w / 2, w, s: q, net: 1 }); }
 }
 /** Segundo vistazo con zoom donde debería estar la pelota (también si salió del campo) */
 async function ai2BallZoom(cv, x, y, f) { // el tamaño esperado de la pelota sale de la altura de los jugadores: se amplía hasta que mida lo que el modelo reconoce mejor
@@ -7494,17 +7522,17 @@ function ai2Build(F, W, H, dur, p, extra) {
   for (const k of TR) { for (let z = 0; z < k.L.length; z++) { const [i, o] = k.L[z]; const nx = k.L[z + 1]; if (nx && nx[0] - i > 1) for (let j = i + 1; j < nx[0]; j++) { const u = (F[j].t - F[i].t) / (F[nx[0]].t - F[i].t), m = c => o[c] + (nx[1][c] - o[c]) * u, g = { x: m('x'), y: m('y'), w: m('w'), h: m('h'), rgb: o.rgb }; if (!per[j].some(([q]) => ai2Same(g, q))) per[j].push([g, k.id]); } } }
   // equipos: se separan por toma (un vídeo puede juntar partidos con rivales distintos)
   const shot = []; let sh = -1; F.forEach((f, i) => { if (f.cut || !i) sh++; shot.push(sh); }); const med = (L, g) => { const a = L.map(g).sort((x, y) => x - y); return a[a.length >> 1]; };
-  for (const k of TR) { k.kf = k.L[0][1].f ? k.L[0][1].f.map((_, c) => med(k.L, l => l[1].f[c])) : null; k.sh = shot[k.L[0][0]]; }
+  for (const k of TR) { let C = k.L.filter(l => l[1].f && l[1].oc < 0.15); if (!C.length) C = k.L.filter(l => l[1].f).sort((a, b) => a[1].oc - b[1].oc).slice(0, 3); k.kf = C.length ? C[0][1].f.map((_, c) => med(C, l => l[1].f[c])) : null; k.sh = shot[k.L[0][0]]; }
   const GR = [], by = {}; TR.forEach(k => { if (k.kf) (by[k.sh] = by[k.sh] || []).push({ f: k.kf, k, n: Math.min(10, k.L.length) }); });
   for (const L of Object.values(by).sort((a, b) => b.length - a.length)) {
-    const cost = g => L.reduce((t, o) => t + Math.min(48, ai2FD(o.f, g.A), ai2FD(o.f, g.B)) * o.n, 0) / L.reduce((t, o) => t + o.n, 0); const own = ai2Split(L); const best = GR.map(g => [cost(g), g]).sort((a, b) => a[0] - b[0])[0];
-    if (best && (!own || L.length < 6 || best[0] < 1.35 * cost(own) + 3)) best[1].L.push(...L); else if (own) GR.push({ ...own, L: L.slice() });
+    const cost = g => L.reduce((t, o) => t + Math.min(AI2_CAP, ai2FD(o.f, g.A, g.sd), ai2FD(o.f, g.B, g.sd)) * o.n, 0) / L.reduce((t, o) => t + o.n, 0); const own = ai2Split(L); const best = GR.map(g => [cost(g), g]).sort((a, b) => a[0] - b[0])[0];
+    if (best && (!own || L.length < 6 || best[0] < 1.35 * cost(own) + 0.25)) best[1].L.push(...L); else if (own) GR.push({ ...own, L: L.slice() });
   }
   const teams = [], tt = {}; const hx = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return [128, 128, 128]; const v = parseInt(m[1], 16); return [v >> 16, (v >> 8) & 255, v & 255]; }; let H0 = null;
   GR.sort((a, b) => b.L.length - a.L.length).forEach((g, gi) => {
     const s2 = ai2Split(g.L) || g, set = [[], [], []]; for (const o of g.L) { const c = s2.cl(o.f); tt[o.k.id] = gi * 3 + c; set[c].push(o); }
     const col = set.map(S => S.length ? [0, 1, 2].map(c => med(S, o => med(o.k.L, l => l[1].rgb[c]))) : [250, 204, 21]); let h0;
-    if (H0) h0 = ai2FD(s2.A, H0) <= ai2FD(s2.B, H0); else { const hc = ai2Lab(...hx(p.home.color)), ac = ai2Lab(...hx(p.away.color)), a = s2.A, b = s2.B; h0 = ai2Dist(a, hc) + ai2Dist(b, ac) <= ai2Dist(a, ac) + ai2Dist(b, hc); H0 = h0 ? a : b; }
+    if (H0) h0 = ai2FD(s2.A, H0, s2.sd) <= ai2FD(s2.B, H0, s2.sd); else { const lb = f => [f[0] * 1.53, f[1] * 1.3, f[2] * 1.3], hc = ai2Lab(...hx(p.home.color)), ac = ai2Lab(...hx(p.away.color)), a = lb(s2.A), b = lb(s2.B); h0 = ai2Dist(a, hc) + ai2Dist(b, ac) <= ai2Dist(a, ac) + ai2Dist(b, hc); H0 = h0 ? s2.A : s2.B; }
     col.forEach((c, k) => teams.push({ rgb: c.map(Math.round), n: set[k].reduce((t, o) => t + o.k.L.length, 0), side: k === 2 ? 'other' : (k === 0) === h0 ? 'home' : 'away' }));
   });
   // en cada cuadro, nunca dos aros en la misma persona (salvo rivales que se tapan)
@@ -7529,7 +7557,7 @@ async function ai2Analyze(p, onProg, isCancelled, opt = {}) {
   for (const [a, b] of R) {
     let th0 = null, first = true, thR = null, tR = 0, bl = null;
     for (let t = a; t < b && !isCancelled(); t += STEP) {
-      v.currentTime = Math.min(dur - 0.02, t + off); await once(v, 'seeked', 10000).catch(() => { });
+      v.currentTime = Math.min(dur - 0.02, t + off + 0.002); /* +2 ms: si no, el redondeo muestra el cuadro anterior */ await once(v, 'seeked', 10000).catch(() => { });
       cx.drawImage(v, 0, 0, W, H); const th = camThumb(cv); let cut = first; if (th0) { let s = 0; for (let i = 0; i < th.length; i++) s += Math.abs(th[i] - th0[i]); if (s / th.length > 32 && camCut(th0, th)) cut = true; } if (!thR) { thR = th; tR = t; } else if (t - tR > 0.95) { pairs++; if (camMoved(thR, th)) moves++; thR = th; tR = t; } th0 = th; first = false;
       const r = await ai2Frame(cv, opt.q, cut); const f = { t, P: r.P, balls: r.balls, cut }; if (cut) bl = null;
       // si no hay una pelota clara cerca de donde venía, mirar esa zona con zoom
@@ -7546,7 +7574,7 @@ async function ai2Analyze(p, onProg, isCancelled, opt = {}) {
   // repaso hacia atrás: huecos donde la pelota aparece después
   if (!isCancelled()) { const B = ai2Ball(F, W, false); let nx = null, done = 0; const miss = B.filter(b => !b).length;
     for (let i = F.length - 1; i >= 0 && !isCancelled(); i--) { if (B[i]) { nx = { x: B[i][0], y: B[i][1], t: F[i].t }; if (F[i].cut) nx = null; continue; } done++;
-      if (nx && nx.t - F[i].t < 1.3) { onProg(0.99, `Buscando la pelota con zoom… ${Math.round(done / miss * 100)}%`); v.currentTime = Math.min(dur - 0.02, F[i].t + off); await once(v, 'seeked', 10000).catch(() => { }); cx.drawImage(v, 0, 0, W, H); await ai2BallZoom(cv, nx.x, nx.y, F[i]); const q = F[i].balls.filter(b => Math.hypot(b.x - nx.x, b.y - nx.y) < W * 0.1).sort((a, b) => b.s - a.s)[0]; if (q && q.s > 0.12) nx = { x: q.x, y: q.y, t: F[i].t }; }
+      if (nx && nx.t - F[i].t < 1.3) { onProg(0.99, `Buscando la pelota con zoom… ${Math.round(done / miss * 100)}%`); v.currentTime = Math.min(dur - 0.02, F[i].t + off + 0.002); await once(v, 'seeked', 10000).catch(() => { }); cx.drawImage(v, 0, 0, W, H); await ai2BallZoom(cv, nx.x, nx.y, F[i]); const q = F[i].balls.filter(b => Math.hypot(b.x - nx.x, b.y - nx.y) < W * 0.1).sort((a, b) => b.s - a.s)[0]; if (q && q.s > 0.12) nx = { x: q.x, y: q.y, t: F[i].t }; }
       if (F[i].cut) nx = null; } }
   v.removeAttribute('src'); v.load();
   const moving = pairs ? moves / pairs : 0; const d = ai2Build(F, W, H, dur, p, { partial: isCancelled(), scope: opt.all ? 'all' : 'events', moving, camera: moving > 0.2 ? 'movil' : 'fija' });
@@ -8483,7 +8511,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '4.0.0-beta9';
+const APP_VERSION = '4.0.0-beta10';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
