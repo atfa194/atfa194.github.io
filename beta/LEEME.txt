@@ -1,7 +1,13 @@
-﻿ATFA 194 Beta IA (4.0.0-beta8) - version de prueba
+﻿ATFA 194 Beta IA (4.0.0-beta9) - version de prueba
 
 Se instala AL LADO de ATFA 194 (no la reemplaza) y usa los mismos partidos.
 No abras las dos al mismo tiempo.
+
+Novedades beta9:
+- Aprende el color de la cancha: funciona con cesped sintetico, sol fuerte, arboles detras y alambrado.
+- No marca a los suplentes sentados ni a la gente fuera de la cancha.
+- Equipos: compara camiseta y pantalon, y admite videos que juntan partidos distintos.
+- No pierde a los jugadores cuando la camara se mueve rapido.
 
 Novedades beta8:
 - Usa siempre la placa de video. El procesador queda como ultimo recurso y pregunta antes.

@@ -7340,51 +7340,84 @@ function ai2Morph(m, W, H, k, mx) { // dilatar (mx=1) o erosionar (mx=0) con un 
   for (let x = 0; x < W; x++) { let c = 0; for (let y = 0; y < Math.min(H, r); y++) c += t[y * W + x]; for (let y = 0; y < H; y++) { if (y + r < H) c += t[(y + r) * W + x]; if (y - r - 1 >= 0) c -= t[(y - r - 1) * W + x]; const n = Math.min(H - 1, y + r) - Math.max(0, y - r) + 1; o[y * W + x] = mx ? +(c > 0) : +(c === n); } }
   return o;
 }
+/** Aprende el color del piso alrededor de los pies de los jugadores (césped verde, sintético gastado, tierra…) */
+function ai2Turf(px, W, H, ppl) {
+  const S = []; for (const [x, y, w, h] of ppl) for (const sx of [-0.45, 1.45]) { const L = []; for (let k = 0; k < 24; k++) { const X = Math.floor(x + w * sx + (k % 6 - 2.5) * w * 0.07), Y = Math.floor(y + h * (0.94 + Math.floor(k / 6) * 0.035)); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const i = (Y * W + X) * 4; L.push(ai2Lab(px[i], px[i + 1], px[i + 2])); } if (L.length > 12) S.push([0, 1, 2].map(c => { const a = L.map(p => p[c]).sort((p, q) => p - q); return a[a.length >> 1]; })); }
+  const D = (a, b) => Math.hypot((a[0] - b[0]) * 0.5, a[1] - b[1], a[2] - b[2]); const G = S.filter(a => S.filter(b => D(a, b) < 14).length >= Math.max(3, S.length * 0.3)); if (G.length < 5) return null;
+  const c = [0, 1, 2].map(k => { const a = G.map(p => p[k]).sort((p, q) => p - q); return a[a.length >> 1]; }); const refs = [c].concat(G.sort((a, b) => D(a, c) - D(b, c)).filter((_, i) => i % Math.max(1, Math.floor(G.length / 12)) === 0)); const lut = new Uint8Array(32768);
+  return { c, is: (r, g, b) => { const q = (r >> 3) << 10 | (g >> 3) << 5 | b >> 3; if (!lut[q]) { const l = ai2Lab((r & 248) + 4, (g & 248) + 4, (b & 248) + 4); lut[q] = refs.some(f => D(l, f) < 13) ? 1 : 2; } return lut[q] === 1; } };
+}
 /** Máscara del césped (240 px de ancho): la mancha verde más grande, sin huecos */
-function ai2Pitch(cv) {
+function ai2Pitch(cv, feet = [], isT = ai2IsGreen) {
   const W = 240, H = Math.max(8, Math.round(W * cv.height / cv.width)); const c = AI2.pc || (AI2.pc = document.createElement('canvas')); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, W, H);
-  const d = x.getImageData(0, 0, W, H).data; let m = new Uint8Array(W * H); for (let i = 0; i < m.length; i++) m[i] = ai2IsGreen(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) ? 1 : 0;
+  const d = x.getImageData(0, 0, W, H).data; let m = new Uint8Array(W * H); for (let i = 0; i < m.length; i++) m[i] = isT(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) ? 1 : 0;
   m = ai2Morph(ai2Morph(m, W, H, 3, 0), W, H, 3, 1); m = ai2Morph(ai2Morph(m, W, H, 5, 1), W, H, 5, 0);
-  const lab = new Int32Array(W * H), st = []; let nl = 0, best = 0, bn = 0;
-  for (let i = 0; i < m.length; i++) if (m[i] && !lab[i]) { nl++; let n = 0; st.push(i); lab[i] = nl; while (st.length) { const p = st.pop(); n++; const px = p % W; for (const q of [px > 0 ? p - 1 : -1, px < W - 1 ? p + 1 : -1, p - W, p + W]) if (q >= 0 && q < m.length && m[q] && !lab[q]) { lab[q] = nl; st.push(q); } } if (n > bn) { bn = n; best = nl; } }
-  if (bn < W * H * 0.06) return null;
+  const lab = new Int32Array(W * H), st = [], cs = []; let nl = 0, best = 0, bn = 0;
+  for (let i = 0; i < m.length; i++) if (m[i] && !lab[i]) { nl++; let n = 0; st.push(i); lab[i] = nl; while (st.length) { const p = st.pop(); n++; const px = p % W; for (const q of [px > 0 ? p - 1 : -1, px < W - 1 ? p + 1 : -1, p - W, p + W]) if (q >= 0 && q < m.length && m[q] && !lab[q]) { lab[q] = nl; st.push(q); } } cs.push([n, 0]); }
+  for (const [fx, fy] of feet) { const X = clamp(Math.floor(fx / cv.width * W), 0, W - 1), Y = clamp(Math.floor(fy / cv.height * H), 0, H - 1); let hit = 0; for (let k = 0; k < 7 && !hit; k++) for (const dx of [0, -k, k]) { const q = (Y + k) * W + X + dx; if (Y + k < H && X + dx >= 0 && X + dx < W && lab[q]) { hit = lab[q]; break; } } if (hit) cs[hit - 1][1]++; }
+  let bs = -1; cs.forEach(([n, v], i) => { const c = v * 1000 + n / (W * H) * 100; if (n > W * H * 0.03 && c > bs) { bs = c; best = i + 1; bn = n; } });
+  if (bs < 0 || bn < W * H * 0.05) return null;
   const out = new Uint8Array(W * H); // 1 = afuera (alcanzable desde el borde sin pisar césped)
-  const push = i => { if (lab[i] !== best && !out[i]) { out[i] = 1; st.push(i); } };
+  const ext = {}; for (let i = 0; i < m.length; i++) if (lab[i]) { const e = ext[lab[i]] || (ext[lab[i]] = [1e9, -1]); const y = Math.floor(i / W); if (y < e[0]) e[0] = y; if (y > e[1]) e[1] = y; }
+  const M0 = ext[best], use = cs.map(([n, v], i) => i + 1 === best || (n > W * H * 0.012 && ext[i + 1][0] >= M0[0] - H * 0.04 && ext[i + 1][0] < M0[1] && (v > 0 || n > W * H * 0.03)));
+  const top = []; for (let x = 0; x < W; x++) { let r = H, run = 0; for (let y = 0; y < H; y++) { const q = lab[y * W + x]; if (q && use[q - 1]) { if (++run >= 4) { r = y - 3; break; } } else run = 0; } top.push(r); }
+  const R0 = Math.round(W * 0.11), edge = top.map((_, x) => { const a = top.slice(Math.max(0, x - R0), x + R0 + 1).filter(v => v < H).sort((p, q) => p - q); return a.length ? a[Math.floor(a.length * 0.55)] : 0; });
+  const push = i => { if (!(lab[i] && use[lab[i] - 1]) && !out[i]) { out[i] = 1; st.push(i); } };
   for (let X = 0; X < W; X++) { push(X); push((H - 1) * W + X); } for (let Y = 0; Y < H; Y++) { push(Y * W); push(Y * W + W - 1); }
   while (st.length) { const p = st.pop(), px = p % W; if (px > 0) push(p - 1); if (px < W - 1) push(p + 1); if (p >= W) push(p - W); if (p < W * (H - 1)) push(p + W); }
   for (let i = 0; i < m.length; i++) m[i] = out[i] ? 0 : 1;
   m = ai2Morph(ai2Morph(m, W, H, 21, 1), W, H, 21, 0);
-  return { m, W, H, frac: bn / (W * H) };
+  for (let y = 0; y < H; y++) { let a = -1; for (let x = 0; x < W; x++) if (m[y * W + x]) { if (a >= 0 && x - a > 1 && x - a < W * 0.16) m.fill(1, y * W + a, y * W + x); a = x; } }
+  for (let x = 0; x < W; x++) for (let y = 0; y < edge[x] - H * 0.012 && y < H; y++) m[y * W + x] = 0; // nada por encima del borde lejano
+  return { m, W, H, edge, frac: bn / (W * H) };
 }
 const ai2On = (pm, x, y, SW, SH) => !pm || !!pm.m[clamp(Math.floor(y / SH * pm.H), 0, pm.H - 1) * pm.W + clamp(Math.floor(x / SW * pm.W), 0, pm.W - 1)];
 function ai2Lab(r, g, b) { const f = v => { v /= 255; return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; }; r = f(r); g = f(g); b = f(b); const q = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; const X = q((0.4125 * r + 0.3576 * g + 0.1804 * b) / 0.9505), Y = q(0.2127 * r + 0.7152 * g + 0.0722 * b), Z = q((0.0193 * r + 0.1192 * g + 0.9503 * b) / 1.089); return [(116 * Y - 16) * 1.53, 500 * (X - Y) * 1.3, 200 * (Y - Z) * 1.3]; }
 const ai2Dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /** Detección completa de un cuadro. cv = canvas a resolución original. → {P:[{x,y(pie),w,h,s,rgb}], balls:[{x,y,w,s}]} en píxeles del original */
-async function ai2Frame(cv, q = 'auto') {
-  const W = cv.width, H = cv.height, [nx, ny] = ai2Grid(q, W), ov = 0.2, pm = ai2Pitch(cv); let P = [], B = [];
-  const L = [[0, 0, W, H]];
+async function ai2Frame(cv, q = 'auto', first = true) {
+  const W = cv.width, H = cv.height, [nx, ny] = ai2Grid(q, W), ov = 0.2; let P = [], B = []; const r0 = await ai2Tile(cv, 0, 0, W, H, 0.15, 0.12); P = r0.P; B = r0.B;
+  const px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data; const ppl = ai2Nms(r0.P.filter(b => b[4] > 0.3 && b[3] > b[2]), 0.5);
+  if (first) AI2.turf = null; const tf = ai2Turf(px, W, H, ppl) || AI2.turf; if (tf) AI2.turf = tf; const isT = tf ? tf.is : ai2IsGreen; const pm = ai2Pitch(cv, ppl.map(b => [b[0] + b[2] / 2, b[1] + b[3]]), isT); const L = [];
   if (nx * ny > 1) { const tw = W / (nx - (nx - 1) * ov), th = H / (ny - (ny - 1) * ov);
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const T = [Math.floor(i * tw * (1 - ov)), Math.floor(j * th * (1 - ov)), Math.floor(tw), Math.floor(th)];
       if (pm) { let a = 0, n = 0; for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { n++; if (ai2On(pm, T[0] + (x + 0.5) / 12 * T[2], T[1] + (y + 0.5) / 12 * T[3], W, H)) a++; } if (a / n < 0.04) continue; }
       L.push(T); } }
   for (const [x, y, w, h] of L) { const r = await ai2Tile(cv, x, y, w, h, 0.15, 0.12); P = P.concat(r.P); B = B.concat(r.B); }
   P = ai2Nms(P, 0.5); B = ai2Nms(B, 0.3);
-  const px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data; const at = (x, y) => (y * W + x) * 4; const out = [];
+  const at = (x, y) => (y * W + x) * 4; const out = [];
   for (const [x, y, w, h, s] of P) {
     if (h / w < 1 || !ai2On(pm, x + w / 2, y + h * 0.97, W, H)) continue;
     let g = 0, n = 0; const sx = Math.max(1, Math.floor(w / 14)), y1 = Math.min(H, Math.floor(y + h * 1.15)); // césped alrededor de los pies
-    for (let yy = Math.max(0, Math.floor(y + h * 0.8)); yy < y1; yy += sx) for (let xx = Math.max(0, Math.floor(x - w * 0.6)); xx < Math.min(W, x + w * 1.6); xx += sx) { const i = at(xx, yy); n++; if (ai2IsGreen(px[i], px[i + 1], px[i + 2])) g++; }
-    if (pm && n && g / n < 0.35) continue;
+    for (let yy = Math.max(0, Math.floor(y + h * 0.8)); yy < y1; yy += sx) for (let xx = Math.max(0, Math.floor(x - w * 0.6)); xx < Math.min(W, x + w * 1.6); xx += sx) { const i = at(xx, yy); n++; if (isT(px[i], px[i + 1], px[i + 2]) || ai2IsGreen(px[i], px[i + 1], px[i + 2])) g++; }
+    if (pm && n && g / n < 0.25) continue;
     const A = [[], [], []], Z = [[], [], []]; const cs = Math.max(1, Math.floor(w / 24));
     for (let yy = Math.max(0, Math.floor(y + h * 0.18)); yy < Math.min(H, y + h * 0.5); yy += cs) for (let xx = Math.max(0, Math.floor(x + w * 0.25)); xx < Math.min(W, x + w * 0.75); xx += cs) { const i = at(xx, yy), r = px[i], gg = px[i + 1], b = px[i + 2]; const D = ai2IsGreen(r, gg, b) && gg < 130 && gg > r * 1.05 ? Z : A; D[0].push(r); D[1].push(gg); D[2].push(b); }
     const C = A[0].length > 6 ? A : A[0].length + Z[0].length ? [0, 1, 2].map(c => A[c].concat(Z[c])) : [[128], [128], [128]]; const med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
-    out.push({ x: x + w / 2, y: y + h, w, h, s, rgb: C.map(med) });
+    out.push({ x: x + w / 2, y: y + h, w, h, s, rgb: C.map(med), f: ai2Kit(px, W, H, x, y, w, h) });
   }
   const keep = ai2Persp(out, H);
   const hAt = y => keep.fit ? Math.max(8, keep.fit[0] * y + keep.fit[1]) : 0;
-  const balls = B.map(([x, y, w, h, s]) => ({ x: x + w / 2, y: y + h, w: Math.max(w, h), s })).filter(b => ai2On(pm, b.x, b.y, W, H) && (!keep.fit || b.w < Math.max(10, hAt(b.y) * 0.45))).slice(0, 6);
+  const balls = B.map(([x, y, w, h, s]) => ({ x: x + w / 2, y: y + h, w: Math.max(w, h), s })).filter(b => (ai2On(pm, b.x, b.y, W, H) || ai2On(pm, b.x, b.y - H * 0.08, W, H) || ai2On(pm, b.x, b.y + H * 0.06, W, H)) && (!keep.fit || b.w < Math.max(10, hAt(b.y) * 0.45))).slice(0, 6);
   for (const b of balls) if (ai2OnBody(b, keep)) b.s *= 0.5;
+  // para reconocer a los sentados en el banco: ¿está pegado al borde? ¿mide menos de lo que debería estando de pie?
+  if (pm) for (const o of keep) { const X = clamp(Math.floor(o.x / W * pm.W), 0, pm.W - 1), e = pm.edge[X] / pm.H * H; o.bd = o.y - e < H * 0.035 || !ai2On(pm, o.x - W * 0.03, o.y, W, H) && o.x > W * 0.04 || !ai2On(pm, o.x + W * 0.03, o.y, W, H) && o.x < W * 0.96 ? 1 : 0; o.hr = keep.fit ? o.h / hAt(o.y) : 1; }
   return { P: keep, balls, pitch: pm ? pm.frac : 0 };
+}
+/** Color de la ropa (camiseta + pantalón, en LAB), quitando los píxeles parecidos al fondo de alrededor */
+function ai2Kit(px, W, H, x, y, w, h) {
+  const g = (x0, x1, y0, y1) => { const o = [], sx = Math.max(1, (x1 - x0) / 12), sy = Math.max(1, (y1 - y0) / 14); for (let yy = Math.max(0, y0); yy < Math.min(H, y1); yy += sy) for (let xx = Math.max(0, x0); xx < Math.min(W, x1); xx += sx) { const i = (Math.floor(yy) * W + Math.floor(xx)) * 4; o.push(ai2Lab(px[i], px[i + 1], px[i + 2])); } return o; };
+  const part = (a, b) => { const bg = g(x - w * 0.35, x - w * 0.08, y + h * a, y + h * b).concat(g(x + w * 1.08, x + w * 1.35, y + h * a, y + h * b)); const m = [0, 1, 2].map(c => { const v = bg.map(p => p[c]).sort((p, q) => p - q); return v.length ? v[v.length >> 1] : 0; }); const L = g(x + w * 0.22, x + w * 0.78, y + h * a, y + h * b); const F = L.filter(p => ai2Dist(p, m) > 16); const U = F.length > Math.max(4, L.length * 0.2) ? F : L; return U.length ? [0, 1, 2].map(c => U.reduce((t, p) => t + p[c], 0) / U.length) : [70, 0, 0]; };
+  const wt = p => [p[0] * 0.55, p[1] * 1.35, p[2] * 1.35]; return wt(part(0.18, 0.46)).concat(wt(part(0.5, 0.68)).map(v => v * 0.8));
+}
+const ai2FD = (a, b) => Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) * (v - b[i]), 0));
+/** Agrupa la ropa en dos equipos + otros. L = [{f, rgb, n}] (uno por jugador seguido) */
+function ai2Split(L) {
+  if (L.length < 4) return null; const n = L.length; let b = null;
+  for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { if (ai2FD(L[i].f, L[j].f) < 20) continue; let s = 0; for (const k of L) s += Math.min(38, ai2FD(k.f, L[i].f), ai2FD(k.f, L[j].f)) * k.n; if (!b || s < b[0]) b = [s, L[i].f, L[j].f]; }
+  if (!b) return null; let A = b[1], B = b[2]; const cl = f => { const p = ai2FD(f, A), q = ai2FD(f, B); return Math.min(p, q) > 48 ? 2 : p <= q ? 0 : 1; };
+  for (let r = 0; r < 4; r++) { const m = k => { const G = L.filter(o => cl(o.f) === k), w = G.reduce((s, o) => s + o.n, 0); return w ? A.map((_, c) => G.reduce((s, o) => s + o.f[c] * o.n, 0) / w) : k ? B : A; }; const a = m(0), c = m(1); A = a; B = c; }
+  return { A, B, cl };
 }
 /** Tamaño esperado según la perspectiva: altura = a·y + b (ajuste que ignora errores) */
 function ai2Persp(q, H) {
@@ -7438,7 +7471,7 @@ function ai2Ball(F, W, fill = true) {
 }
 /** Segundo vistazo con zoom donde debería estar la pelota (también si salió del campo) */
 async function ai2BallZoom(cv, x, y, f) { // el tamaño esperado de la pelota sale de la altura de los jugadores: se amplía hasta que mida lo que el modelo reconoce mejor
-  const hs = f.P.map(o => o.h).sort((a, b) => a - b), bp = hs.length > 3 ? hs[hs.length >> 1] * 0.14 : cv.width * 0.0125; let n = 0; for (const px of [20, 32]) n += await ai2BallZ(cv, x, y, f, clamp(640 * bp / px, 120, cv.width)); return n; }
+  const hs = f.P.map(o => o.h).sort((a, b) => a - b), bp = hs.length > 3 ? hs[hs.length >> 1] * 0.14 : cv.width * 0.0125; let n = 0; for (const px of [16, 24, 36]) n += await ai2BallZ(cv, x, y, f, clamp(640 * bp / px, 120, cv.width)); return n; }
 async function ai2BallZ(cv, x, y, f, z) {
   const Z = Math.round(z), zh = Math.min(Z, cv.height), x0 = Math.round(clamp(x - Z / 2, 0, cv.width - Z)), y0 = Math.round(clamp(y - zh / 2, 0, cv.height - zh)); const r = await ai2Tile(cv, x0, y0, Z, zh, 0.99, 0.08); let n = 0;
   const big = f.P.length ? f.P.map(o => o.h).sort((a, b) => a - b)[f.P.length >> 1] * 0.45 : Z / 8;
@@ -7449,19 +7482,36 @@ async function ai2BallZ(cv, x, y, f, z) {
 function ai2Build(F, W, H, dur, p, extra) {
   // un jugador de verdad dura al menos medio segundo; lo que aparece un instante se descarta
   const gaps = F.slice(1).map((f, i) => f.t - F[i].t).sort((a, b) => a - b), minL = clamp(Math.round(0.6 / (gaps[gaps.length >> 1] || 0.2)), 2, 8);
-  let TR = ai2Track(F).filter(k => k.L.length >= Math.min(minL, Math.max(1, Math.floor(F.length / 2))) && k.L.some(l => l[1].s > 0.35)); const per = F.map(() => []);
+  let TR = ai2Track(F).filter(k => k.L.length >= Math.min(minL, Math.max(1, Math.floor(F.length / 2))) && k.L.some(l => l[1].s > 0.35));
+  // banco de suplentes: casi siempre pegado al borde, más bajo que un jugador de pie (sentado) y sin moverse respecto de los demás
+  const mv = F.map(() => [0, 0]); { const at = F.map(() => []); TR.forEach(k => k.L.forEach(([i, o], z) => { if (z && k.L[z - 1][0] === i - 1) at[i].push([o.x - k.L[z - 1][1].x, o.y - k.L[z - 1][1].y]); })); at.forEach((A, i) => { if (A.length) mv[i] = [0, 1].map(c => { const a = A.map(v => v[c]).sort((p, q) => p - q); return a[a.length >> 1]; }); }); }
+  TR = TR.filter(k => { const n = k.L.length, q = g => k.L.map(l => g(l[1])).sort((a, b) => a - b)[n >> 1]; if (k.L.filter(l => l[1].bd).length < n * 0.7) return true; const hr = q(o => o.hr || 1), ar = q(o => o.h / o.w), h = q(o => o.h); let dx = 0, dy = 0, far = 0; for (let z = 1; z < n; z++) { const i = k.L[z][0]; if (k.L[z - 1][0] !== i - 1) continue; dx += k.L[z][1].x - k.L[z - 1][1].x - mv[i][0]; dy += k.L[z][1].y - k.L[z - 1][1].y - mv[i][1]; far = Math.max(far, Math.hypot(dx, dy)); } const quiet = far < h * 1.2; return !((hr < 0.8 && (quiet || ar < 1.7)) || (ar < 1.45 && quiet)); });
+  const per = F.map(() => []);
   // dos seguimientos sobre la misma persona: queda el más largo
   TR.sort((a, b) => b.L.length - a.L.length); const lab = k => ai2Lab(...[0, 1, 2].map(c => { const a = k.L.map(l => l[1].rgb[c]).sort((x, y) => x - y); return a[a.length >> 1]; }));
   TR.forEach(k => { k.mp = new Map(k.L); k.ml = lab(k); }); const good = []; for (const k of TR) { const dup = good.some(g => { let n = 0, m = 0; for (const [i, o] of k.L) { const q = g.mp.get(i); if (q) { n++; if (ai2Same(o, q)) m++; } } return m >= 1 && m >= 0.6 * n && n >= 0.4 * k.L.length && (ai2Dist(k.ml, g.ml) < 34 || m >= 0.8 * n && n >= 3 && k.L.every(([i, o]) => { const q = g.mp.get(i); return !q || o.h < 0.8 * q.h || o.h > 1.25 * q.h; })); }); if (!dup) good.push(k); }
   TR = good; for (const k of TR) for (const [i, o] of k.L) per[i].push([o, k.id]);
   for (const k of TR) { for (let z = 0; z < k.L.length; z++) { const [i, o] = k.L[z]; const nx = k.L[z + 1]; if (nx && nx[0] - i > 1) for (let j = i + 1; j < nx[0]; j++) { const u = (F[j].t - F[i].t) / (F[nx[0]].t - F[i].t), m = c => o[c] + (nx[1][c] - o[c]) * u, g = { x: m('x'), y: m('y'), w: m('w'), h: m('h'), rgb: o.rgb }; if (!per[j].some(([q]) => ai2Same(g, q))) per[j].push([g, k.id]); } } }
-  const teams = ai2Teams(TR.map(k => [0, 1, 2].map(c => { const a = k.L.map(l => l[1].rgb[c]).sort((x, y) => x - y); return a[a.length >> 1]; })).flatMap((c, z) => Array(Math.min(8, TR[z].L.length)).fill(c)), p);
-  const tt = {}; if (teams.length) for (const k of TR) { const v = [0, 0, 0]; k.L.forEach(l => v[ai2TeamOf(l[1].rgb, teams)]++); tt[k.id] = v.indexOf(Math.max(...v)); }
+  // equipos: se separan por toma (un vídeo puede juntar partidos con rivales distintos)
+  const shot = []; let sh = -1; F.forEach((f, i) => { if (f.cut || !i) sh++; shot.push(sh); }); const med = (L, g) => { const a = L.map(g).sort((x, y) => x - y); return a[a.length >> 1]; };
+  for (const k of TR) { k.kf = k.L[0][1].f ? k.L[0][1].f.map((_, c) => med(k.L, l => l[1].f[c])) : null; k.sh = shot[k.L[0][0]]; }
+  const GR = [], by = {}; TR.forEach(k => { if (k.kf) (by[k.sh] = by[k.sh] || []).push({ f: k.kf, k, n: Math.min(10, k.L.length) }); });
+  for (const L of Object.values(by).sort((a, b) => b.length - a.length)) {
+    const cost = g => L.reduce((t, o) => t + Math.min(48, ai2FD(o.f, g.A), ai2FD(o.f, g.B)) * o.n, 0) / L.reduce((t, o) => t + o.n, 0); const own = ai2Split(L); const best = GR.map(g => [cost(g), g]).sort((a, b) => a[0] - b[0])[0];
+    if (best && (!own || L.length < 6 || best[0] < 1.35 * cost(own) + 3)) best[1].L.push(...L); else if (own) GR.push({ ...own, L: L.slice() });
+  }
+  const teams = [], tt = {}; const hx = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return [128, 128, 128]; const v = parseInt(m[1], 16); return [v >> 16, (v >> 8) & 255, v & 255]; }; let H0 = null;
+  GR.sort((a, b) => b.L.length - a.L.length).forEach((g, gi) => {
+    const s2 = ai2Split(g.L) || g, set = [[], [], []]; for (const o of g.L) { const c = s2.cl(o.f); tt[o.k.id] = gi * 3 + c; set[c].push(o); }
+    const col = set.map(S => S.length ? [0, 1, 2].map(c => med(S, o => med(o.k.L, l => l[1].rgb[c]))) : [250, 204, 21]); let h0;
+    if (H0) h0 = ai2FD(s2.A, H0) <= ai2FD(s2.B, H0); else { const hc = ai2Lab(...hx(p.home.color)), ac = ai2Lab(...hx(p.away.color)), a = s2.A, b = s2.B; h0 = ai2Dist(a, hc) + ai2Dist(b, ac) <= ai2Dist(a, ac) + ai2Dist(b, hc); H0 = h0 ? a : b; }
+    col.forEach((c, k) => teams.push({ rgb: c.map(Math.round), n: set[k].reduce((t, o) => t + o.k.L.length, 0), side: k === 2 ? 'other' : (k === 0) === h0 ? 'home' : 'away' }));
+  });
   // en cada cuadro, nunca dos aros en la misma persona (salvo rivales que se tapan)
-  const len = {}; TR.forEach(k => len[k.id] = k.L.length); const tmOf = id => tt[id] == null ? 3 : tt[id];
+  const len = {}; TR.forEach(k => len[k.id] = k.L.length); const tmOf = id => tt[id] == null ? 3 : tt[id] % 3;
   per.forEach((L, i) => { const kp = []; for (const e of L.sort((a, b) => len[b[1]] - len[a[1]])) if (!kp.some(q => { const a = tmOf(q[1]), b = tmOf(e[1]); return (a === b || a > 1 || b > 1) && (ai2Same(q[0], e[0]) || (a > 1 && b > 1 && Math.abs(q[0].x - e[0].x) < 0.45 * Math.max(q[0].w, e[0].w) && Math.abs(q[0].y - e[0].y) < 0.7 * Math.max(q[0].h, e[0].h))); })) kp.push(e); per[i] = kp; });
   const off = [0], det = [], trk = [], tm = [], ball = []; const B = ai2Ball(F, W);
-  per.forEach((L, i) => { for (const [o, id] of L) { det.push(Math.round(o.x), Math.round(o.y), Math.max(1, Math.round(o.w)), Math.max(1, Math.round(o.h)), ...o.rgb); trk.push(id); tm.push(tt[id] == null ? 3 : tt[id]); } off.push(trk.length); ball.push(...(B[i] ? [Math.round(B[i][0]), Math.round(B[i][1])] : [-1, -1])); });
+  per.forEach((L, i) => { for (const [o, id] of L) { det.push(Math.round(o.x), Math.round(o.y), Math.max(1, Math.round(o.w)), Math.max(1, Math.round(o.h)), ...o.rgb); trk.push(id); tm.push(tt[id] == null ? 255 : tt[id]); } off.push(trk.length); ball.push(...(B[i] ? [Math.round(B[i][0]), Math.round(B[i][1])] : [-1, -1])); });
   return Object.assign({ v: 2, W, H, dur, at: Date.now(), detector: 'yolo', ep: YX.ep, t: Float32Array.from(F.map(f => f.t)), off: Uint32Array.from(off), det: Int16Array.from(det), trk: Int32Array.from(trk), tm: Uint8Array.from(tm), cut: Uint8Array.from(F.map(f => f.cut ? 1 : 0)), ball: Int16Array.from(ball), teams }, extra);
 }
 /** Tramos a analizar: las jugadas marcadas, con un segundo de margen y sin repetir */
@@ -7480,8 +7530,8 @@ async function ai2Analyze(p, onProg, isCancelled, opt = {}) {
     let th0 = null, first = true, thR = null, tR = 0, bl = null;
     for (let t = a; t < b && !isCancelled(); t += STEP) {
       v.currentTime = Math.min(dur - 0.02, t + off); await once(v, 'seeked', 10000).catch(() => { });
-      cx.drawImage(v, 0, 0, W, H); const th = camThumb(cv); let cut = first; if (th0) { let s = 0; for (let i = 0; i < th.length; i++) s += Math.abs(th[i] - th0[i]); if (s / th.length > 32) cut = true; } if (!thR) { thR = th; tR = t; } else if (t - tR > 0.95) { pairs++; if (camMoved(thR, th)) moves++; thR = th; tR = t; } th0 = th; first = false;
-      const r = await ai2Frame(cv, opt.q); const f = { t, P: r.P, balls: r.balls, cut }; if (cut) bl = null;
+      cx.drawImage(v, 0, 0, W, H); const th = camThumb(cv); let cut = first; if (th0) { let s = 0; for (let i = 0; i < th.length; i++) s += Math.abs(th[i] - th0[i]); if (s / th.length > 32 && camCut(th0, th)) cut = true; } if (!thR) { thR = th; tR = t; } else if (t - tR > 0.95) { pairs++; if (camMoved(thR, th)) moves++; thR = th; tR = t; } th0 = th; first = false;
+      const r = await ai2Frame(cv, opt.q, cut); const f = { t, P: r.P, balls: r.balls, cut }; if (cut) bl = null;
       // si no hay una pelota clara cerca de donde venía, mirar esa zona con zoom
       if (bl && t - bl.t < 1.6) { const dt = Math.min(0.6, t - bl.t), X = clamp(bl.x + bl.vx * dt, 0, W), Y = clamp(bl.y + bl.vy * dt, 0, H); if (!f.balls.some(q => q.s > 0.45 && Math.hypot(q.x - X, q.y - Y) < W * 0.12)) await ai2BallZoom(cv, X, Y, f);
         const c = f.balls.map(q => [q.s - Math.max(0, Math.hypot(q.x - X, q.y - Y) / W - 0.05) * 2.5, q]).sort((u, v) => v[0] - u[0])[0]; if (c && c[0] > 0.1) { const q = c[1], d = Math.max(0.05, t - bl.t); bl = { x: q.x, y: q.y, t, vx: (q.x - bl.x) / d, vy: (q.y - bl.y) / d }; } }
@@ -7514,6 +7564,8 @@ function ai2At(d, t) {
 /* ---------- ¿La cámara se mueve? (paneo / zoom / cortes) ----------
    Compara miniaturas en gris de cuadros seguidos buscando el desplazamiento que mejor las alinea. */
 function camThumb(src, w, h) { const c = camThumb.c || (camThumb.c = document.createElement('canvas')); c.width = 80; c.height = 45; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, 80, 45); const d = x.getImageData(0, 0, 80, 45).data; const g = new Uint8Array(80 * 45); for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 3 + d[i * 4 + 1] * 6 + d[i * 4 + 2]) / 10; return g; }
+/** ¿Es un corte de verdad? Un paneo rápido también cambia toda la imagen, pero se puede hacer coincidir corriéndola */
+function camCut(a, b) { const W = 80, H = 45; let best = 1e9; for (let dy = -6; dy <= 6; dy += 2) for (let dx = -32; dx <= 32; dx += 1) { let s = 0, n = 0; for (let y = 6; y < H - 6; y += 2) for (let x = Math.max(0, -dx); x < Math.min(W, W - dx); x += 2) { s += Math.abs(a[y * W + x] - b[(y + dy) * W + x + dx]); n++; } best = Math.min(best, s / n); } return best > 30; }
 function camMoved(a, b) {
   if (!a || !b) return false; const W = 80, H = 45, M = 4;
   const err = (dx, dy) => { let s = 0, n = 0; for (let y = M; y < H - M; y++) for (let x = M; x < W - M; x++) { s += Math.abs(a[y * W + x] - b[(y + dy) * W + x + dx]); n++; } return s / n; };
@@ -8431,7 +8483,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '4.0.0-beta8';
+const APP_VERSION = '4.0.0-beta9';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
