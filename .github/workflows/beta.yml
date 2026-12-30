@@ -1,0 +1,42 @@
+# Compila el instalador de la Beta IA. No publica nada en Releases: queda como archivo de esta ejecución.
+name: Beta IA
+on:
+  push:
+    branches: [beta-ia]
+permissions:
+  contents: read
+jobs:
+  compilar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bajar modelos y motor de IA (verificados)
+        shell: bash
+        run: |
+          cd beta/ai
+          for m in s m; do curl -fsSL -o yolox_$m.onnx https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_$m.onnx; done
+          npm pack onnxruntime-web@1.31.1 --silent && tar xzf onnxruntime-web-1.31.1.tgz
+          cp package/dist/ort.all.min.js package/dist/ort-wasm-simd-threaded.jsep.wasm package/dist/ort-wasm-simd-threaded.jsep.mjs . && rm -rf package *.tgz
+          sha256sum -c ../SHA256
+      - name: Probar el servidor local con Windows PowerShell
+        shell: powershell
+        run: |
+          foreach ($f in 'server.ps1','ytdl.ps1') { $e = $null; [void][Management.Automation.Language.Parser]::ParseFile((Resolve-Path "beta/banco/$f"), [ref]$null, [ref]$e); if ($e.Count) { $e; exit 1 } }
+          Start-Process powershell -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','beta\banco\server.ps1','-Loopback' -WindowStyle Hidden
+          Start-Sleep 8
+          $p = Invoke-RestMethod http://127.0.0.1:8090/api/ping; $p | ConvertTo-Json; if (-not $p.ai) { exit 1 }
+          Invoke-WebRequest http://127.0.0.1:8090/ai/yolox_m.onnx -OutFile m.onnx -UseBasicParsing
+          if ((Get-FileHash m.onnx).Hash -ne (Get-FileHash beta/ai/yolox_m.onnx).Hash) { exit 1 }
+          Remove-Item m.onnx; Invoke-RestMethod http://127.0.0.1:8090/api/stop -Method Post -Body '{}' | Out-Null
+      - name: Compilar con Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc beta/ATFA194-Beta.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATFA194-Beta-IA-Setup
+          path: beta/Output/*.exe
+          compression-level: 0

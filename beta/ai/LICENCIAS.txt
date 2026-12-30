@@ -1,0 +1,6 @@
+Componentes de IA incluidos (todos de licencia libre):
+
+- YOLOX-S y YOLOX-M (modelos de deteccion, archivos yolox_s.onnx y yolox_m.onnx)
+  Megvii Inc. - Licencia Apache 2.0 - https://github.com/Megvii-BaseDetection/YOLOX
+- ONNX Runtime Web 1.31.1 (motor para ejecutar el modelo)
+  Microsoft - Licencia MIT - https://github.com/microsoft/onnxruntime

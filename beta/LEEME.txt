@@ -1,0 +1,14 @@
+﻿ATFA 194 Beta IA (4.0.0-beta7) - version de prueba
+
+Se instala AL LADO de ATFA 194 (no la reemplaza) y usa los mismos partidos.
+No abras las dos al mismo tiempo.
+
+Novedades beta7:
+- Deteccion de jugadores mucho mejor: tambien ve a los que estan lejos.
+- Sigue a cada jugador y a la pelota de un cuadro al otro.
+- Descarta publico, carteles y banco de suplentes.
+- Analiza solo las jugadas marcadas (o el partido entero).
+- Incluye todo lo de ATFA 194 3.2.42.
+
+Como probarla: abri un partido con video, marca una jugada, toca "IA" abajo del video
+y despues "Analizar solo las jugadas marcadas".

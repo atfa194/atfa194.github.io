@@ -1,12 +1,10 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script>window.ATFA_WEB=true</script>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b0e12"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAANE0lEQVR42uWbe3AVVZ7HP6cf9+Z1DXkiYjYBobRQSoVagrhG11KwRgg7ZVjFP8CheMwCOziO2WVBB7R2BAplnBmYAaxiZ1K6UkwhJVJRxE2gal1LHVjUndUSA+NablYID/O6j3789o97u+mb3JsEkuwG/FV19b3dp0+f7+93fs8+R5GFREQDlFLKCVwzgWsYuaSATqVUrAcOlFJutgcygdc94CIyAZgL3AlMBMpHOAPOAqeAfwPeUEp91BNTnyQieuo8TkR2iUhUrlxyRWSviNwaxJZ1BoiIoZSyReQh4DdAWeqWnWqrss2aEUQSOIzUtSjwhFJqe9aZEJD8TwIctFJcvJLJDvze1HMmqKB+iMhfAfsAJ3VP4+ogSWEygFVKqV96mFXKSgrwZ8AxYFTqoasFfJAJbuq4Qyl1VER0z9UJ8CxQnGpwtYEP2jsTeN5jigq4uj+mpsiVYOgGQ56A71JK/asn6e8DodTNqxm8xwCAR4J6/hd9BUZXGXmYq0VE00QkBEz4DjHAw1gFlGpABCj9DjHAowJgtDEovyKC4/QOqgzDwLbty+7X0HVQClsu73ldJSXpOA4i6Z1omoamXXRyxmDAK6UwjMxdZLt+SYwYxHx0XRdd1/t/x+V2rmkaHR0dbNu2jWg0iq7r2LZNaWkpixYtYseOHbS3t6dxuz9mKqXojkZ5fNUqrr32Wn5xIsZZC3QvVOsjwtFU8kfMFVaOD3Fdrs4//fa3nGxpwTTNZEJj2zz22GOMHz/ex2BcLvjOzk5qa2s5fPhw2v3S0lLmzZvHU089RSwWu2TmPv3Tn1JWVsJjf+jidyfiKWQDJEt4+vYw1+XqrFv/DM8+s75XkxkzZlw+AzKBD4VC/nXXdSktLUXTNMrKymhtbUUp1UsP00yyUmiaRjweZ+vWbaxYsZwfHO3md18kCOVpuP3YAaWSfi1hwdapYZZPyOO5557j2WfW+5IXEX98oVDo8lTAA9nV1UVtbS3Nzc0YhkEikfCNi+u6vvETER94JmOklELXdVzXxbIsXnzxF6xYsZyFH3TQcMrCyNGw3ewTQFIuy3XBsoVf3pYEv3Hz86xdu9Y3xN57vfH1HIcxUPBKKRKJBHV1dTQ3N2OaJpZlZdXpCxcuZPQQwTYes37+4ousWvUjFn7YQcNJOwk+lbq4Tv+u4Fe3h1k5MQn+H/6uHl3XMzL9soygJ/lEIsFDDz3EW2+9hWEYfYI3TZO6ujrOnTsHQFNTE52dnSil/DYVFRXU1NRQc/c9LF2ymL/9904aWizMXA0nlbNNjGjMKDawpfdMMFVS8n9ZpvGD8blsCoDPJOm+JFEiIt8ESkg+OY4jIiLxeFxmz54tgBiGIYBomhasvPj/q6qqJBaLpVUkbrrpJr+NrusCyJw5c9Lec3tTu2i/Pyf6vvNi7Dsv7D4nPzoeHVCtY9PmzQKIruuilPKPTON75513XBERy7KiIjLZGKjkDxw44OuVp08DCZASiUTGtpZl4TgOtuMQDoXINxSugO55PB3+o8Nh73/bWO5FYycItgvfK4NROSbPb/k5f19fj24YuKl3Dlj62VTA0/l4PE5dXV0aeO/84IMPEg6Hee2119B1vddLvSAkWzDiGUHvqaC1dyQZzjWdtmhqTQSidAEb/vHWEKMq8tm+Yyf1P3kiOe0dB6UUrusyZswYHn30UbZs2dIvQ7Rs4EWEhx9+OCP4u+++m71791JSUuKDGZasRYFuKgxTETKTF7b9eZi1k/LZsfMl/uaHy3yd98BHIhEaGxt54IEHfPc3kNTQd1ce+Pnz5/P666/7oE3TxLZt7r//fhobGwmHw3R3dw9/7qpAJOnnf3VriOUT8vj1jp38cNnSjOD379/PbbfdxpkzZy5dBbwO58+fz549e9LAW5bFzJkzOXjw4EVLnAo0hq2I54KVENBg25Rclt+Qw6937GRFFskfOnSI6upqAHJycgbOgGCQs2jRoozg77vvPg4ePMjLL7/MCy+8QCgUoqWlJW3mDKXUXVuoGR3i+2NMxuXB3OtC/GZnZvD5+fk0NTVRWVnJPffcQ1dXF+fPn/dVesAMeP/997OCP3ToEA0NDSxcuDBrMjOUJRvXhSmFBo9PSIau0ViMZ9etuxgFBsA3NzczduxYqqurOXXqVK+xDVgFgjFzz2n/yiuvsHDhQgzD8O2E67r9cngwFHXFrwkoIC8vLzVDFLbjUFBQwOHDhxk7dizTpk3jq6++8nOTbLWKft2giBAKhYjH48yaNYvGxkZeeuklli5d6qeUPd2Zd/aOTC4v09GzTtXz0FM1AUl9m/MEZNs2kUiEt99+m+LiYm655RbOnj3rxx09xxYcQ78zQESIx+PMnDmT/fv3c/jwYTZs2MCNN96YplOaptHa2kp7e7tvB7wAJ1PQ01MiPRlpS9La+1Wg4O+Al3Jdl2uuuYbGxkYmTZpEbW0tkUiE8vJyv08vY/3666/Tns2kEmkMCIfDFBUVUVNTw+7duwmFQkyZMoXPPvssLa21bZtQKMTq1avZtWtXWvxdXFzci9PFxcWcP3/el4LruhQWFqa1GWUqisIKzVDJcpaCiJEuwcLCQq6//npeffVV7rzzTjo7Ozlw4AA5OTm+YBzHwTRNjhw5wrx58/xxe+eenkuJSAnwn0C5ZVnS2dmpioqKBmTcotEosVgsLcnRdZ1IJJL2XHt7e5qn8AZSUFDgt+mwkyGu95gIhHXI0y/2c+HCBUzTJD8/3zfc2chxHNrb23sxoKCgQEzTVEAMmJbGgECanQY+myUdrghwoBnqZY7NwxgDphl91ef666yvlwdTUq+/oB3w+vSqtJIFKD368J4ZiBAyja9ne2MwUs3U1gPZMwnyLHimaZtpOosIuqYNMpdQw1MV7qs+62V5X375JceOHQOgpqaGkpISotFu9u59zQfsOA733nsvFRUVvVROKcVHH33kR5uVlZVMnTp1yIOuPgsil7QYx3XFdV05ceKErFy5UoqLi/1ixHvvvSfRaFRmzpolPZawyMSJE6WlpcUvjHhHW1ublJeX++3q6uqSJRDbHop1Q5Ja+zR5yBhgWZaIiDz55JP+oA3DEF3X5dNPP5UfP/FjAcQ0TcnNzZVIJOJXl6ZNmyaWZYnrun4/9fX1Akh+fr7oui4LFiwYFgYM+UKIeDzODTfcwPTp03Ecxw9e/nTqT2iaRl5eHs3NzXzyySdMnDABTdP45ptvsCzLV5/PP/+crVu3AhCLxQZc4BzMp+JBk2f0lixZwvHjx5kzZ07aoMM5YT95ufnmm6msrKSsvNyv1Qf99bp164hGo5SWlvYKmEYsAzzDNHnyZAoKCvwQ+WKsfzEK9HL1YHjqBUpHjhxhz549ACxbtowxY8b0cn1DScZQd5hIJDBNM80NKqXo7OpCRPj2229Zs2YNRUVFfPzxx2luUERYu3Ytrusybtw4Fi9ezK5du/w2A8nu/t8ZoGlar89hruuyZPFi3ti/n2g0yubNm/1Z4SVLubm57N69m3fffRelFJs2bqKqqoqu7q6kCoXCfs4xIlWgL+ro6GDOnDk0NDQwdepUpkyZwurVq7ljxh1++aqtrY3169ejlKKkpAQjZNLQ0IBjJ6XecrKFpqamQa07GNY4wHvcshIiIrJmzRrfHX7wwQfS3d0t8XjcP4uI3FVzlwAyefJkOXr0qP/RpOfhfeQoLCyUzs5OP+4YkW4w0yqb3Lxc6uvrqaiooHr69EDRU9K+EeTl5aHrOqZpEg6HCYfDfg6gaRrFxcUj3QZkrsDoms7Jkyc5ffo0Z86cYcOGDYy+djRftHyBpmm0tbVRVVXFhx9+6Bs6XddpbW1l7ty5dHR0UFtby5YtWwiHw0OaiRrDpffB4MVxXR555BHefPNNRIT169MXLsyePZvCwsLeRZJRo/yssrCwkPHjxw+5Jxg2BuTm5hKJRDAMg1g0yoIFC2htbWXjxo1+YdX79LZ9+3YfqBcreIsmSopL0DSN3Ly8YSnAKhEpTRVEyoIFkcFSV1cXXV1daJrGqFGj/FS4ra0t7fNbeXl51uqT67pcuHAB27bJzcslUhAZqkXTXkGkWolIDnAcuHG4F0pny/v/j6tLHgPOAZO11Aajk4GbQ+Ve05bJeEFS8Hqm6tNA+hkCBgB8BZz2xPH+UDMga/2/j28Dl9LPIBdLC3BUKWV7DNiXuqHDd2KtsAJ+D6CJiKaU+hh4I3XDvorBOykhHwPeERFNpTYQucAk4A8kd1RoV+HC6eC+ofuUUv8iIrqW2kKmKaX+CDye4pA9lPZghJCdAv8zD3za9rnAtrlNgaTBliuf7ACOf/awiiS3C6lMW2ZFZBWwOaUObiA+UFfYDjEtENf8DHjaW22VyjD73Do7TUQOXQUz4D0RmZnCpDzJX8rm6Rrgr4FqkttMCka49LuB/0oZ9H1Kqca+Nk+rfrbPp00VERnNyN893gb8T3C7fF87x/8XrYaJIT5QxV0AAAAASUVORK5CYII=">
-<title>ATFA 194 · Videoanálisis</title>
+<title>ATFA 194 Beta IA</title>
 <style>
 :root{
   --bg:#0f1318; --bg2:#161c23; --bg3:#1e2630; --bg4:#273240; --line:#2e3a48;
@@ -431,6 +429,19 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
 .evgroup>.gh .gact{padding:2px 7px;font-size:12px;opacity:.85}
 .evgroup>.gh .gact:hover{opacity:1}
 .evgroup>.gh .gexp{background:#0c4a6e;border-radius:6px;color:#e0f2fe}
+#aiRadar{position:absolute;right:10px;bottom:10px;width:300px;border-radius:8px;box-shadow:0 4px 18px #000a;z-index:6;pointer-events:none;opacity:.95}
+.ai-cal{display:flex;gap:12px;align-items:flex-start}
+.ai-cal-l{width:290px;flex:none}
+.ai-cal-r{flex:1;min-width:0}
+.ai-cal-r canvas{width:100%;border-radius:6px;cursor:crosshair}
+.ai-refs{display:flex;flex-direction:column;gap:3px;max-height:420px;overflow:auto}
+.ai-refs button{text-align:left;font-size:12px;padding:4px 8px}
+.ai-refs button.on{outline:2px solid #ff2d55}
+.ai-refs button.done{color:#86efac}
+.ai-team{display:flex;align-items:center;gap:6px;background:var(--bg3);padding:6px 8px;border-radius:8px}
+.ai-team .sw{width:22px;height:22px;border-radius:5px;border:1px solid #0006}
+#aiStat{position:absolute;left:10px;top:44px;z-index:6;background:#000b;color:#fff;font-size:12px;padding:4px 9px;border-radius:6px;pointer-events:none}
+.controls button.on{outline:2px solid var(--acc,#2fb36d)}
 .tr-badge{background:#0e7490;color:#e0f2fe;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:600;vertical-align:middle}
 .att-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;max-height:46vh;overflow:auto}
 .att-grid .att{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:13px}
@@ -446,6 +457,13 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
 #exBox.big{width:560px}
 #exBox canvas{width:100%;display:block}
 #exBox .exh{display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:12px}
+#aiDetCv{position:absolute;pointer-events:none;z-index:4}
+.ai-warn{background:#78350f55;border:1px solid #f59e0b88;border-radius:8px;padding:8px 10px}
+.hl-list{max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.hl-row{display:flex;align-items:center;gap:8px;padding:4px 6px;border:1px solid var(--line);border-radius:8px}
+.hl-row.off{opacity:.4;text-decoration:line-through}
+.hl-bar{flex:1;height:8px;background:#0004;border-radius:4px;overflow:hidden;min-width:60px}
+.hl-bar span{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#ef4444)}
 
 /* barra sobre el vídeo al detenerse en un dibujo */
 #holdBar{display:none;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:9;gap:6px;align-items:center;background:#11161cf2;border:1px solid #00aeef88;border-radius:10px;padding:6px 8px;box-shadow:0 8px 24px #000a;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px)}
@@ -465,119 +483,6 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
 .dw-shapes li{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13px;border-bottom:1px dashed #ffffff14}.dw-shapes li button{margin-left:auto;padding:0 7px}
 .dw-shapes .dot{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid #0006}
 #updBanner{display:none;justify-content:center;align-items:center;gap:10px;padding:7px 10px;background:#0b3a55;color:#cdeeff;font-size:13px;flex-wrap:wrap;border-bottom:1px solid #00aeef66}
-
-/* ================= CELULAR (versión web) ================= */
-.screen{height:100dvh}
-.m-only{display:none!important}
-#overlay.drawing{touch-action:none}
-/* herramientas de dibujo minimizadas: solo una barrita */
-.draw-toolbar.min>*:not(.props):not(.dt-grip){display:none!important}
-.draw-toolbar.min .props{font-size:0}.draw-toolbar.min .props button{font-size:13px}
-.draw-toolbar.min .props>*:not(#dwMin):not(#dwSave):not(#dwUndo):not(#dwClose):not(.dw-zoom){display:none!important}
-body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setExpReset,body.nodir #bkDir,body.nodir #bkNow,body.web #btnBanco,body.web #btnChat,body.web .no-web{display:none!important}
-@media (max-width:760px){
-  body{-webkit-text-size-adjust:100%}
-  button,select,input{font-size:15px}
-  .m-only{display:inline-flex!important}
-  .m-hide{display:none!important}
-  /* inicio */
-  .topnav{flex-wrap:wrap;gap:6px;padding:6px 8px}
-  .topnav .brand{font-size:15px}.topnav .brand small{display:none}
-  .topnav nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .topnav nav::-webkit-scrollbar{display:none}
-  .topnav nav button{white-space:nowrap;flex:none;padding:6px 10px}
-  .topnav>label.chk{font-size:11px}
-  .home-main{padding:10px}
-  .welcome{grid-template-columns:1fr}
-  /* ventanas */
-  .modal-bg{padding:0;align-items:stretch}
-  .modal,.modal.wide,.modal.narrow{width:100%;max-height:100dvh;border-radius:0;border:none}
-  .modal-b{padding:10px 12px}
-  .modal-b [style*="grid-template-columns"]{grid-template-columns:1fr!important}
-  .form{grid-template-columns:1fr;gap:3px 0}.form>*{min-width:0}.form>label{margin-top:6px}
-  .form .row{flex-wrap:wrap}
-  .modal-f{position:sticky;bottom:0;background:var(--bg2)}
-  .menu{max-width:92vw;max-height:70dvh;overflow:auto}
-  .an-top .menu{position:fixed;top:46px;right:6px;left:6px;max-width:none;min-width:0}
-  #markBar{left:6px;right:6px;bottom:8px;transform:translateY(30px);flex-wrap:wrap;justify-content:center}
-  #markBar.show,#markBar.on{transform:none}
-  /* análisis: vídeo arriba, controles, panel abajo */
-  .an-top{gap:6px;padding:4px 6px;flex-wrap:nowrap;overflow-x:auto}
-  .an-top .an-title{display:none}
-  .an-top .period{font-size:0}.an-top .period select{font-size:14px}
-  .scoreboard{font-size:13px;flex:none;padding:3px 7px;gap:5px}
-  .scoreboard>span:not(.sc):not(.dot){display:none}
-  #btnDrawMode,#btnStats,#btnExportMenu{font-size:0!important}
-  #btnDrawMode::before{content:'✎';font-size:16px}#btnStats::before{content:'📊';font-size:16px}#btnExportMenu::before{content:'📤 ▾';font-size:15px}
-  .an-actions{gap:4px;flex:none}
-  .an-actions>button,.an-actions .menu-wrap>button{padding:5px 8px;font-size:14px;white-space:nowrap}
-  #btnBack{font-size:0;padding:5px 9px}#btnBack::before{content:'←';font-size:16px}
-  .an-body{flex-direction:column}
-  .an-left{flex:none}
-  .video-area{flex:none}
-  .video-main{flex:none;aspect-ratio:16/9;min-height:0;width:100%}
-  .video-thumbs{height:60px}
-  .controls{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:5px 6px;gap:6px}
-  .controls::-webkit-scrollbar{display:none}
-  .controls>*{flex:none}
-  .controls button{padding:7px 11px;font-size:15px}
-  .controls button.big{padding:7px 20px}
-  .controls .time{font-size:12px;margin:0 2px}
-  .an-side{flex:1;height:auto!important;width:100%!important;max-width:none;min-width:0;border-left:none;border-top:1px solid var(--line)}
-  .side-tabs{overflow-x:auto;scrollbar-width:none}
-  .side-tabs button{flex:none;padding:9px 12px;white-space:nowrap}
-  .timeline,.tl-resizer{display:none}
-  body.m-tl .timeline{display:flex;height:150px!important}
-  .tl-bar .hint,.tl-bar>span:first-child{display:none}
-  /* dibujar: las herramientas van abajo, sobre la botonera, y el vídeo queda libre */
-  .draw-toolbar.show{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:48dvh;max-width:none;border-radius:12px 12px 0 0;z-index:60;box-shadow:0 -8px 24px #000a;background:var(--bg2)}
-  .draw-toolbar .tiny{display:none}
-  .draw-toolbar .tools button{width:40px;height:38px}
-  /* video grande: sin paneles */
-  body.m-big .an-side,body.m-big .timeline{display:none!important}
-  body.m-big .an-left,body.m-big .video-area{flex:1}
-  body.m-big .video-main{flex:1;aspect-ratio:auto}
-  .draw-toolbar.min.show{top:auto;bottom:62px;left:auto;right:8px;width:auto;max-height:none;border-radius:10px;padding:5px}
-
-  /* propiedades del partido */
-  .pp-body{padding:8px}
-  .pp-top{grid-template-columns:1fr!important}
-  .pp-field{grid-template-columns:1fr!important}
-  .pp-bench{min-height:auto}
-  .pp-names{gap:8px}
-  .pp-vs{grid-template-columns:1fr 30px 1fr}
-  .pp-team{padding:5px;gap:4px}.pp-team select{font-size:14px}
-  .pp-shield{width:34px;height:34px;font-size:20px}
-  .pp-cam{flex-wrap:wrap}
-  .pp-pl{width:46px}.pp-pl .ph{width:34px;height:34px;font-size:20px}
-  /* pizarra y estadísticas */
-  .bd-tools{width:auto}
-  .stats-body{padding:8px}
-  #toasts{left:8px;right:8px;transform:none}.toast{max-width:none}
-  table{font-size:13px}
-}
-/* celular acostado: vídeo a la izquierda, botonera a la derecha */
-@media (max-height:520px) and (orientation:landscape){
-  .m-only{display:inline-flex!important}
-  .topnav{padding:4px 8px}
-  .an-top{padding:2px 6px;flex-wrap:nowrap;overflow-x:auto}
-  .an-top .an-title{display:none}
-  .an-body{flex-direction:row}
-  .an-side{width:42vw!important;height:auto!important;min-width:0;border-top:none;border-left:1px solid var(--line)}
-  .side-resizer{display:none}
-  .controls{flex-wrap:nowrap;overflow-x:auto;padding:3px 5px}
-  .controls>*{flex:none}
-  .timeline,.tl-resizer{display:none}
-  body.m-tl .timeline{display:flex;height:110px!important}
-  .video-thumbs{height:50px}
-  .draw-toolbar.show{position:fixed;top:0;right:0;bottom:0;left:auto;width:42vw;max-width:none;max-height:none;border-radius:0;z-index:60;box-shadow:-8px 0 24px #000a;background:var(--bg2)}
-  .draw-toolbar .tiny{display:none}
-  body.m-big .an-side,body.m-big .timeline,body.m-big .an-top{display:none!important}
-  .draw-toolbar.min.show{top:auto;bottom:52px;left:auto;right:8px;width:auto;border-radius:10px;padding:5px}
-  body.m-big .draw-toolbar.show:not(.min){width:46vw}
-  .modal-bg{padding:0}
-  .modal,.modal.wide,.modal.narrow{max-height:100dvh;border-radius:0}
-}
 
 </style>
 </head>
@@ -682,11 +587,9 @@ body.nodir #rd-pick,body.nodir #rd-reset,body.nodir #setExpPick,body.nodir #setE
           <button data-c="toboard" title="Pasar el fotograma actual a la pizarra táctica">🧩 A pizarra</button>
           <button data-c="banco" id="btnBanco" title="Mandar las jugadas a la tablet del banco y marcar desde el celular (WiFi)">📡 Banco</button><button data-c="chat" id="btnChat" style="display:none" title="Chat de texto con la tablet del banco">💬 Chat</button>
           <button data-c="ytrec" id="btnYtRec" style="display:none" title="Grabar el vídeo de YouTube">⏺ Grabar</button>
-          <button data-c="shots" id="btnShots" title="Detectar y saltar repeticiones y cortes de cámara">✂ Repeticiones</button>
+          <button data-c="hl" id="btnHL" title="Momentos destacados automáticos (gritos del relato + repeticiones)">⭐ Destacados</button><button data-c="ai" id="btnAI" title="IA: cámara que sigue la jugada, radar 2D y mapas de calor (vídeo de cámara fija y elevada)">🤖 IA</button><button data-c="follow" id="btnFollow" style="display:none" title="Cámara virtual que sigue la jugada">🎥 Seguir</button><button data-c="radar" id="btnRadar" style="display:none" title="Radar 2D con la posición de los jugadores">🗺 Radar</button><button data-c="cast" id="btnCast" style="display:none" title="Ventana limpia (imagen + marcador) para transmitir con OBS">📺 Transmitir</button><button data-c="shots" id="btnShots" title="Detectar y saltar repeticiones y cortes de cámara">✂ Repeticiones</button>
           <button class="adv" data-c="snapshot" title="Guardar captura (PNG)">📷</button>
           <button data-c="fullscreen" title="Pantalla completa">⛶</button>
-          <button data-c="big" class="m-only" id="btnBig" title="Video grande: oculta los paneles">⤢ Grande</button>
-          <button data-c="tl" class="m-only" title="Mostrar u ocultar la línea de tiempo">📈 Línea</button>
           <button data-c="more" class="simple-only" title="Más controles">⋯</button>
           <span class="live-ctl" id="liveCtl"></span>
         </div>
@@ -977,7 +880,7 @@ const DB = {
 
 /* ---------------- Ajustes ---------------- */
 const DEFAULT_SETTINGS = {
-  lead: 5, lag: 5, drawDuration: 5, fastTagging: false, watermark: 'ATFAMatch', watermarkImg: null,
+  lead: 5, lag: 5, drawDuration: 5, fastTagging: false, watermark: 'ATFA 194', watermarkImg: null,
   overlayTitle: true, renderRes: 720, renderAudio: true, renderFps: 30, renderQuality: 'med', renderFormat: 'mp4', titlePos: 'tl', titleSize: 1, titleDur: 0, autoSave: true, tagHoldPlay: false, advanced: false, onboarded: false, tourDone: false
 };
 let SETTINGS = { ...DEFAULT_SETTINGS };
@@ -1131,16 +1034,11 @@ const HAS_FS = 'showOpenFilePicker' in window;
    La ruta la da el pequeño servidor local de ATFAMatch (ventana de Windows para elegir / búsqueda por nombre y tamaño).
    Si el servidor no está, se usa el selector del navegador como antes. */
 const LOCALSRV = 'http://127.0.0.1:8090';
-/* Versión web (GitHub Pages / celular): no hay servicio local de Windows */
-const WEB = !!window.ATFA_WEB;
-const MOBILE = WEB && (matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent));
 function pathToUrl(p) { return 'file:///' + String(p).replace(/\\/g, '/').split('/').map(encodeURIComponent).join('/').replace(/^([A-Za-z])%3A/, '$1:'); }
 async function localSrv(path, ms = 1500, opts = {}) {
-  if (WEB) return null;
   try { const ctl = new AbortController(); const t = ms ? setTimeout(() => ctl.abort(), ms) : 0; const r = await fetch(LOCALSRV + path, { cache: 'no-store', signal: ctl.signal, ...opts }); clearTimeout(t); if (!r.ok) return null; return await r.json(); } catch (e) { return null; }
 }
 async function localSrvUp() {
-  if (WEB) return false;
   // recién abierta la app el servidor puede tardar 1-2 s en arrancar: esperar un poco antes de darlo por apagado
   for (let i = 0; i < 6; i++) { const j = await localSrv('/api/ping', 1200); if (j && j.app === 'atfamatch-banco') return (j.version || 0) >= 3; if (performance.now() > 20000) return false; await sleep(800); }
   return false;
@@ -1304,8 +1202,8 @@ class WCRecorder {
     if (this.state !== 'recording' || this.err) return;
     const want = Math.floor(this.elapsed() / 1000 * this.fps);
     if (want < this.n) return;
-    const ts = Math.round(this.n * 1e6 / this.fps);
-    try { const f = new VideoFrame(this.cv, { timestamp: ts, duration: Math.round(1e6 / this.fps) }); this.venc.encode(f, { keyFrame: this.n % (this.fps * 2) === 0 }); f.close(); } catch (e) { this.err = e; }
+    const ts = Math.round(want * 1e6 / this.fps), key = this.lastKey == null || want - this.lastKey >= this.fps * 2;
+    try { const f = new VideoFrame(this.cv, { timestamp: ts, duration: Math.round(1e6 / this.fps) }); this.venc.encode(f, { keyFrame: key }); f.close(); if (key) this.lastKey = want; } catch (e) { this.err = e; }
     this.n = want + 1; // si la PC se atrasó, el cuadro siguiente sigue el tiempo real (sin acumular atraso)
   }
   start() { this.state = 'recording'; this.since = performance.now(); this.timer = setInterval(() => this.tick(), Math.max(4, 500 / this.fps)); this.tick(); }
@@ -2040,7 +1938,7 @@ async function openProject(p) {
   if (p.mode === 'file') for (const c of p.cameras) if (!await restoreVideo(c)) missing.push(c);
   if (missing.length) await relinkDialog(missing);
   await buildVideos(); if (typeof ytDlCheck === 'function') ytDlCheck();
-  renderDashboardView(); renderScore(); renderSide(); setupLiveControls(); refreshShotsBtn(); if (typeof trainingSetupAnalysis === 'function') await trainingSetupAnalysis(p);
+  renderDashboardView(); renderScore(); renderSide(); setupLiveControls(); refreshShotsBtn(); if (typeof aiOnOpen === 'function') aiOnOpen(p); if (typeof trainingSetupAnalysis === 'function') await trainingSetupAnalysis(p);
   ST.tl.t0 = 0; ST.tl.pps = 6;
   requestAnimationFrame(() => { resizeTimeline(); fitTimeline(); });
   if (!ST.raf) ST.raf = requestAnimationFrame(tick);
@@ -2049,16 +1947,14 @@ async function openProject(p) {
 async function relinkDialog(cams) {
   const body = document.createElement('div');
   const draw = () => {
-    body.innerHTML = (WEB ? `<p>En la versión web el navegador no puede recordar dónde está guardado el vídeo, así que cada vez que abrís el partido hay que <b>elegirlo de nuevo</b> (es el mismo archivo, no se copia nada). Tocá <b>Buscar archivo</b>.</p>
-      <label class="chk tiny" style="margin:4px 0 8px"><input type="checkbox" id="rlStore"${body._st ? ' checked' : ''}> Guardar una copia del vídeo dentro de la app para no tener que elegirlo más (ocupa espacio en el celular: mejor para clips cortos)</label>`
-      : `<p>No se encontró el vídeo de ${cams.length > 1 ? 'estas cámaras' : 'esta cámara'} (¿lo moviste de carpeta, lo renombraste o está en un pendrive desconectado?). Tocá <b>Buscar archivo…</b> y elegilo: <b>se recuerda la ubicación</b> y no se vuelve a pedir. Si te pasaron el proyecto, buscá el vídeo que vino con él.</p>`) + `
+    body.innerHTML = `<p>No se encontró el vídeo de ${cams.length > 1 ? 'estas cámaras' : 'esta cámara'} (¿lo moviste de carpeta, lo renombraste o está en un pendrive desconectado?). Tocá <b>Buscar archivo…</b> y elegilo: <b>se recuerda la ubicación</b> y no se vuelve a pedir. Si te pasaron el proyecto, buscá el vídeo que vino con él.</p>
     ${cams.map((c, i) => `<div class="row" style="margin:8px 0"><b>${esc(c.name)}</b><span class="tiny grow">${esc(c.fileName || '')}</span>
       ${VIDEO_URLS[c.id] ? '<span style="color:var(--acc)">✔ listo</span>' : `<button data-pick="${i}" class="small primary">Buscar archivo…</button>`}</div>`).join('')}`;
     $$('[data-pick]', body).forEach(b => b.onclick = async () => {
       const c = cams[+b.dataset.pick]; const r = await chooseVideoFile(); if (!r) return;
       if (/\.zip$/i.test(r.file.name || '') && !r.file.path) { try { const vf = await videoFromZip(r.file, c.fileName); if (!vf) return toast('Ese zip no tiene vídeo', 'warn'); r.file = vf; r.handle = null; } catch (e) { return toast('No se pudo leer el zip: ' + e.message, 'bad'); } }
       if (c.fileName && r.file.name !== c.fileName && !await confirmBox(`El archivo se llama "${r.file.name}" pero el proyecto esperaba "${c.fileName}". ¿Usarlo igual?`)) return;
-      const st = body._st = !!$('#rlStore', body)?.checked; await attachVideo(c, r.file, r.handle, st); camChanged(c); draw();
+      await attachVideo(c, r.file, r.handle); draw();
     });
     $$('[data-perm]', body).forEach(b => b.onclick = async () => { const c = cams[+b.dataset.perm]; if (!await restoreVideo(c, true)) toast('No se pudo recuperar automáticamente: usá "Buscar archivo…"', 'warn'); draw(); });
   };
@@ -2066,6 +1962,7 @@ async function relinkDialog(cams) {
   await modal({ title: 'Vincular vídeo', body, sticky: true, buttons: [{ label: 'Continuar', cls: 'primary', value: true }] });
 }
 async function closeProject() {
+  if (typeof aiLiveStop === 'function' && AIL.on) aiLiveStop(false);
   if (typeof chatToggle === 'function') chatToggle(false);
   if (ST.live && ST.live.recorder && ST.live.recorder.state !== 'inactive') {
     if (!await confirmBox('Hay una grabación en curso. ¿Finalizarla y salir?')) return;
@@ -2237,7 +2134,7 @@ function tick() {
     const rec = ST.p.mode === 'live' && ST.live && ST.live.recorder && ST.live.recorder.state === 'recording';
     $('#liveBadge').innerHTML = `${rec ? '<span class="rec">● REC</span> ' : (ST.clock.running ? '▶ ' : '❚❚ ')}${fmt(t)}`;
   } else $('#liveBadge').innerHTML = '';
-  updateTimerButtons(t); renderRecBar(t);
+  updateTimerButtons(t); renderRecBar(t); if (typeof aiTick === 'function') aiTick(t);
   drawTimeline(t, dur);
 }
 
@@ -2893,7 +2790,7 @@ function setupLiveControls() {
     box.innerHTML = `<button id="lvRec" class="primary">▶ Iniciar reloj</button><button id="lvStop" disabled>■ Pausar</button>`;
     $('#lvRec').onclick = liveToggle; $('#lvStop').onclick = () => { if (ST.clock.running) liveToggle(); };
   }
-  $$('.controls [data-c]').forEach(b => b.disabled = p.mode !== 'file' && !['snapshot', 'fullscreen', 'play', 'banco', 'chat'].includes(b.dataset.c)); bancoBadge();
+  $$('.controls [data-c]').forEach(b => b.disabled = p.mode !== 'file' && !['snapshot', 'fullscreen', 'play', 'banco', 'chat', 'ai', 'follow', 'radar', 'cast'].includes(b.dataset.c)); bancoBadge(); if (typeof aiButtons === 'function') aiButtons();
 }
 async function startStream(screen = false) {
   const cfg = ST.p.live || {}; const h = cfg.res || 720;
@@ -2969,12 +2866,13 @@ async function liveStop() {
   const name = safeName(ST.p.name) + '_' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.' + ext;
   const blob = new Blob(L.chunks, { type: L.mime || 'video/webm' }); const file = new File([blob], name, { type: blob.type });
   const extras = await finishExtras(name.replace(/\.[^.]+$/, ''));
+  if (typeof aiLiveFinish === 'function') await aiLiveFinish(ST.p);
   stopStream();
   const cam = ST.p.cameras[0]; await attachVideo(cam, file, null, true);
   for (const x of extras) { const c2 = { id: uid(), name: x.label, fileName: x.name, offset: 0 }; ST.p.cameras.push(c2); await attachVideo(c2, new File([x.blob], x.name, { type: x.blob.type }), null, true); await saveExport(x.name, x.blob, await exportDirReady(false)); }
   await loadExportDir(); const sv = await saveExport(name, blob, await exportDirReady(true)); toast('Grabación finalizada: ' + sv.file + (sv.folder ? ` guardada en "${sv.folder}"` : ' (en Descargas)') + '. Guardala junto al proyecto.');
   ST.p.mode = 'file'; markDirty();
-  await buildVideos(); setupLiveControls(); renderSide(); fitTimeline();
+  await buildVideos(); setupLiveControls(); renderSide(); fitTimeline(); if (typeof aiButtons === 'function') aiButtons();
 }
 
 /* ---------------- Añadir / editar botones del panel desde el análisis ---------------- */
@@ -3069,7 +2967,7 @@ function drawZoomBy(f, cx, cy) {
 }
 function buildDrawToolbar() {
   const tb = $('#drawToolbar');
-  tb.innerHTML = `<div class="dt-grip" title="Arrastrá para mover el panel · doble clic: volver a su lugar">⠿⠿⠿ mover ⠿⠿⠿</div><div class="props"><button class="small m-only" id="dwMin" title="Ocultar o mostrar las herramientas">▾ Ocultar</button><button class="small primary" id="dwSave">💾 Guardar dibujo</button><span>Duración <input type="number" id="dwDur" min="0.5" step="0.5" value="${DRAW.duration}"> s</span><button class="small" id="dwUndo" title="Ctrl+Z">↶</button><button class="small" id="dwRedo" title="Ctrl+Y">↷</button><button class="small" id="dwClear">Limpiar</button><button class="small" id="dwPng">📷 PNG</button><span class="dw-zoom" title="Zoom al vídeo completo para llevar la atención a una zona. El dibujo guarda el zoom y al reproducir se acerca solo."><button class="small" id="dwZo">−</button><b id="dwZv">🔍 1x</b><button class="small" id="dwZi">＋</button><button class="small" id="dwZr" title="Ver el vídeo completo">↺</button></span><button class="small" id="dwClose">Cerrar</button><span class="tiny">Ctrl+S guarda</span><button class="small help-q" data-help="dibujar">❓ Guía</button></div>
+  tb.innerHTML = `<div class="dt-grip" title="Arrastrá para mover el panel · doble clic: volver a su lugar">⠿⠿⠿ mover ⠿⠿⠿</div><div class="props"><button class="small primary" id="dwSave">💾 Guardar dibujo</button><span>Duración <input type="number" id="dwDur" min="0.5" step="0.5" value="${DRAW.duration}"> s</span><button class="small" id="dwUndo" title="Ctrl+Z">↶</button><button class="small" id="dwRedo" title="Ctrl+Y">↷</button><button class="small" id="dwClear">Limpiar</button><button class="small" id="dwPng">📷 PNG</button><span class="dw-zoom" title="Zoom al vídeo completo para llevar la atención a una zona. El dibujo guarda el zoom y al reproducir se acerca solo."><button class="small" id="dwZo">−</button><b id="dwZv">🔍 1x</b><button class="small" id="dwZi">＋</button><button class="small" id="dwZr" title="Ver el vídeo completo">↺</button></span><button class="small" id="dwClose">Cerrar</button><span class="tiny">Ctrl+S guarda</span><button class="small help-q" data-help="dibujar">❓ Guía</button></div>
   <div class="tools">${TOOLS.map(([k, ic, t]) => `<button data-tool="${k}" title="${t}" class="${DRAW.tool === k ? 'on' : ''}">${ic}</button>`).join('')}</div>
   <div class="props">${SWATCHES.map(c => `<span data-sw="${c}" style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${c};border:2px solid ${DRAW.color === c ? '#fff' : '#0006'};cursor:pointer"></span>`).join('')}
     <input type="color" id="dwColor" value="${DRAW.color}"> Grosor <input type="range" id="dwWidth" min="1" max="14" value="${DRAW.width}" style="width:70px">
@@ -3094,7 +2992,6 @@ function buildDrawToolbar() {
   $('#dwClear').onclick = () => { if (!DRAW.shapes.length) return; pushUndo(); DRAW.shapes = []; DRAW.sel = null; drawRedraw(); };
   $('#dwSave').onclick = saveDrawing; $('#dwPng').onclick = () => exportSnapshot(true);
   $('#dwClose').onclick = () => exitDrawMode();
-  $('#dwMin').onclick = () => { const m = tb.classList.toggle('min'); $('#dwMin').textContent = m ? '🎨 Herramientas' : '▾ Ocultar'; };
   $('#dwZi').onclick = () => drawZoomBy(1.25); $('#dwZo').onclick = () => drawZoomBy(1 / 1.25); $('#dwZr').onclick = () => { applyViewZoom(null); drawRedraw(); };
   drawZoomLabel();
 }
@@ -3534,6 +3431,8 @@ async function renderDialog(items, name) {
   const evCount = items.filter(i => i.type === 'event').length;
   if (!APP.boards) await loadBoards();
   await loadExportDir();
+  if (typeof aiLoad === 'function') for (const pid of new Set(items.map(i => i.projectId).filter(Boolean))) { const pp = ST.p && ST.p.id === pid ? ST.p : (APP.projects || []).find(x => x.id === pid); if (pp) await aiLoad(pp); }
+  const hasAI = typeof AI !== 'undefined' && items.some(i => i.projectId && AI.cache[i.projectId]);
   const hasBoards = items.some(i => { if (i.type !== 'event') return false; const { ev } = resolveItem(i); return ev && ev.boardId && APP.boards.some(b => b.id === ev.boardId); });
   const fmtSel = SETTINGS.renderFormat === 'webm' || !mimes.mp4 ? 'webm' : 'mp4';
   const dirLabel = () => exportDirLabel();
@@ -3555,6 +3454,7 @@ async function renderDialog(items, name) {
     <label>Calidad</label><select id="rd-q">${Object.entries(QUALITY).map(([k, v]) => `<option value="${k}" ${k === (SETTINGS.renderQuality || 'med') ? 'selected' : ''}>${v.label}</option>`).join('')}</select>
     <label>Fotogramas</label><select id="rd-fps">${[25, 30, 60].map(f => `<option ${f === (SETTINGS.renderFps || 30) ? 'selected' : ''}>${f}</option>`).join('')}</select>
     <label>Tamaño aprox.</label><span id="rd-size" class="tiny" style="padding-top:6px"></span>
+    ${hasAI ? `<label>Cámara</label><select id="rd-follow"><option value="0">Plano completo</option><option value="1" ${AI.follow ? 'selected' : ''}>🎥 Sigue la jugada (IA)</option></select>` : ''}
     <label>Archivos</label><select id="rd-split"><option value="0">Un único vídeo</option><option value="1">Un archivo por jugada</option></select>
     <label>Título de jugada</label><label class="chk"><input type="checkbox" id="rd-title" ${SETTINGS.overlayTitle ? 'checked' : ''}> Mostrar nombre, etiquetas y jugadores</label>
     <label class="rd-tt">Dónde</label><div class="rd-tt"><div class="tpos-grid" id="rd-tpos">${[['tl', '↖'], ['tc', '↑'], ['tr', '↗'], ['ml', '←'], ['', ''], ['mr', '→'], ['bl', '↙'], ['bc', '↓'], ['br', '↘']].map(([k, a]) => k ? `<button type="button" data-tp="${k}" class="${k === (SETTINGS.titlePos || 'tl') ? 'on' : ''}" title="${TPOS_NAMES[k]}">${a}</button>` : '<span class="tpos-mid">vídeo</span>').join('')}</div><span class="tiny" id="rd-tposn" style="margin-left:8px">${TPOS_NAMES[SETTINGS.titlePos || 'tl']}</span></div>
@@ -3575,7 +3475,7 @@ async function renderDialog(items, name) {
   const rs = $('#rd-reset', body); if (rs) rs.onclick = async () => { EXPORT_DIR = null; await DB.del('handles', '__exportDir'); $('#rd-dir', body).innerHTML = dirLabel(); rs.remove(); };
   const opts = await modal({ title: 'Exportar vídeo', body,
     buttons: [{ label: 'Cancelar' }, { label: '🎬 Exportar', cls: 'primary', onClick: async m => {
-      const o = { name: $('#rd-n', m).value || 'video', h: +$('#rd-res', m).value, q: $('#rd-q', m).value, fps: +$('#rd-fps', m).value, fmt: $('#rd-fmt', m).value, split: $('#rd-split', m).value === '1', title: $('#rd-title', m).checked, tpos: ($('[data-tp].on', m) || { dataset: { tp: 'tl' } }).dataset.tp, tsize: +$('#rd-tsize', m).value, tdur: +$('#rd-tdur', m).value, draw: $('#rd-draw', m).checked, notes: $('#rd-notes', m).checked, wm: $('#rd-wm', m).value, audio: $('#rd-audio', m).checked, rate: +$('#rd-rate', m).value, sbs: $('#rd-sbs', m).checked };
+      const o = { name: $('#rd-n', m).value || 'video', h: +$('#rd-res', m).value, q: $('#rd-q', m).value, fps: +$('#rd-fps', m).value, fmt: $('#rd-fmt', m).value, split: $('#rd-split', m).value === '1', follow: !!($('#rd-follow', m) && $('#rd-follow', m).value === '1'), title: $('#rd-title', m).checked, tpos: ($('[data-tp].on', m) || { dataset: { tp: 'tl' } }).dataset.tp, tsize: +$('#rd-tsize', m).value, tdur: +$('#rd-tdur', m).value, draw: $('#rd-draw', m).checked, notes: $('#rd-notes', m).checked, wm: $('#rd-wm', m).value, audio: $('#rd-audio', m).checked, rate: +$('#rd-rate', m).value, sbs: $('#rd-sbs', m).checked };
       const ask = $('#rd-ask', m);
       if (ask) { SETTINGS.askExportDir = ask.checked;
         if (ask.checked) { const h = await chooseExportDir(); if (!h) { toast('Elegí la carpeta donde guardar el vídeo (o destildá "Preguntar dónde guardar")', 'warn'); return false; } $('#rd-dir', m).innerHTML = dirLabel(); } }
@@ -3693,6 +3593,7 @@ async function runRender(items, o, mime) {
     vid.currentTime = startAt + off; await once(vid, 'seeked', 8000).catch(() => { });
     const lb = o.sbs && ev.boardId && (APP.boards || []).find(x => x.id === ev.boardId);
     if (lb) { const { W: bw, H: bh } = boardSize(lb); const cv2 = document.createElement('canvas'); cv2.width = bw; cv2.height = bh; SB = { b: lb, cv: cv2, ctx: cv2.getContext('2d'), w: bw, h: bh, total: boardDuration(lb), t0: performance.now() }; } else SB = null;
+    if (o.follow) aiExportCrop(vid, p, vid.currentTime - off);
     drawBase(vid, lbl);
     if (curRec && curRec.state === 'paused') curRec.resume();
     const pending = o.draw ? [...allDraw].sort((a, b) => a.time - b.time) : [];
@@ -3713,7 +3614,8 @@ async function runRender(items, o, mime) {
       if (!range) { const want = evRateAt(ev, t, o.rate); if (Math.abs(vid.playbackRate - want) > 0.001) vid.playbackRate = want; }
       if (!range && rp) rp(clamp((t - startAt) / Math.max(0.1, stopAt - startAt), 0, 1));
       if (range) setP(`Exportando ${fmt(t, false)} / ${fmt(range.to, false)}…`, clamp((t - range.from) / Math.max(1, range.to - range.from), 0, 1));
-      drawBase(vid, lbl);
+      if (o.follow) aiExportCrop(vid, p, vid.currentTime - off);
+    drawBase(vid, lbl);
       await new Promise(r => { let done = false; const fin = () => { if (!done) { done = true; r(); } }; if (vid.requestVideoFrameCallback) vid.requestVideoFrameCallback(fin); setTimeout(fin, 120); });
       await sleep(0);
     }
@@ -5212,13 +5114,10 @@ function backupSettingsHTML() {
   return `<h3>Copia de seguridad automática</h3>
   <div class="card" style="max-width:720px"><p class="muted" style="margin:0">Elegí una carpeta (idealmente sincronizada con Google Drive, OneDrive o Dropbox) y ATFAMatch guardará ahí una copia diaria de todos tus proyectos, paneles, equipos, playlists, pizarras y sesiones (se conservan las últimas 14). Los vídeos no se copian.</p>
   <p id="bkStatus" class="tiny">${backupStatusText()}</p>
-  ${WEB && !HAS_DIR ? `<p class="tiny" style="color:#ffd77a">En el celular el navegador no deja elegir carpeta: descargá una copia de vez en cuando con <b>📥 Descargar copia</b> y guardala en Drive o mandatela por WhatsApp. Para restaurarla usá <b>Restaurar copia…</b>.</p>
-  <div class="row" style="margin-bottom:6px"><button class="primary" id="bkDl">📥 Descargar copia de todo</button></div>` : ''}
   <div class="row"><button class="primary" id="bkDir">📁 ${SETTINGS.backupOn ? 'Cambiar carpeta' : 'Elegir carpeta y activar'}</button><button id="bkNow" ${SETTINGS.backupOn ? '' : 'disabled'}>Hacer copia ahora</button>${SETTINGS.backupOn ? '<button class="danger" id="bkOff">Desactivar</button>' : ''}<button id="bkRestore">Restaurar desde una copia…</button></div></div>`;
 }
 function bindBackupSettings() {
   $('#bkDir').onclick = async () => { await chooseBackupDir(); renderSettings(); };
-  const dl = $('#bkDl'); if (dl) dl.onclick = () => { download(`ATFAMatch-copia-${new Date().toISOString().slice(0, 10)}.json`, backupPayload(), 'application/json'); toast('Copia descargada'); };
   const n = $('#bkNow'); if (n) n.onclick = () => backupNow(true, false);
   const o = $('#bkOff'); if (o) o.onclick = async () => { SETTINGS.backupOn = false; await saveSettings(); renderSettings(); toast('Copia automática desactivada'); };
   $('#bkRestore').onclick = async () => {
@@ -5911,6 +5810,33 @@ const GUIDES = {
     <p><b>📷 PNG</b> (imagen del paso actual), <b>🎬 Vídeo</b> (la animación, se guarda en tu carpeta de exportación), <b>🖨 PDF</b>, <b>⇩ Archivo</b> (para pasarla a otro), <b>＋ A playlist</b>.</p>
     <h4>Desde el vídeo a la pizarra</h4>
     <p>Dentro de un partido, <b>clic derecho sobre el vídeo → “Pasar a la pizarra táctica”</b> (o el botón 🧩 A pizarra): crea una pizarra con la imagen de ese momento de fondo para que dibujes encima. Queda <b>vinculada</b> a la jugada y puede salir al lado en el vídeo exportado (pantalla dividida).</p>` },
+
+  ia: { icon: '🤖', title: 'IA: jugadores, equipos, seguimiento, radar y transmisión (beta)', html: `
+    <p>Todo funciona <b>en tu PC, sin internet y gratis</b>. Hay dos niveles:</p>
+    <table class="grid g-table"><tbody>
+      <tr><td><b>Cualquier cámara</b><br><span class="tiny">transmisiones con zoom, cámara en mano</span></td><td>La <b>IA entrenada</b> (YOLOX) reconoce <b>jugadores</b> y los separa en <b>equipos</b> por la camiseta. Con <b>👁 Ver detecciones</b> ves los recuadros sobre el vídeo. Para transmisiones usá también <a data-help="destacados">⭐ Destacados</a>.</td></tr>
+      <tr><td><b>Cámara fija y alta</b><br><span class="tiny">trípode o mástil, gran angular</span></td><td>Además: <b>🎥 cámara que sigue la jugada</b>, <b>📐 calibrar</b> → <b>🗺 radar 2D</b> y <b>🔥 mapas de calor</b>.</td></tr></tbody></table>
+    ${WARN('Si la cámara se mueve (paneo o zoom), la app lo detecta y <b>no inventa datos</b>: muestra jugadores y equipos, pero no radar, mapas de calor ni seguimiento, porque no se puede saber qué parte de la cancha se ve.')}
+    <h4>Con vídeo grabado</h4>
+    <p>Botón <b>🤖 IA</b> → <b>Analizar el partido</b>. Con placa de video tarda menos que el partido; sin placa, más (podés cancelar y se guarda lo hecho). Después revisá los <b>equipos</b>: si la IA los confundió, cambialos en la misma ventana.</p>
+    <h4>En vivo</h4>
+    <p>Análisis en vivo → <b>🤖 IA en vivo → Encender</b>. Arriba del vídeo ves cuántos jugadores detecta y si la cámara se está moviendo. Mientras grabás, lo detectado se guarda con el vídeo.</p>
+    <h4>Cómo grabar para tener todo (por ejemplo con un iPhone)</h4>
+    <ul><li>Lente <b>0,5x</b>, celular <b>horizontal</b>, a <b>4–6 m de altura</b> en la mitad de la cancha, <b>sin moverlo</b>.</li>
+      <li>Ajustes → Cámara → Formatos → <b>Más compatible</b>; 4K o 1080p a 30 fps. Bloqueo AE/AF, modo avión y power bank.</li></ul>
+    <h4>📐 Calibrar, 🗺 radar y 🔥 mapas de calor (cámara fija)</h4>
+    <p>Marcá en la imagen al menos 4 puntos conocidos de la cancha (esquinas, mitad, círculo, áreas) y escribí las medidas. Las líneas celestes tienen que coincidir con las reales.</p>
+    <h4>📺 Transmitir</h4>
+    <p><b>📺 Transmitir</b> abre una ventana limpia con imagen, marcador y reloj. Capturala con <b>OBS</b> (Captura de ventana) y emití a YouTube, Facebook o Twitch.</p>` },
+  destacados: { icon: '⭐', title: 'Momentos destacados automáticos', html: `
+    <p>La app <b>escucha</b> el partido y busca las <b>repeticiones</b> para proponerte las jugadas importantes. Funciona con <b>cualquier vídeo</b> (transmisiones, cámara en mano o fija).</p>
+    <ul><li><b>🔊 Grito</b>: el volumen del relato o del público sube mucho respecto de lo normal de ese momento → suele ser un tiro, una ocasión o un gol.</li>
+      <li><b>🔁 Repetición</b>: la transmisión repite la jugada → pasó algo importante unos segundos antes.</li></ul>
+    <h4>Cómo se usa</h4>
+    <ol><li>Botón <b>⭐ Destacados</b> → <b>Buscar momentos destacados</b>. Recorre el vídeo a 4x (90 min ≈ 20-25 min). Dejá la ventana visible.</li>
+      <li>Revisá la lista: <b>▶</b> muestra cada momento, <b>✕</b> lo descarta. La barra indica qué tan fuerte fue.</li>
+      <li>Tildá los buenos y: <b>✔ Crear jugadas</b> (como “⭐ Momento destacado” o como una categoría tuya, por ejemplo Gol), <b>▶ Ver seguidos</b> o <b>🎬 Exportar resumen</b> (un vídeo con todos).</li></ul>
+    ${TIP('Con vídeos sin relato (cámara propia, sin público) el sonido ayuda menos: ahí sirve más etiquetar en vivo o usar la IA de jugadores.')}` },
 
   entrenamientos: { icon: '🏃', title: 'Entrenamientos: planificación, asistencia y grabaciones', html: `
     <p>En la pestaña <b>🏃 Entrenamientos</b> cada entrenamiento junta todo en un lugar:</p>
@@ -7151,6 +7077,1135 @@ function exFloat(refresh = false) {
   $('[data-exs]', box).onclick = () => box.classList.toggle('big');
 }
 
+/* ============ ⭐ Momentos destacados automáticos ============
+   Funciona con cualquier vídeo, también transmisiones con zoom y cámara en mano:
+   - 🔊 Sonido: cuando el relator o la gente gritan (subida fuerte de volumen respecto de lo normal de ese momento).
+   - 🔁 Repeticiones: después de una jugada importante la TV la repite (detección de cortinas y cortes).
+   Se recorre el vídeo una sola vez a 4x (más rápido el navegador ya silencia el sonido y no se podría medir).
+   Resultado: lista de posibles jugadas importantes para confirmar, crear como jugadas, exportar o mandar a una lista. */
+const HL = { busy: false };
+
+async function hlScan(p, onProg, isCancelled) {
+  const url = await urlForCam(p, ST.mainCam || 0); if (!url) throw new Error('Falta el vídeo');
+  const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.src = url; v.muted = false; v.volume = 1;
+  await once(v, 'loadedmetadata', 15000); const dur = v.duration; if (!isFinite(dur) || dur <= 0) throw new Error('No se pudo leer la duración del vídeo');
+  // sonido: el vídeo va a un analizador y de ahí a un volumen 0 (no se escucha nada)
+  const ac = new AudioContext(); try { await ac.resume(); } catch (e) { }
+  const src = ac.createMediaElementSource(v); const an = ac.createAnalyser(); an.fftSize = 2048; const g = ac.createGain(); g.gain.value = 0;
+  src.connect(an); an.connect(g); g.connect(ac.destination);
+  const buf = new Float32Array(an.fftSize);
+  const BIN = 0.5; const nb = Math.ceil(dur / BIN) + 1; const loud = new Float32Array(nb).fill(NaN);
+  // imágenes chicas para detectar cortes y repeticiones (si todavía no se analizaron)
+  const needShots = !p.shots; const W = 64, H = 36; const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const samples = []; let lastS = -1;
+  v.currentTime = 0; await once(v, 'seeked', 8000).catch(() => { });
+  try { v.playbackRate = 4; } catch (e) { }
+  await v.play().catch(e => { throw new Error('el navegador no dejó reproducir el vídeo: ' + e.message); });
+  const t0 = performance.now(); let heardAny = false;
+  await new Promise(res => {
+    let stallT = performance.now(), lt = 0;
+    const fin = () => { clearInterval(iv); res(); };
+    const iv = setInterval(() => {
+      if (isCancelled() || v.ended || v.currentTime >= dur - 0.05) return fin();
+      const t = v.currentTime;
+      an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      const db = 10 * Math.log10(s / buf.length + 1e-10); if (db > -80) heardAny = true;
+      const k = Math.floor(t / BIN); if (!(loud[k] >= db)) loud[k] = db;
+      if (needShots && t - lastS >= 0.38) { lastS = t; try { ctx.drawImage(v, 0, 0, W, H); const f = frameFeatures(ctx, W, H); samples.push({ t, ...f }); } catch (e) { } }
+      if (t !== lt) { lt = t; stallT = performance.now(); } else if (performance.now() - stallT > 8000) { v.play().catch(() => { }); if (performance.now() - stallT > 20000) fin(); }
+      const el = (performance.now() - t0) / 1000, frac = t / dur; const left = frac > 0.02 ? el / frac * (1 - frac) : 0;
+      onProg(frac, `Escuchando y mirando el partido · ${fmt(t, false)} de ${fmt(dur, false)}${left ? ' · faltan ~' + Math.ceil(left / 60) + ' min' : ''}`);
+    }, 40);
+  });
+  v.pause(); try { src.disconnect(); ac.close(); } catch (e) { } v.removeAttribute('src'); v.load();
+  if (needShots && samples.length > 10) { const r = classifyShots(samples, dur, 'med'); p.shots = { cam: (p.cameras[0] || {}).id, at: Date.now(), sens: 'med', segs: r.segs, on: false, skip: { play: false, close: true, replay: true }, cuts: r.cuts, wipes: r.wipes }; }
+  // rellenar huecos
+  // rellenar huecos (si el análisis se atrasó) con el valor MÁS BAJO de los vecinos, para no inventar gritos largos
+  for (let i = 0; i < nb; i++) if (isNaN(loud[i])) { let a = i - 1; while (a >= 0 && isNaN(loud[a])) a--; let b = i + 1; while (b < nb && isNaN(loud[b])) b++; const v = Math.min(a >= 0 ? loud[a] : Infinity, b < nb ? loud[b] : Infinity); for (let k = i; k < b; k++) loud[k] = isFinite(v) ? v : -60; i = b - 1; }
+  return { dur, loud, BIN, heard: heardAny, partial: isCancelled() };
+}
+
+/** Busca los momentos: subidas de volumen + repeticiones */
+function hlFind(p, scan) {
+  const { loud, BIN, dur } = scan; const n = loud.length;
+  // nivel "normal" de cada momento: mediana de ±45 s (los gritos se destacan sobre eso)
+  const half = Math.round(45 / BIN); const base = new Float32Array(n); const win = [];
+  for (let i = 0; i < n; i += 4) { const a = Math.max(0, i - half), b = Math.min(n, i + half); const arr = Array.from(loud.slice(a, b)).sort((x, y) => x - y); const m = arr[arr.length >> 1]; for (let j = i; j < Math.min(n, i + 4); j++) base[j] = m; }
+  const ex = Array.from(loud, (x, i) => x - base[i]);
+  // umbral adaptativo: los picos tienen que superar lo habitual del partido
+  const sorted = ex.filter(x => isFinite(x)).sort((a, b) => a - b); const p90 = sorted[Math.floor(sorted.length * 0.9)] || 3; const thr = Math.max(4, p90 + 1.5);
+  const cands = [];
+  if (scan.heard) for (let i = 0; i < n; i++) {
+    if (!(ex[i] > thr)) continue; let j = i; let peak = ex[i];
+    while (j + 1 < n && ex[j + 1] > thr - 2) { j++; peak = Math.max(peak, ex[j]); }
+    const s = i * BIN, e = (j + 1) * BIN; if (e - s >= 1.5) cands.push({ t: s, s: Math.max(0, s - 9), e: Math.min(dur, e + 4), score: peak * Math.sqrt(e - s), why: ['🔊'] });
+    i = j;
+  }
+  // repeticiones: la jugada pasó justo antes
+  const reps = ((p.shots && p.shots.segs) || []).filter(x => x.k === 'replay');
+  for (const r of reps) {
+    const near = cands.find(c => r.s - c.t >= -2 && r.s - c.t <= 45);
+    if (near) { near.score += 8; if (!near.why.includes('🔁')) near.why.push('🔁'); }
+    else cands.push({ t: Math.max(0, r.s - 10), s: Math.max(0, r.s - 16), e: r.s, score: 6, why: ['🔁'] });
+  }
+  // juntar los que están a menos de 15 s
+  cands.sort((a, b) => a.t - b.t); const out = [];
+  for (const c of cands) { const l = out[out.length - 1]; if (l && c.s - l.e < 15) { l.e = Math.max(l.e, c.e); l.score += c.score * 0.6; c.why.forEach(w => { if (!l.why.includes(w)) l.why.push(w); }); } else out.push({ ...c }); }
+  const max = Math.max(8, Math.round(dur / 150));
+  return out.sort((a, b) => b.score - a.score).slice(0, max).sort((a, b) => a.t - b.t).map(c => ({ id: uid(), t: +c.t.toFixed(1), s: +c.s.toFixed(1), e: +c.e.toFixed(1), score: +c.score.toFixed(1), why: c.why, ok: null }));
+}
+
+async function hlDialog() {
+  const p = ST.p; if (!p || !isFileMode()) return toast('Esta función necesita el vídeo del partido (grabado o ya finalizado el vivo)', 'warn');
+  const body = document.createElement('div');
+  const draw = () => {
+    const H = p.highlights; const L = H ? H.list : [];
+    const mx = Math.max(1, ...L.map(x => x.score));
+    body.innerHTML = `<p>La app <b>escucha</b> el partido (cuando el relator o la gente gritan suele haber un tiro, una ocasión o un gol) y busca las <b>repeticiones</b> de la transmisión. Te propone los momentos para que los confirmes. Funciona con <b>cualquier vídeo</b>: transmisiones con zoom, cámara en mano o cámara fija.</p>
+      ${H ? `${!H.heard ? '<p class="ai-warn">🔇 El vídeo no tiene sonido (o está muy bajo): solo se usaron las repeticiones.</p>' : ''}
+        <div class="row" style="margin-bottom:6px"><b class="grow">${L.length} momento(s)${H.partial ? ' (análisis parcial)' : ''}</b><label class="chk tiny"><input type="checkbox" id="hlAll"> Seleccionar todos</label></div>
+        <div class="hl-list">${L.map((x, i) => `<div class="hl-row ${x.ok === false ? 'off' : ''}"><input type="checkbox" data-hs="${i}" ${x.sel ? 'checked' : ''}><button class="small" data-hp="${i}" title="Ver">▶</button><b>${fmt(x.t, false)}</b>
+          <span class="hl-bar"><span style="width:${Math.round(x.score / mx * 100)}%"></span></span><span class="tiny">${x.why.map(w => w === '🔊' ? '🔊 grito' : '🔁 repetición').join(' + ')} · ${Math.round(x.e - x.s)} s</span>
+          <button class="small ghost" data-hx="${i}" title="No es nada: descartar">✕</button></div>`).join('') || '<p class="muted">No se encontraron momentos destacados.</p>'}</div>
+        ${L.length ? `<div class="row" style="margin-top:8px;flex-wrap:wrap"><select id="hlCat"><option value="__new">Como jugada: “⭐ Momento destacado”</option>${p.dashboard.buttons.filter(b => ['event', 'score'].includes(b.type)).map(b => `<option value="${b.id}">Como jugada: ${esc(b.name)}</option>`).join('')}</select>
+          <button class="primary" id="hlMake">✔ Crear jugadas con los seleccionados</button><button id="hlPlay">▶ Ver seguidos</button><button id="hlExp">🎬 Exportar resumen</button></div>` : ''}` : ''}
+      <div class="row" style="margin-top:10px"><button class="${H ? '' : 'primary'}" id="hlRun">${H ? '↻ Volver a buscar' : '🔍 Buscar momentos destacados'}</button><span class="tiny">Recorre el vídeo a 4x: un partido de 90 min tarda unos 20-25 min. Dejá esta ventana visible.</span></div>`;
+    const sel = () => (p.highlights ? p.highlights.list : []).filter(x => x.sel && x.ok !== false);
+    $('#hlRun', body).onclick = async () => { await hlRun(); draw(); };
+    $$('[data-hs]', body).forEach(c => c.onchange = () => { L[+c.dataset.hs].sel = c.checked; markDirty(); });
+    const all = $('#hlAll', body); if (all) all.onchange = () => { L.forEach(x => { if (x.ok !== false) x.sel = all.checked; }); draw(); };
+    $$('[data-hp]', body).forEach(b => b.onclick = () => { const x = L[+b.dataset.hp]; closeTopModalSoon(); setTimeout(() => playRange(x.s, x.e), 60); });
+    $$('[data-hx]', body).forEach(b => b.onclick = () => { const x = L[+b.dataset.hx]; x.ok = x.ok === false ? null : false; x.sel = false; markDirty(); draw(); });
+    const mk = $('#hlMake', body); if (mk) mk.onclick = () => { const n = hlCreate(sel(), $('#hlCat', body).value); if (n) toast(`✔ ${n} jugada(s) creadas`); draw(); };
+    const pl = $('#hlPlay', body); if (pl) pl.onclick = () => { const s = sel().length ? sel() : L.filter(x => x.ok !== false); if (!s.length) return; closeTopModalSoon(); setTimeout(() => playRanges(s), 60); };
+    const ex = $('#hlExp', body); if (ex) ex.onclick = () => { const s = sel().length ? sel() : L.filter(x => x.ok !== false); if (!s.length) return; renderDialog(s.map(x => ({ type: 'range', projectId: p.id, from: x.s, to: x.e, name: '⭐ ' + fmt(x.t, false) })), p.name + ' - resumen'); };
+  };
+  draw();
+  await modal({ title: '⭐ Momentos destacados automáticos', help: 'destacados', wide: true, body, buttons: [{ label: 'Cerrar', cls: 'primary' }] });
+}
+function closeTopModalSoon() { const m = [...document.querySelectorAll('#modalRoot .modal')].pop(); if (m && m.close) m.close(null); }
+/** Reproduce varios tramos seguidos (se corta con pausa) */
+function playRanges(list) {
+  let i = 0; const go = () => { if (i >= list.length) { pause(); toast('Fin de los momentos destacados'); return; } const x = list[i]; cancelEvPlay(); seek(x.s); play(); toast(`⭐ ${i + 1}/${list.length} · ${fmt(x.t, false)}`);
+    const chk = () => { if (!isPlaying()) return; if (getTime() >= x.e) { i++; go(); return; } requestAnimationFrame(chk); }; setTimeout(() => requestAnimationFrame(chk), 300); };
+  go();
+}
+function playRange(s, e) { cancelEvPlay(); seek(s); play(); const stop = () => { if (getTime() >= e) { pause(); return; } if (isPlaying()) requestAnimationFrame(stop); }; requestAnimationFrame(stop); }
+async function hlRun() {
+  const p = ST.p; let cancelled = false; pause();
+  const prog = document.createElement('div'); prog.innerHTML = '<p id="hl-t">Preparando…</p><div class="progress"><div id="hl-b"></div></div><p class="tiny">No minimices la ventana. Si cancelás, se usa lo analizado hasta ahí.</p>';
+  const mp = modal({ title: '⭐ Buscando momentos destacados…', body: prog, sticky: true, noHelp: true, buttons: [{ label: 'Cancelar y usar lo hecho', cls: 'danger', onClick: () => { cancelled = true; return false; } }] });
+  mp.then(() => { cancelled = true; });
+  HL.busy = true; window.__busy = true;
+  try {
+    const scan = await hlScan(p, (f, msg) => { const b = $('#hl-b'); if (b) b.style.width = (f * 100).toFixed(1) + '%'; const t = $('#hl-t'); if (t) t.textContent = msg; }, () => cancelled);
+    const list = hlFind(p, scan);
+    p.highlights = { at: Date.now(), heard: scan.heard, partial: scan.partial, list }; markDirty(); if (p.shots) { resizeTimeline(); refreshShotsBtn(); }
+    toast(`⭐ ${list.length} momento(s) destacados encontrados`);
+  } catch (e) { toast('No se pudo analizar: ' + e.message, 'bad'); }
+  finally { HL.busy = false; window.__busy = false; const m = prog.closest('.modal'); if (m) m.close(true); }
+}
+/** Crea jugadas a partir de los momentos elegidos */
+function hlCreate(list, catId) {
+  const p = ST.p; if (!list.length) { toast('Tildá los momentos que querés crear', 'warn'); return 0; }
+  let b = p.dashboard.buttons.find(x => x.id === catId);
+  if (!b) { b = p.dashboard.buttons.find(x => x.name === '⭐ Momento destacado'); if (!b) { b = typeof placeNewButton === 'function' ? placeNewButton(p, mkBtn('event', '⭐ Momento destacado', '#f472b6', 0, 0)) : mkBtn('event', '⭐ Momento destacado', '#f472b6', 0, 0); p.dashboard.buttons.push(b); } }
+  let n = 0;
+  for (const x of list) {
+    if (x.done) continue;
+    p.events.push({ id: uid(), catId: b.id, kind: b.type === 'score' ? 'score' : 'event', name: b.name, color: b.color, start: x.s, stop: x.e, eventTime: x.t, tags: x.why.map(w => ({ group: 'Automático', value: w === '🔊' ? 'Grito' : 'Repetición' })), team: null, players: [], pos: null, notes: '', drawings: [], period: p.period, created: Date.now(), ...(b.type === 'score' ? { points: b.points ?? 1 } : {}) });
+    x.done = true; n++;
+  }
+  markDirty(); renderDashboardView(); renderSide(); resizeTimeline(); renderScore(); return n;
+}
+
+/* ============ 🤖 Detector YOLOX (IA entrenada, licencia Apache 2.0) ============
+   Reconoce personas y pelota en cada cuadro, aunque la cámara se mueva o haga zoom (transmisiones, cámara en mano).
+   El modelo (yolox_s.onnx, 640x640) y el motor (onnxruntime-web) vienen con el instalador en {app}\ai y los sirve
+   el servicio local (http://127.0.0.1:8090/ai/...). Usa la placa de video (WebGPU) si existe; si no, el procesador. */
+const YX = { session: null, loading: null, ep: '', S: 640, cv: null, ctx: null, err: '' };
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('no se pudo cargar ' + src)); document.head.appendChild(s); }); }
+async function yoloAvailable() { if (YX.session) return true; const j = await localSrv('/api/ping', 1500); return !!(j && j.app === 'atfamatch-banco' && (j.version || 0) >= 5 && j.ai); }
+async function yoloLoad(onMsg = () => { }) {
+  if (YX.session) return YX.session; if (YX.loading) return YX.loading;
+  YX.loading = (async () => {
+    const j = await localSrv('/api/ping', 2500);
+    if (!j || !j.ai) throw new Error('no se encontró el modelo de IA (reinstalá la versión Beta IA)');
+    const base = LOCALSRV + '/ai/';
+    onMsg('Cargando el motor de IA…');
+    if (!window.ort) await loadScript(base + 'ort.all.min.js');
+    ort.env.wasm.wasmPaths = base; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;
+    // con placa de video: modelo mediano (ve más jugadores); sin placa: el chico (más rápido)
+    let gpu = false; try { gpu = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch (e) { }
+    const plan = (gpu ? [['webgpu', 'yolox_m.onnx'], ['webgpu', 'yolox_s.onnx']] : []).concat([['wasm', 'yolox_s.onnx']]); if (YX.force) plan.unshift(YX.force);
+    let last = null;
+    for (const [ep, file] of plan) {
+      let ses = null;
+      try {
+        onMsg(ep === 'webgpu' ? 'Preparando la placa de video (la primera vez tarda un poco)…' : 'Preparando el procesador…');
+        const rs = await fetch(base + file); if (!rs.ok) throw new Error('falta ' + file); const buf = await rs.arrayBuffer();
+        ses = await ort.InferenceSession.create(buf, { executionProviders: [ep], graphOptimizationLevel: 'all' });
+        // prueba: si la placa devuelve valores inválidos o falla, pasar al siguiente
+        const o = (await ses.run({ [ses.inputNames[0]]: new ort.Tensor('float32', new Float32Array(3 * YX.S * YX.S).fill(114), [1, 3, YX.S, YX.S]) }))[ses.outputNames[0]]; if (o.data.length !== 8400 * 85 || !isFinite(o.data[4]) || !isFinite(o.data[8399 * 85 + 5])) throw new Error('resultado inválido');
+        YX.session = ses; YX.ep = ep; YX.model = file.includes('_m') ? 'mediano' : 'chico'; break;
+      } catch (e) { last = e; console.warn('YOLOX', ep, file, e); try { ses && ses.release && ses.release(); } catch (e2) { } }
+    }
+    if (!YX.session) throw new Error('no se pudo iniciar el modelo: ' + (last && last.message));
+    YX.cv = document.createElement('canvas'); YX.cv.width = YX.cv.height = YX.S; YX.ctx = YX.cv.getContext('2d', { willReadFrequently: true });
+    return YX.session;
+  })();
+  try { return await YX.loading; } catch (e) { YX.err = e.message; throw e; } finally { if (!YX.session) YX.loading = null; }
+}
+/** Detecta en una imagen (video, canvas o ImageBitmap). Devuelve {dets:[x,y(pie),w,h,r,g,b]..., ball:[x,y]|null} en píxeles de W×H */
+async function yoloDetect(src, srcW, srcH, W, H) {
+  const S = YX.S, ctx = YX.ctx; const r = Math.min(S / srcW, S / srcH); const dw = Math.round(srcW * r), dh = Math.round(srcH * r);
+  ctx.fillStyle = 'rgb(114,114,114)'; ctx.fillRect(0, 0, S, S); ctx.drawImage(src, 0, 0, dw, dh);
+  const px = ctx.getImageData(0, 0, S, S).data; const n = S * S; const inp = new Float32Array(3 * n);
+  for (let i = 0; i < n; i++) { inp[i] = px[i * 4 + 2]; inp[n + i] = px[i * 4 + 1]; inp[2 * n + i] = px[i * 4]; } // BGR, 0-255
+  const feeds = {}; feeds[YX.session.inputNames[0]] = new ort.Tensor('float32', inp, [1, 3, S, S]);
+  const out = (await YX.session.run(feeds))[YX.session.outputNames[0]].data;
+  const P = [], B = []; let k = 0;
+  for (const st of [8, 16, 32]) {
+    const g = S / st;
+    for (let gy = 0; gy < g; gy++) for (let gx = 0; gx < g; gx++, k++) {
+      const o = k * 85; const obj = out[o + 4]; if (obj < 0.05) continue;
+      const sp = obj * out[o + 5], sb = obj * out[o + 5 + 32];
+      if (sp < 0.3 && sb < 0.15) continue;
+      const cx = (out[o] + gx) * st, cy = (out[o + 1] + gy) * st, w = Math.exp(out[o + 2]) * st, h = Math.exp(out[o + 3]) * st;
+      if (sp >= 0.3) P.push([cx - w / 2, cy - h / 2, w, h, sp]); else if (sb >= 0.15) B.push([cx - w / 2, cy - h / 2, w, h, sb]);
+    }
+  }
+  const nms = (L, th) => { L.sort((a, b) => b[4] - a[4]); const keep = []; for (const a of L) { if (keep.every(b => yoloIoU(a, b) < th)) keep.push(a); } return keep; };
+  const kx = W / (srcW * r), ky = H / (srcH * r);
+  const dets = [];
+  for (const [x, y, w, h] of nms(P, 0.45)) {
+    if (x + w / 2 > dw || y + h / 2 > dh) continue; // en el relleno gris
+    // color de camiseta: franja 22–55% de la altura, sin los píxeles de césped
+    // mediana por canal (más robusta que el promedio: ignora brazos, fondo y alambrado)
+    const RR = [], GG = [], BB = []; const x0 = Math.max(0, Math.round(x + w * 0.28)), x1 = Math.min(dw - 1, Math.round(x + w * 0.72)), y0 = Math.max(0, Math.round(y + h * 0.2)), y1 = Math.min(dh - 1, Math.round(y + h * 0.5));
+    for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) { const i = (yy * S + xx) * 4; const R = px[i], G = px[i + 1], Bc = px[i + 2]; if (G > R * 1.08 && G > Bc * 1.05) continue; RR.push(R); GG.push(G); BB.push(Bc); }
+    const med = a => { if (!a.length) return 128; a.sort((p, q) => p - q); return a[a.length >> 1]; };
+    dets.push(Math.round((x + w / 2) * kx), Math.round((y + h) * ky), Math.max(1, Math.round(w * kx)), Math.max(1, Math.round(h * ky)), med(RR), med(GG), med(BB));
+  }
+  const bb = nms(B, 0.3)[0]; const ball = bb ? [Math.round((bb[0] + bb[2] / 2) * kx), Math.round((bb[1] + bb[3]) * ky)] : null;
+  return { dets, ball };
+}
+function yoloIoU(a, b) { const x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[1]), x2 = Math.min(a[0] + a[2], b[0] + b[2]), y2 = Math.min(a[1] + a[3], b[1] + b[3]); const i = Math.max(0, x2 - x1) * Math.max(0, y2 - y1); return i / (a[2] * a[3] + b[2] * b[3] - i + 1e-6); }
+
+/* ============ 🤖 Detección mejorada (beta 7) ============
+   1) Mira el cuadro completo Y por sectores con más zoom: así ve también a los jugadores chicos del fondo.
+   2) Busca dónde está el césped y descarta público, carteles y banco (posición de los pies + tamaño según la perspectiva).
+   3) Separa equipos comparando el color de camiseta como lo ve el ojo (espacio LAB); árbitros y arqueros quedan aparte.
+   4) Sigue a cada jugador y a la pelota de un cuadro al otro: rellena huecos, saca apariciones sueltas y no cambia de equipo. */
+const AI2 = { STEP: 0.2, GRIDS: { rapida: [1, 1], buena: [2, 1], maxima: [3, 2] } };
+function ai2Grid(q, w) { if (AI2.GRIDS[q]) return AI2.GRIDS[q]; return w >= 1600 ? [3, 2] : w >= 700 ? [2, 1] : [1, 1]; }
+/** Una pasada del modelo sobre un rectángulo de la imagen. Cajas en píxeles de la imagen original. */
+async function ai2Tile(cv, x, y, w, h, tp, tb) {
+  const S = YX.S, ctx = YX.ctx, r = Math.min(S / w, S / h), dw = Math.round(w * r), dh = Math.round(h * r);
+  ctx.fillStyle = 'rgb(114,114,114)'; ctx.fillRect(0, 0, S, S); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(cv, x, y, w, h, 0, 0, dw, dh);
+  const px = ctx.getImageData(0, 0, S, S).data, n = S * S, inp = YX.inp || (YX.inp = new Float32Array(3 * n));
+  for (let i = 0, j = 0; i < n; i++, j += 4) { inp[i] = px[j + 2]; inp[n + i] = px[j + 1]; inp[2 * n + i] = px[j]; }
+  const T = new ort.Tensor('float32', inp, [1, 3, S, S]); const res = await YX.session.run({ [YX.session.inputNames[0]]: T }); const ot = res[YX.session.outputNames[0]]; const out = ot.data;
+  const P = [], B = []; let k = 0; const e = 4;
+  for (const st of [8, 16, 32]) { const g = S / st;
+    for (let gy = 0; gy < g; gy++) for (let gx = 0; gx < g; gx++, k++) {
+      const o = k * 85, obj = out[o + 4]; if (obj < 0.05) continue; const sp = obj * out[o + 5], sb = obj * out[o + 37]; if (sp <= tp && sb <= tb) continue;
+      const cx = (out[o] + gx) * st, cy = (out[o + 1] + gy) * st, bw = Math.exp(out[o + 2]) * st, bh = Math.exp(out[o + 3]) * st;
+      const X = (cx - bw / 2) / r, Y = (cy - bh / 2) / r, Bw = bw / r, Bh = bh / r;
+      // cortado por el borde de un sector: lo ve entero el sector vecino
+      if ((x > 0 && X < e) || (y > 0 && Y < e) || (x + w < cv.width - 2 && X + Bw > w - e) || (y + h < cv.height - 2 && Y + Bh > h - e)) continue;
+      if (sp > tp) P.push([X + x, Y + y, Bw, Bh, sp]); if (sb > tb) B.push([X + x, Y + y, Bw, Bh, sb]);
+    } }
+  if (ot.dispose) ot.dispose();
+  return { P, B };
+}
+function ai2Nms(L, th) { L.sort((a, b) => b[4] - a[4]); const keep = []; for (const a of L) if (keep.every(b => yoloIoU(a, b) < th && !ai2Inside(a, b))) keep.push(a); return keep; }
+/** a es un pedazo de b (medio cuerpo detectado dentro de otra caja) */
+function ai2Inside(a, b) { const w = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]), h = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]); if (w <= 0 || h <= 0) return false; const A = a[2] * a[3], B = b[2] * b[3], c = w * h / Math.min(A, B); if (c > 0.85 && A < 0.6 * B && a[3] < 0.75 * b[3]) return true;
+  // misma persona partida: mismo eje y misma cabeza (o mismos pies)
+  const H = Math.max(a[3], b[3]), ax = Math.abs(a[0] + a[2] / 2 - b[0] - b[2] / 2) < 0.28 * Math.min(a[2], b[2]); return c > 0.7 && ax && (Math.abs(a[1] - b[1]) < 0.15 * H || Math.abs(a[1] + a[3] - b[1] - b[3]) < 0.1 * H); }
+const ai2IsGreen = (r, g, b) => { const mx = g; if (g < r || g < b || mx <= 30) { if (!(r >= g && g > b)) return false; const s = (r - b) / r, h = 30 * (g - b) / (r - b); return r > 30 && h > 28 && s > 0.196; } const mn = Math.min(r, b), d = mx - mn; if (d < 1 || d / mx <= 0.196) return false; const h = 60 + 30 * (b - r) / d; return h > 28 && h < 90; };
+function ai2Morph(m, W, H, k, mx) { // dilatar (mx=1) o erosionar (mx=0) con un cuadrado de lado k, en dos pasadas
+  const r = k >> 1, t = new Uint8Array(W * H), o = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) { let c = 0; const R = y * W; for (let x = 0; x < Math.min(W, r); x++) c += m[R + x]; for (let x = 0; x < W; x++) { if (x + r < W) c += m[R + x + r]; if (x - r - 1 >= 0) c -= m[R + x - r - 1]; const n = Math.min(W - 1, x + r) - Math.max(0, x - r) + 1; t[R + x] = mx ? +(c > 0) : +(c === n); } }
+  for (let x = 0; x < W; x++) { let c = 0; for (let y = 0; y < Math.min(H, r); y++) c += t[y * W + x]; for (let y = 0; y < H; y++) { if (y + r < H) c += t[(y + r) * W + x]; if (y - r - 1 >= 0) c -= t[(y - r - 1) * W + x]; const n = Math.min(H - 1, y + r) - Math.max(0, y - r) + 1; o[y * W + x] = mx ? +(c > 0) : +(c === n); } }
+  return o;
+}
+/** Máscara del césped (240 px de ancho): la mancha verde más grande, sin huecos */
+function ai2Pitch(cv) {
+  const W = 240, H = Math.max(8, Math.round(W * cv.height / cv.width)); const c = AI2.pc || (AI2.pc = document.createElement('canvas')); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H).data; let m = new Uint8Array(W * H); for (let i = 0; i < m.length; i++) m[i] = ai2IsGreen(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) ? 1 : 0;
+  m = ai2Morph(ai2Morph(m, W, H, 3, 0), W, H, 3, 1); m = ai2Morph(ai2Morph(m, W, H, 5, 1), W, H, 5, 0);
+  const lab = new Int32Array(W * H), st = []; let nl = 0, best = 0, bn = 0;
+  for (let i = 0; i < m.length; i++) if (m[i] && !lab[i]) { nl++; let n = 0; st.push(i); lab[i] = nl; while (st.length) { const p = st.pop(); n++; const px = p % W; for (const q of [px > 0 ? p - 1 : -1, px < W - 1 ? p + 1 : -1, p - W, p + W]) if (q >= 0 && q < m.length && m[q] && !lab[q]) { lab[q] = nl; st.push(q); } } if (n > bn) { bn = n; best = nl; } }
+  if (bn < W * H * 0.06) return null;
+  const out = new Uint8Array(W * H); // 1 = afuera (alcanzable desde el borde sin pisar césped)
+  const push = i => { if (lab[i] !== best && !out[i]) { out[i] = 1; st.push(i); } };
+  for (let X = 0; X < W; X++) { push(X); push((H - 1) * W + X); } for (let Y = 0; Y < H; Y++) { push(Y * W); push(Y * W + W - 1); }
+  while (st.length) { const p = st.pop(), px = p % W; if (px > 0) push(p - 1); if (px < W - 1) push(p + 1); if (p >= W) push(p - W); if (p < W * (H - 1)) push(p + W); }
+  for (let i = 0; i < m.length; i++) m[i] = out[i] ? 0 : 1;
+  m = ai2Morph(ai2Morph(m, W, H, 21, 1), W, H, 21, 0);
+  return { m, W, H, frac: bn / (W * H) };
+}
+const ai2On = (pm, x, y, SW, SH) => !pm || !!pm.m[clamp(Math.floor(y / SH * pm.H), 0, pm.H - 1) * pm.W + clamp(Math.floor(x / SW * pm.W), 0, pm.W - 1)];
+function ai2Lab(r, g, b) { const f = v => { v /= 255; return v > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92; }; r = f(r); g = f(g); b = f(b); const q = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; const X = q((0.4125 * r + 0.3576 * g + 0.1804 * b) / 0.9505), Y = q(0.2127 * r + 0.7152 * g + 0.0722 * b), Z = q((0.0193 * r + 0.1192 * g + 0.9503 * b) / 1.089); return [(116 * Y - 16) * 1.53, 500 * (X - Y) * 1.3, 200 * (Y - Z) * 1.3]; }
+const ai2Dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/** Detección completa de un cuadro. cv = canvas a resolución original. → {P:[{x,y(pie),w,h,s,rgb}], balls:[{x,y,w,s}]} en píxeles del original */
+async function ai2Frame(cv, q = 'auto') {
+  const W = cv.width, H = cv.height, [nx, ny] = ai2Grid(q, W), ov = 0.2, pm = ai2Pitch(cv); let P = [], B = [];
+  const L = [[0, 0, W, H]];
+  if (nx * ny > 1) { const tw = W / (nx - (nx - 1) * ov), th = H / (ny - (ny - 1) * ov);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const T = [Math.floor(i * tw * (1 - ov)), Math.floor(j * th * (1 - ov)), Math.floor(tw), Math.floor(th)];
+      if (pm) { let a = 0, n = 0; for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { n++; if (ai2On(pm, T[0] + (x + 0.5) / 12 * T[2], T[1] + (y + 0.5) / 12 * T[3], W, H)) a++; } if (a / n < 0.04) continue; }
+      L.push(T); } }
+  for (const [x, y, w, h] of L) { const r = await ai2Tile(cv, x, y, w, h, 0.15, 0.12); P = P.concat(r.P); B = B.concat(r.B); }
+  P = ai2Nms(P, 0.5); B = ai2Nms(B, 0.3);
+  const px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data; const at = (x, y) => (y * W + x) * 4; const out = [];
+  for (const [x, y, w, h, s] of P) {
+    if (h / w < 1 || !ai2On(pm, x + w / 2, y + h * 0.97, W, H)) continue;
+    let g = 0, n = 0; const sx = Math.max(1, Math.floor(w / 14)), y1 = Math.min(H, Math.floor(y + h * 1.15)); // césped alrededor de los pies
+    for (let yy = Math.max(0, Math.floor(y + h * 0.8)); yy < y1; yy += sx) for (let xx = Math.max(0, Math.floor(x - w * 0.6)); xx < Math.min(W, x + w * 1.6); xx += sx) { const i = at(xx, yy); n++; if (ai2IsGreen(px[i], px[i + 1], px[i + 2])) g++; }
+    if (pm && n && g / n < 0.35) continue;
+    const A = [[], [], []], Z = [[], [], []]; const cs = Math.max(1, Math.floor(w / 24));
+    for (let yy = Math.max(0, Math.floor(y + h * 0.18)); yy < Math.min(H, y + h * 0.5); yy += cs) for (let xx = Math.max(0, Math.floor(x + w * 0.25)); xx < Math.min(W, x + w * 0.75); xx += cs) { const i = at(xx, yy), r = px[i], gg = px[i + 1], b = px[i + 2]; const D = ai2IsGreen(r, gg, b) && gg < 130 && gg > r * 1.05 ? Z : A; D[0].push(r); D[1].push(gg); D[2].push(b); }
+    const C = A[0].length > 6 ? A : A[0].length + Z[0].length ? [0, 1, 2].map(c => A[c].concat(Z[c])) : [[128], [128], [128]]; const med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+    out.push({ x: x + w / 2, y: y + h, w, h, s, rgb: C.map(med) });
+  }
+  const keep = ai2Persp(out, H);
+  const hAt = y => keep.fit ? Math.max(8, keep.fit[0] * y + keep.fit[1]) : 0;
+  const balls = B.map(([x, y, w, h, s]) => ({ x: x + w / 2, y: y + h, w: Math.max(w, h), s })).filter(b => ai2On(pm, b.x, b.y, W, H) && (!keep.fit || b.w < Math.max(10, hAt(b.y) * 0.45))).slice(0, 6);
+  for (const b of balls) if (keep.some(o => Math.abs(b.x - o.x) < o.w * 0.6 && b.y > o.y - o.h * 0.22 && b.y < o.y + o.h * 0.06)) b.s *= 0.6; // puede ser un botín
+  return { P: keep, balls, pitch: pm ? pm.frac : 0 };
+}
+/** Tamaño esperado según la perspectiva: altura = a·y + b (ajuste que ignora errores) */
+function ai2Persp(q, H) {
+  if (q.length < 6) return q; let best = null;
+  for (let i = 0; i < q.length; i++) for (let j = 0; j < i; j++) { if (Math.abs(q[i].y - q[j].y) < H * 0.05) continue; const a = (q[i].h - q[j].h) / (q[i].y - q[j].y); if (a < 0) continue; const c = q[i].h - a * q[i].y; let s = 0; for (const o of q) s += Math.min(0.3, Math.abs(o.h - (a * o.y + c)) / Math.max(8, a * o.y + c)); if (!best || s < best[0]) best = [s, a, c]; }
+  if (!best) return q; const r = q.filter(o => { const k = o.h / Math.max(8, best[1] * o.y + best[2]); return k > 0.55 && k < 1.6; }); r.fit = [best[1], best[2]]; return r;
+}
+/** Dos colores de equipo que explican a la mayoría; el resto (árbitro, arqueros) queda como "otros" */
+function ai2Teams(cols, p) {
+  if (cols.length < 6) return []; const st = Math.max(1, cols.length / 260), S = []; for (let i = 0; i < cols.length; i += st) S.push(ai2Lab(...cols[Math.floor(i)]));
+  const n = S.length, D = new Float32Array(n * n); for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) D[i * n + j] = D[j * n + i] = ai2Dist(S[i], S[j]);
+  let b = null; for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { if (D[i * n + j] < 18) continue; let s = 0; for (let k = 0; k < n; k++) s += Math.min(30, D[i * n + k], D[j * n + k]); if (!b || s < b[0]) b = [s, i, j]; }
+  if (!b) return []; const G = [[], [], []]; const L0 = S[b[1]], L1 = S[b[2]];
+  for (const c of cols) { const l = ai2Lab(...c), d0 = ai2Dist(l, L0), d1 = ai2Dist(l, L1); G[Math.min(d0, d1) > 34 ? 2 : d0 <= d1 ? 0 : 1].push(c); }
+  const med = L => L.length ? [0, 1, 2].map(k => { const a = L.map(c => c[k]).sort((x, y) => x - y); return a[a.length >> 1]; }) : [250, 204, 21]; const C = G.map(med);
+  const hx = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return [128, 128, 128]; const v = parseInt(m[1], 16); return [v >> 16, (v >> 8) & 255, v & 255]; };
+  const hc = ai2Lab(...hx(p.home.color)), ac = ai2Lab(...hx(p.away.color)), a0 = ai2Lab(...C[0]), a1 = ai2Lab(...C[1]); const h0 = ai2Dist(a0, hc) + ai2Dist(a1, ac) <= ai2Dist(a0, ac) + ai2Dist(a1, hc);
+  return C.map((c, k) => ({ rgb: c.map(Math.round), n: G[k].length, side: k === 2 ? 'other' : (k === 0) === h0 ? 'home' : 'away' }));
+}
+function ai2TeamOf(rgb, T) { const l = ai2Lab(...rgb), a = ai2Dist(l, ai2Lab(...T[0].rgb)), b = ai2Dist(l, ai2Lab(...T[1].rgb)); return Math.min(a, b) > 36 ? 2 : a <= b ? 0 : 1; }
+/** Seguimiento: une las detecciones de cuadros seguidos (compensa el movimiento de la cámara) */
+function ai2Track(F) {
+  const TR = []; let act = [];
+  for (let i = 0; i < F.length; i++) {
+    const f = F[i], P = f.P; if (i && (f.t - F[i - 1].t > 1.2 || f.cut)) act = [];
+    act = act.filter(k => f.t - k.t <= 1.0);
+    const match = (gate, sx, sy) => { const c = []; act.forEach((k, a) => { const dt = f.t - k.t, X = k.x + sx + (k.vx || 0) * dt, Y = k.y + sy + (k.vy || 0) * dt; P.forEach((o, b) => { const h = (k.h + o.h) / 2, d = Math.hypot(o.x - X, (o.y - Y) * 1.3) / h, col = ai2Dist(k.lab, o.lab || (o.lab = ai2Lab(...o.rgb))); const r = o.h / k.h; if (d < gate && r > 0.6 && r < 1.65 && col < 75) c.push([d + col / 60, a, b]); }); }); c.sort((u, v) => u[0] - v[0]); const ua = new Set(), ub = new Set(), M = []; for (const [, a, b] of c) if (!ua.has(a) && !ub.has(b)) { ua.add(a); ub.add(b); M.push([a, b]); } return M; };
+    // corrimiento general de la imagen (paneo): el que más jugadores explica
+    let sx = 0, sy = 0;
+    if (act.length >= 3 && P.length >= 3) { let best = [-1, 0, 0]; const V = [[0, 0]]; act.forEach(k => { const dt = f.t - k.t; P.forEach(o => { const X = k.x + (k.vx || 0) * dt, Y = k.y + (k.vy || 0) * dt; if (Math.abs(o.x - X) < 6 * k.h && Math.abs(o.y - Y) < 2 * k.h && Math.abs(o.h / k.h - 1) < 0.35) V.push([o.x - X, o.y - Y]); }); });
+      for (const [dx, dy] of V) { let s = 0; for (const k of act) { const dt = f.t - k.t; let m = 1; for (const o of P) { const d = Math.hypot(o.x - k.x - dx - (k.vx || 0) * dt, o.y - k.y - dy - (k.vy || 0) * dt) / k.h; if (d < m) m = d; } s += 1 - m; } s -= Math.hypot(dx, dy) / 4000; if (s > best[0]) best = [s, dx, dy]; } sx = best[1]; sy = best[2]; }
+    const M = match(1.1, sx, sy), used = new Set();
+    for (const [a, b] of M) { const k = act[a], o = P[b], dt = Math.max(0.02, f.t - k.t); used.add(b); k.vx = (k.vx || 0) * 0.5 + (o.x - k.x) / dt * 0.5; k.vy = (k.vy || 0) * 0.5 + (o.y - k.y) / dt * 0.5; const v = Math.hypot(k.vx, k.vy), mv = 12 * o.h; if (v > mv) { k.vx *= mv / v; k.vy *= mv / v; } k.x = o.x; k.y = o.y; k.h = o.h; k.t = f.t; k.lab = k.lab.map((c, z) => c * 0.8 + o.lab[z] * 0.2); k.L.push([i, o]); }
+    P.forEach((o, b) => { if (used.has(b)) return; const k = { id: TR.length, x: o.x, y: o.y, h: o.h, t: f.t, lab: o.lab || (o.lab = ai2Lab(...o.rgb)), L: [[i, o]] }; TR.push(k); act.push(k); });
+  }
+  return TR;
+}
+/** Pelota: de todos los candidatos, el recorrido más creíble (no salta de un lado a otro) */
+function ai2Ball(F, W) {
+  const N = F.length, out = F.map(() => null); if (!N) return out; let prev = [{ s: 0, b: null, last: null, lt: 0 }]; const bk = [];
+  for (let i = 0; i < N; i++) {
+    const cur = [{ b: null }].concat(F[i].balls.map(b => ({ b }))); const reset = i && (F[i].cut || F[i].t - F[i - 1].t > 1.2);
+    for (const c of cur) { let bs = -1e9, bj = 0; prev.forEach((p, j) => { let s = p.s; if (c.b) { s += c.b.s - 0.16; if (p.last && !reset) { const dt = Math.max(0.05, F[i].t - p.lt), v = Math.hypot(c.b.x - p.last.x, c.b.y - p.last.y) / W / dt; s -= dt > 2.5 ? 0.1 : Math.min(1.2, Math.max(0, v - 0.35) * 1.6); } } if (s > bs) { bs = s; bj = j; } }); c.s = bs; c.j = bj; const p = prev[bj]; c.last = c.b || (reset ? null : p.last); c.lt = c.b ? F[i].t : p.lt; }
+    bk.push(cur); prev = cur;
+  }
+  let k = 0; prev.forEach((p, j) => { if (p.s > prev[k].s) k = j; }); for (let i = N - 1; i >= 0; i--) { const c = bk[i][k]; if (c.b) out[i] = [c.b.x, c.b.y]; k = c.j; }
+  let a = -1; for (let i = 0; i < N; i++) if (out[i]) { if (a >= 0 && i - a > 1 && F[i].t - F[a].t <= 0.9 && !F.slice(a + 1, i + 1).some(f => f.cut)) for (let j = a + 1; j < i; j++) { const z = (F[j].t - F[a].t) / (F[i].t - F[a].t); out[j] = [out[a][0] + (out[i][0] - out[a][0]) * z, out[a][1] + (out[i][1] - out[a][1]) * z]; } a = i; }
+  return out;
+}
+/** Junta todo: cuadros → datos guardables */
+function ai2Build(F, W, H, dur, p, extra) {
+  const TR = ai2Track(F).filter(k => k.L.length >= Math.min(3, Math.max(1, Math.floor(F.length / 2))) && k.L.some(l => l[1].s > 0.35)); const per = F.map(() => []);
+  for (const k of TR) { for (let z = 0; z < k.L.length; z++) { const [i, o] = k.L[z]; per[i].push([o, k.id]); const nx = k.L[z + 1]; if (nx && nx[0] - i > 1) for (let j = i + 1; j < nx[0]; j++) { const u = (F[j].t - F[i].t) / (F[nx[0]].t - F[i].t), m = c => o[c] + (nx[1][c] - o[c]) * u; per[j].push([{ x: m('x'), y: m('y'), w: m('w'), h: m('h'), rgb: o.rgb }, k.id]); } } }
+  const teams = ai2Teams(TR.map(k => [0, 1, 2].map(c => { const a = k.L.map(l => l[1].rgb[c]).sort((x, y) => x - y); return a[a.length >> 1]; })).flatMap((c, z) => Array(Math.min(8, TR[z].L.length)).fill(c)), p);
+  const tt = {}; if (teams.length) for (const k of TR) { const v = [0, 0, 0]; k.L.forEach(l => v[ai2TeamOf(l[1].rgb, teams)]++); tt[k.id] = v.indexOf(Math.max(...v)); }
+  const off = [0], det = [], trk = [], tm = [], ball = []; const B = ai2Ball(F, W);
+  per.forEach((L, i) => { for (const [o, id] of L) { det.push(Math.round(o.x), Math.round(o.y), Math.max(1, Math.round(o.w)), Math.max(1, Math.round(o.h)), ...o.rgb); trk.push(id); tm.push(tt[id] == null ? 3 : tt[id]); } off.push(trk.length); ball.push(...(B[i] ? [Math.round(B[i][0]), Math.round(B[i][1])] : [-1, -1])); });
+  return Object.assign({ v: 2, W, H, dur, at: Date.now(), detector: 'yolo', ep: YX.ep, t: Float32Array.from(F.map(f => f.t)), off: Uint32Array.from(off), det: Int16Array.from(det), trk: Int32Array.from(trk), tm: Uint8Array.from(tm), cut: Uint8Array.from(F.map(f => f.cut ? 1 : 0)), ball: Int16Array.from(ball), teams }, extra);
+}
+/** Tramos a analizar: las jugadas marcadas, con un segundo de margen y sin repetir */
+function ai2Ranges(p, dur) {
+  const R = p.events.filter(e => e.kind !== 'draw' && e.kind !== 'period' && !String(e.catId || '').startsWith('__') && e.stop > e.start).map(e => [Math.max(0, e.start - 1), Math.min(dur, e.stop + 1)]).sort((a, b) => a[0] - b[0]); const o = [];
+  for (const r of R) { const l = o[o.length - 1]; if (l && r[0] <= l[1] + 0.5) l[1] = Math.max(l[1], r[1]); else o.push(r); } return o;
+}
+async function ai2Analyze(p, onProg, isCancelled, opt = {}) {
+  const ci = Math.max(0, p.cameras.findIndex(c => VIDEO_URLS[c.id] && !c.youtube)), cam = p.cameras[ci], url = VIDEO_URLS[cam && cam.id]; if (!url) throw new Error(cam && cam.youtube ? 'el partido está en YouTube: primero tocá "⬇ Descargar vídeo"' : 'falta el vídeo del partido');
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url; await once(v, 'loadedmetadata', 15000);
+  const dur = v.duration, off = +cam.offset || 0; if (!isFinite(dur) || dur <= 0) throw new Error('no se pudo leer la duración del vídeo');
+  const k = Math.min(1, 1920 / v.videoWidth), W = Math.round(v.videoWidth * k), H = Math.round(v.videoHeight * k); const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true });
+  const R = (opt.all ? [[0, dur - off]] : ai2Ranges(p, dur - off)).filter(r => r[1] - r[0] > 0.2); if (!R.length) throw new Error('no hay jugadas marcadas para analizar');
+  const STEP = opt.all ? 0.5 : AI2.STEP, total = R.reduce((a, r) => a + r[1] - r[0], 0), F = []; let doneT = 0, moves = 0, pairs = 0; const t0 = performance.now();
+  for (const [a, b] of R) {
+    let th0 = null, first = true, thR = null, tR = 0;
+    for (let t = a; t < b && !isCancelled(); t += STEP) {
+      v.currentTime = Math.min(dur - 0.02, t + off); await once(v, 'seeked', 10000).catch(() => { });
+      cx.drawImage(v, 0, 0, W, H); const th = camThumb(cv); let cut = first; if (th0) { let s = 0; for (let i = 0; i < th.length; i++) s += Math.abs(th[i] - th0[i]); if (s / th.length > 32) cut = true; } if (!thR) { thR = th; tR = t; } else if (t - tR > 0.95) { pairs++; if (camMoved(thR, th)) moves++; thR = th; tR = t; } th0 = th; first = false;
+      const r = await ai2Frame(cv, opt.q); F.push({ t, P: r.P, balls: r.balls, cut });
+      const fr = (doneT + t - a) / total, el = (performance.now() - t0) / 1000, left = F.length > 4 ? el / Math.max(0.001, fr) * (1 - fr) : 0;
+      onProg(fr, `${YX.ep === 'webgpu' ? 'Placa de video' : 'Procesador (sin placa: es más lento)'} · ${fmt(t, false)} · ${r.P.length} jugadores${left ? ` · faltan ${left > 90 ? '~' + Math.ceil(left / 60) + ' min' : Math.ceil(left) + ' s'}` : ''}`);
+    }
+    doneT += b - a; if (isCancelled()) break;
+  }
+  v.removeAttribute('src'); v.load(); if (!F.length) throw new Error('cancelado');
+  const moving = pairs ? moves / pairs : 0; const d = ai2Build(F, W, H, dur, p, { partial: isCancelled(), scope: opt.all ? 'all' : 'events', moving, camera: moving > 0.2 ? 'movil' : 'fija' });
+  d.path = d.camera === 'fija' && opt.all && d.teams.length ? aiFollowPath(d) : null; return d;
+}
+/** Detecciones en el instante t, moviéndose suave entre dos cuadros analizados */
+function ai2At(d, t) {
+  const ts = d.t; if (!ts.length) return null; let lo = 0, hi = ts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ts[m] <= t) lo = m; else hi = m - 1; }
+  const i = lo, j = i + 1; if (t < ts[0] - 0.3 || (t > ts[i] + 0.7 && (j >= ts.length || ts[j] - t > 0.3))) return null;
+  const A = aiDets(d, i), ok = j < ts.length && ts[j] - ts[i] <= 0.8 && !(d.cut && d.cut[j]) && t > ts[i]; const bl = z => d.ball[z * 2] >= 0 ? [d.ball[z * 2] / d.W, d.ball[z * 2 + 1] / d.H] : null; let ball = bl(i);
+  if (ok) { const u = clamp((t - ts[i]) / (ts[j] - ts[i]), 0, 1), M = new Map(aiDets(d, j).map(o => [o.id, o])); for (const o of A) { const n = M.get(o.id); if (n) for (const c of ['x', 'y', 'w', 'h']) o[c] += (n[c] - o[c]) * u; } const b2 = bl(j); if (ball && b2) ball = [ball[0] + (b2[0] - ball[0]) * u, ball[1] + (b2[1] - ball[1]) * u]; }
+  return { dets: A, ball };
+}
+
+/* ---------- ¿La cámara se mueve? (paneo / zoom / cortes) ----------
+   Compara miniaturas en gris de cuadros seguidos buscando el desplazamiento que mejor las alinea. */
+function camThumb(src, w, h) { const c = camThumb.c || (camThumb.c = document.createElement('canvas')); c.width = 80; c.height = 45; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, 80, 45); const d = x.getImageData(0, 0, 80, 45).data; const g = new Uint8Array(80 * 45); for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 3 + d[i * 4 + 1] * 6 + d[i * 4 + 2]) / 10; return g; }
+function camMoved(a, b) {
+  if (!a || !b) return false; const W = 80, H = 45, M = 4;
+  const err = (dx, dy) => { let s = 0, n = 0; for (let y = M; y < H - M; y++) for (let x = M; x < W - M; x++) { s += Math.abs(a[y * W + x] - b[(y + dy) * W + x + dx]); n++; } return s / n; };
+  const e0 = err(0, 0); if (e0 < 3) return false; if (e0 > 22) return true; // corte o zoom grande
+  let best = e0; for (let dy = -M; dy <= M; dy += 2) for (let dx = -M; dx <= M; dx += 2) if (dx || dy) best = Math.min(best, err(dx, dy));
+  return best < e0 * 0.8 || e0 > 9;
+}
+
+/* ============ 🤖 IA local (rama ia-deteccion) ============
+   Pensado para un partido grabado con la cámara FIJA, elevada y en gran angular (estilo Veo).
+   Sin modelos ni internet: como la cámara no se mueve, se arma una imagen del "fondo" (la cancha vacía)
+   con la mediana de muchos cuadros, y todo lo que se diferencia del fondo dentro de la cancha es un jugador
+   (o la pelota). Con eso se calcula:
+   - Cámara virtual que sigue la jugada (follow-cam), para ver y exportar.
+   - Equipos por color de camiseta (agrupamiento k-means).
+   - Con la cancha calibrada (puntos conocidos): radar 2D y mapas de calor por equipo.
+   Los resultados se guardan en IndexedDB ('blobs', clave 'ai:<id del partido>') en arreglos compactos. */
+const AI = { cache: {}, follow: false, radar: false, busy: false };
+const AI_W = 960;           // ancho de análisis
+const AI_STEP = 0.2;        // un cuadro analizado cada 0,2 s de vídeo
+const AI_DET = 7;           // por detección: x, y (pie), w, h, r, g, b
+
+/* ---------- guardado ---------- */
+async function aiLoad(p) {
+  if (!p) return null; if (AI.cache[p.id] !== undefined) return AI.cache[p.id];
+  let d = null; try { d = await DB.get('blobs', 'ai:' + p.id); } catch (e) { }
+  if (d) aiPrepare(p, d);
+  AI.cache[p.id] = d || null; return AI.cache[p.id];
+}
+async function aiSave(p, d) { AI.cache[p.id] = d; aiPrepare(p, d); try { await DB.put('blobs', 'ai:' + p.id, d); } catch (e) { toast('No se pudo guardar el análisis: ' + e.message, 'bad'); } }
+function aiData(p = ST.p) { return p ? AI.cache[p.id] || null : null; }
+/** Índices derivados (no se guardan): equipo de cada detección */
+function aiPrepare(p, d) {
+  const n = d.det.length / AI_DET; d.team = new Uint8Array(n);
+  const C = d.teams || []; if (d.tm) { d.team.set(d.tm); return; }
+  for (let i = 0; i < n; i++) {
+    const r = d.det[i * AI_DET + 4], g = d.det[i * AI_DET + 5], b = d.det[i * AI_DET + 6];
+    let best = 3, bd = 1e9; for (let k = 0; k < C.length; k++) { const c = C[k].rgb; const dd = (r - c[0]) ** 2 + (g - c[1]) ** 2 + (b - c[2]) ** 2; if (dd < bd) { bd = dd; best = k; } }
+    d.team[i] = best;
+  }
+}
+/** Índice de la muestra más cercana a t (búsqueda binaria) */
+function aiIndex(d, t) {
+  const ts = d.t; let lo = 0, hi = ts.length - 1; if (hi < 0) return -1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] < t) lo = m + 1; else hi = m; }
+  if (lo > 0 && Math.abs(ts[lo - 1] - t) < Math.abs(ts[lo] - t)) lo--;
+  return Math.abs(ts[lo] - t) <= 1.0 ? lo : -1;
+}
+/** Detecciones de la muestra i: [{x,y,w,h,team}] en coordenadas normalizadas 0..1 */
+function aiDets(d, i) {
+  const out = []; if (i < 0) return out;
+  for (let k = d.off[i]; k < d.off[i + 1]; k++) { const o = k * AI_DET; out.push({ x: d.det[o] / d.W, y: d.det[o + 1] / d.H, w: d.det[o + 2] / d.W, h: d.det[o + 3] / d.H, team: d.team[k], side: aiSideOf(d, d.team[k]), id: d.trk ? d.trk[k] : null }); }
+  return out;
+}
+function aiSideOf(d, k) { const c = (d.teams || [])[k]; return c ? c.side : 'other'; }
+
+/* ---------- imagen: fondo, cancha, detección ---------- */
+function aiGrab(v, ctx, W, H) { ctx.drawImage(v, 0, 0, W, H); return ctx.getImageData(0, 0, W, H).data; }
+/** Mediana por píxel de K cuadros (Uint8 RGBA cada uno) → Float32 RGB */
+function aiMedianBg(frames, W, H) {
+  const n = W * H, K = frames.length, bg = new Float32Array(n * 3), tmp = new Uint8Array(K), m = K >> 1;
+  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) {
+    for (let k = 0; k < K; k++) { const v = frames[k][i * 4 + c]; let j = k - 1; while (j >= 0 && tmp[j] > v) { tmp[j + 1] = tmp[j]; j--; } tmp[j + 1] = v; }
+    bg[i * 3 + c] = tmp[m];
+  }
+  return bg;
+}
+/** Máscara de cancha: por fila, del primer al último píxel verde (incluye líneas blancas y jugadores) */
+function aiPitchMask(bg, W, H) {
+  const mask = new Uint8Array(W * H); const green = i => { const r = bg[i * 3], g = bg[i * 3 + 1], b = bg[i * 3 + 2]; return g > 40 && g > r * 1.05 && g > b * 1.02; };
+  let rows = 0;
+  for (let y = 0; y < H; y++) {
+    let cnt = 0, x0 = -1, x1 = -1;
+    for (let x = 0; x < W; x++) if (green(y * W + x)) { cnt++; if (x0 < 0) x0 = x; x1 = x; }
+    if (cnt > W * 0.08) { rows++; for (let x = x0; x <= x1; x++) mask[y * W + x] = 1; }
+  }
+  return { mask, frac: rows / H };
+}
+/** Detección en un cuadro. Devuelve {dets:[x,y,w,h,r,g,b]..., ball:[x,y]|null} y actualiza el fondo despacio */
+function aiDetect(px, bg, mask, W, H, prevBall, S) {
+  const n = W * H; const fg = S.fg || (S.fg = new Uint8Array(n)); const fg2 = S.fg2 || (S.fg2 = new Uint8Array(n));
+  const T = S.thr || 58;
+  for (let i = 0; i < n; i++) {
+    fg[i] = 0; if (!mask[i]) continue;
+    const r = px[i * 4], g = px[i * 4 + 1], b = px[i * 4 + 2], br = bg[i * 3], bgg = bg[i * 3 + 1], bb = bg[i * 3 + 2];
+    const dif = Math.abs(r - br) + Math.abs(g - bgg) + Math.abs(b - bb);
+    if (dif > T) {
+      // sombra: mismo color que el césped pero más oscuro → no es jugador
+      const s1 = r + g + b + 1, s0 = br + bgg + bb + 1, k = s1 / s0;
+      if (k > 0.35 && k < 0.92 && Math.abs(r / s1 - br / s0) < 0.035 && Math.abs(g / s1 - bgg / s0) < 0.035) continue;
+      fg[i] = 1;
+    } else { bg[i * 3] += (r - br) * 0.02; bg[i * 3 + 1] += (g - bgg) * 0.02; bg[i * 3 + 2] += (b - bb) * 0.02; }
+  }
+  // cierre vertical/horizontal de 1 px (une cabeza, camiseta y short)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; fg2[i] = fg[i] || (y > 0 && fg[i - W]) || (y < H - 1 && fg[i + W]) || (x > 0 && fg[i - 1]) || (x < W - 1 && fg[i + 1]) ? 1 : 0; }
+  // componentes conexas (union-find)
+  const lab = S.lab || (S.lab = new Int32Array(n)); const par = S.par || (S.par = new Int32Array(n >> 1));
+  let nl = 0; const find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; lab[i] = -1; if (!fg2[i]) continue;
+    const a = x > 0 ? lab[i - 1] : -1, b = y > 0 ? lab[i - W] : -1;
+    if (a < 0 && b < 0) { if (nl >= par.length) continue; par[nl] = nl; lab[i] = nl++; }
+    else if (a >= 0 && b >= 0) { const ra = find(a), rb = find(b); lab[i] = ra; if (ra !== rb) par[rb] = ra; }
+    else lab[i] = a >= 0 ? a : b;
+  }
+  const B = new Map();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (lab[i] < 0) continue; const r = find(lab[i]); lab[i] = r;
+    let o = B.get(r); if (!o) { o = { x0: x, x1: x, y0: y, y1: y, a: 0, fa: 0, tr: 0, tg: 0, tb: 0, sr: 0, sg: 0, sb: 0, sn: 0, br: 0 }; B.set(r, o); }
+    if (x < o.x0) o.x0 = x; if (x > o.x1) o.x1 = x; if (y < o.y0) o.y0 = y; if (y > o.y1) o.y1 = y; o.a++;
+  }
+  // color de la camiseta (franja 25%–60% de la altura, solo píxeles distintos al fondo) y brillo (para la pelota)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (lab[i] < 0 || !fg[i]) continue; const o = B.get(lab[i]); const h = o.y1 - o.y0 + 1; const ry = (y - o.y0) / h;
+    o.br += px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]; o.fa++; o.tr += px[i * 4]; o.tg += px[i * 4 + 1]; o.tb += px[i * 4 + 2];
+    if (ry >= 0.22 && ry <= 0.6) { o.sr += px[i * 4]; o.sg += px[i * 4 + 1]; o.sb += px[i * 4 + 2]; o.sn++; }
+  }
+  const dets = []; const balls = [];
+  const maxH = H * 0.3;
+  for (const o of B.values()) {
+    const w = o.x1 - o.x0 + 1, h = o.y1 - o.y0 + 1;
+    const bri = o.br / Math.max(1, o.fa) / 3; const fa = Math.max(1, o.fa); const sat = Math.max(o.tr, o.tg, o.tb) / fa - Math.min(o.tr, o.tg, o.tb) / fa;
+    if (w <= 9 && h <= 9 && o.fa >= 1 && o.a <= 60 && w / h < 2.2 && h / w < 2.2 && bri > 140 && sat < 85) { balls.push({ x: (o.x0 + o.x1) / 2, y: o.y1, s: bri }); continue; }
+    if (h >= 8 && o.a >= 14 && h <= maxH && w <= maxH && h / w >= 0.55) {
+      const cnt = o.sn || 1;
+      dets.push(Math.round((o.x0 + o.x1) / 2), o.y1, w, h, Math.round(o.sr / cnt), Math.round(o.sg / cnt), Math.round(o.sb / cnt));
+    }
+  }
+  // pelota: la más brillante, prefiriendo la que está cerca de la anterior
+  let ball = null, best = -1e9;
+  for (const c of balls) { let s = c.s; if (prevBall) s -= Math.hypot(c.x - prevBall[0], c.y - prevBall[1]) * 0.8; if (s > best) { best = s; ball = [Math.round(c.x), Math.round(c.y)]; } }
+  return { dets, ball };
+}
+
+/* ---------- análisis del vídeo ---------- */
+async function aiAnalyze(p, onProg, isCancelled, opt = { all: true }) {
+  // 1° opción: la IA entrenada (YOLOX). Si no está disponible, el método simple (solo cámara fija).
+  let useYolo = false;
+  try { if (await yoloAvailable()) { await yoloLoad(m => onProg(0, m)); useYolo = true; } } catch (e) { toast('IA entrenada no disponible (' + e.message + '): se usa el método simple, que solo sirve con cámara fija', 'warn'); }
+  if (useYolo) return ai2Analyze(p, onProg, isCancelled, opt);
+  if (!opt.all) throw new Error('no está la IA entrenada (reinstalá la Beta IA)');
+  return aiAnalyzeBg(p, onProg, isCancelled);
+}
+/** Análisis con YOLOX: reproduce el vídeo y analiza un cuadro cada medio segundo (sin pausas ni saltos) */
+async function aiAnalyzeYolo(p, onProg, isCancelled) {
+  const cam = p.cameras[0]; const url = VIDEO_URLS[cam && cam.id]; if (!url) throw new Error('Falta el vídeo del partido');
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  await once(v, 'loadedmetadata', 15000); const dur = v.duration; if (!isFinite(dur) || dur <= 0) throw new Error('No se pudo leer la duración del vídeo');
+  const VW = v.videoWidth, VH = v.videoHeight; const W = Math.min(AI_W, VW || AI_W), H = Math.round(W * (VH || 9) / (VW || 16));
+  const STEP = 0.5; const ts = [], off = [0], det = [], ball = []; let lastT = -1, busy = false, inferMs = 80, moves = 0, prevTh = null;
+  const t0 = performance.now();
+  const work = async t => {
+    busy = true;
+    try {
+      const bmp = await createImageBitmap(v); const a = performance.now();
+      const r = await yoloDetect(bmp, VW, VH, W, H); inferMs = inferMs * 0.8 + (performance.now() - a) * 0.2;
+      const th = camThumb(bmp); if (prevTh && camMoved(prevTh, th)) moves++; prevTh = th; bmp.close();
+      ts.push(t); for (const x of r.dets) det.push(x); off.push(det.length / AI_DET); ball.push(r.ball ? r.ball[0] : -1, r.ball ? r.ball[1] : -1);
+      const rate = clamp(STEP / (inferMs / 1000) * 0.85, 0.5, 16); if (Math.abs(v.playbackRate - rate) > 0.25) { try { v.playbackRate = rate; } catch (e) { } }
+      const el = (performance.now() - t0) / 1000, frac = t / dur; const left = frac > 0.02 ? el / frac * (1 - frac) : 0;
+      onProg(0.02 + 0.96 * frac, `IA entrenada (${YX.ep === 'webgpu' ? 'placa de video' : 'procesador'}) · ${fmt(t, false)} de ${fmt(dur, false)}${left ? ' · faltan ~' + Math.ceil(left / 60) + ' min' : ''}`);
+    } catch (e) { console.warn(e); }
+    busy = false;
+  };
+  v.currentTime = 0; await once(v, 'seeked', 8000).catch(() => { });
+  try { v.playbackRate = 1; } catch (e) { }
+  await v.play().catch(() => { });
+  await new Promise(res => {
+    let stallT = performance.now(), lt = 0; const fin = () => { clearInterval(iv); res(); };
+    const onF = (now, md) => { if (isCancelled() || v.ended) return fin(); const t = md ? md.mediaTime : v.currentTime; if (!busy && t - lastT >= STEP * 0.95) { lastT = t; work(t); } v.requestVideoFrameCallback(onF); };
+    v.requestVideoFrameCallback(onF);
+    const iv = setInterval(() => {
+      if (isCancelled() || v.ended || v.currentTime >= dur - 0.05) return fin();
+      if (v.currentTime !== lt) { lt = v.currentTime; stallT = performance.now(); } else if (!busy && performance.now() - stallT > 8000) { v.play().catch(() => { }); if (performance.now() - stallT > 20000) fin(); }
+    }, 100);
+  });
+  while (busy) await sleep(50);
+  v.pause(); v.removeAttribute('src'); v.load();
+  if (ts.length < 3) throw new Error('No se pudo analizar el vídeo');
+  const moving = ts.length > 1 ? moves / (ts.length - 1) : 0;
+  const d = { v: 1, W, H, dur, partial: isCancelled(), at: Date.now(), detector: 'yolo', ep: YX.ep, moving, camera: moving > 0.2 ? 'movil' : 'fija', t: Float32Array.from(ts), off: Uint32Array.from(off), det: Int16Array.from(det), ball: Int16Array.from(ball), teams: [] };
+  d.teams = aiClusterTeams(d, p);
+  d.path = d.camera === 'fija' ? aiFollowPath(d) : null;
+  return d;
+}
+async function aiAnalyzeBg(p, onProg, isCancelled) {
+  const cam = p.cameras[0]; const url = VIDEO_URLS[cam && cam.id]; if (!url) throw new Error('Falta el vídeo del partido');
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  await once(v, 'loadedmetadata', 15000); const dur = v.duration; if (!isFinite(dur) || dur <= 0) throw new Error('No se pudo leer la duración del vídeo');
+  const W = Math.min(AI_W, v.videoWidth || AI_W), H = Math.round(W * (v.videoHeight || 9) / (v.videoWidth || 16));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d', { willReadFrequently: true });
+  // 1) fondo: mediana de 21 cuadros repartidos en todo el partido
+  onProg(0, 'Armando la imagen de la cancha vacía…');
+  const K = 21, frames = [];
+  for (let k = 0; k < K; k++) {
+    if (isCancelled()) throw new Error('cancelado');
+    v.currentTime = dur * (0.02 + 0.96 * k / (K - 1)); await once(v, 'seeked', 10000).catch(() => { });
+    frames.push(new Uint8ClampedArray(aiGrab(v, ctx, W, H))); onProg(0.03 * (k + 1) / K, 'Armando la imagen de la cancha vacía…');
+  }
+  const bg = aiMedianBg(frames, W, H); frames.length = 0;
+  const pm = aiPitchMask(bg, W, H);
+  if (pm.frac < 0.15) throw new Error('No se encontró el césped en la imagen. ¿Es un vídeo de cámara fija con la cancha a la vista?');
+  // 2) recorrer el partido
+  const ts = [], off = [0], det = [], ball = []; const S = {}; let prevBall = null, lastT = -1, procMs = 15, moves = 0, prevTh = null;
+  v.currentTime = 0; await once(v, 'seeked', 8000).catch(() => { });
+  const t0 = performance.now();
+  const sample = mt => {
+    const t = mt != null ? mt : v.currentTime; if (t - lastT < AI_STEP * 0.95) return; lastT = t;
+    const a = performance.now(); const px = aiGrab(v, ctx, W, H); const r = aiDetect(px, bg, pm.mask, W, H, prevBall, S);
+    const th = camThumb(cv); if (prevTh && camMoved(prevTh, th)) moves++; prevTh = th;
+    ts.push(t); for (const x of r.dets) det.push(x); off.push(det.length / AI_DET); ball.push(r.ball ? r.ball[0] : -1, r.ball ? r.ball[1] : -1); prevBall = r.ball || prevBall;
+    procMs = procMs * 0.9 + (performance.now() - a) * 0.1;
+    const rate = clamp(Math.floor(AI_STEP * 1000 / procMs * 0.8), 1, 16); if (Math.abs(v.playbackRate - rate) >= 1) { try { v.playbackRate = rate; } catch (e) { } }
+    const el = (performance.now() - t0) / 1000, frac = t / dur; const left = frac > 0.02 ? el / frac * (1 - frac) : 0;
+    onProg(0.03 + 0.95 * frac, `Analizando ${fmt(t, false)} de ${fmt(dur, false)}${left ? ' · faltan ~' + Math.ceil(left / 60) + ' min' : ''}`);
+  };
+  sample(); try { v.playbackRate = 4; } catch (e) { }
+  await v.play().catch(() => { });
+  await new Promise(res => {
+    let stallT = performance.now(), lt = 0; const fin = () => { clearInterval(iv); res(); };
+    const onF = (now, md) => { if (isCancelled() || v.ended) return fin(); sample(md && md.mediaTime); v.requestVideoFrameCallback(onF); };
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(onF);
+    const iv = setInterval(() => {
+      if (isCancelled() || v.ended || v.currentTime >= dur - 0.05) return fin();
+      if (!v.requestVideoFrameCallback) sample();
+      if (v.currentTime !== lt) { lt = v.currentTime; stallT = performance.now(); } else if (performance.now() - stallT > 8000) { v.play().catch(() => { }); if (performance.now() - stallT > 20000) fin(); }
+    }, 50);
+  });
+  v.pause(); v.removeAttribute('src'); v.load();
+  if (ts.length < 10) throw new Error('No se pudo analizar el vídeo');
+  const moving = ts.length > 1 ? moves / (ts.length - 1) : 0;
+  const d = { v: 1, W, H, dur, partial: isCancelled(), at: Date.now(), detector: 'simple', moving, camera: moving > 0.2 ? 'movil' : 'fija', t: Float32Array.from(ts), off: Uint32Array.from(off), det: Int16Array.from(det), ball: Int16Array.from(ball), teams: [] };
+  if (d.camera === 'movil') { d.det = new Int16Array(0); d.off = new Uint32Array(ts.length + 1); toast('🎥 La cámara se mueve: el método simple no puede detectar jugadores en este vídeo', 'warn'); }
+  d.teams = aiClusterTeams(d, p);
+  d.path = d.camera === 'fija' ? aiFollowPath(d) : null;
+  return d;
+}
+
+/* ---------- equipos por color (k-means, 3 grupos: equipo A, equipo B, árbitro/otros) ---------- */
+function aiClusterTeams(d, p) {
+  const n = d.det.length / AI_DET; const pts = []; const stepI = Math.max(1, Math.floor(n / 15000));
+  for (let i = 0; i < n; i += stepI) { const o = i * AI_DET; if (d.det[o + 3] >= 7) pts.push([d.det[o + 4], d.det[o + 5], d.det[o + 6]]); }
+  if (pts.length < 6) return [];
+  const K = 3; const C = [pts[0].slice()];
+  while (C.length < K) { let bi = 0, bd = -1; for (let i = 0; i < pts.length; i++) { const dd = Math.min(...C.map(c => (pts[i][0] - c[0]) ** 2 + (pts[i][1] - c[1]) ** 2 + (pts[i][2] - c[2]) ** 2)); if (dd > bd) { bd = dd; bi = i; } } C.push(pts[bi].slice()); }
+  const asg = new Uint8Array(pts.length);
+  for (let it = 0; it < 25; it++) {
+    for (let i = 0; i < pts.length; i++) { let bk = 0, bd = 1e12; for (let k = 0; k < K; k++) { const dd = (pts[i][0] - C[k][0]) ** 2 + (pts[i][1] - C[k][1]) ** 2 + (pts[i][2] - C[k][2]) ** 2; if (dd < bd) { bd = dd; bk = k; } } asg[i] = bk; }
+    for (let k = 0; k < K; k++) { let s = [0, 0, 0], c = 0; for (let i = 0; i < pts.length; i++) if (asg[i] === k) { s[0] += pts[i][0]; s[1] += pts[i][1]; s[2] += pts[i][2]; c++; } if (c) C[k] = s.map(x => x / c); }
+  }
+  const cnt = C.map((_, k) => asg.filter(a => a === k).length);
+  const order = [0, 1, 2].sort((a, b) => cnt[b] - cnt[a]);
+  // los 2 grupos más grandes son los equipos: el más parecido al color del local es el local
+  const hx = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return [128, 128, 128]; const v = parseInt(m[1], 16); return [v >> 16, (v >> 8) & 255, v & 255]; };
+  const dist = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  const hc = hx(p.home.color), ac = hx(p.away.color);
+  // si el grupo más chico es grande (>18%), no es el árbitro: es un mismo equipo con dos tonos (sol/sombra).
+  // Se juntan los dos grupos más parecidos y quedan 2 equipos.
+  const small = order[2], tot = cnt.reduce((x, y) => x + y, 0);
+  if (cnt[small] / tot > 0.18) {
+    const pairs = [[0, 1], [0, 2], [1, 2]].sort((u, v) => dist(C[u[0]], C[u[1]]) - dist(C[v[0]], C[v[1]]));
+    const [m1, m2] = pairs[0]; const other = [0, 1, 2].find(k => k !== m1 && k !== m2);
+    const mix = [0, 1, 2].map(i => (C[m1][i] * cnt[m1] + C[m2][i] * cnt[m2]) / (cnt[m1] + cnt[m2]));
+    const mixHome = dist(mix, hc) + dist(C[other], ac) <= dist(mix, ac) + dist(C[other], hc);
+    return C.map((c, k) => ({ rgb: c.map(Math.round), n: cnt[k], side: k === other ? (mixHome ? 'away' : 'home') : (mixHome ? 'home' : 'away') }));
+  }
+  const a = order[0], b = order[1];
+  const homeIsA = dist(C[a], hc) + dist(C[b], ac) <= dist(C[a], ac) + dist(C[b], hc);
+  return C.map((c, k) => ({ rgb: c.map(Math.round), n: cnt[k], side: k === a ? (homeIsA ? 'home' : 'away') : k === b ? (homeIsA ? 'away' : 'home') : 'other' }));
+}
+
+/* ---------- cámara virtual (follow-cam) ---------- */
+function aiQuantile(arr, q) { if (!arr.length) return 0.5; const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))]; }
+function aiFollowPath(d) {
+  const N = d.t.length; const raw = new Float32Array(N * 3); let last = [0.5, 0.5, 1];
+  const n = d.det.length / AI_DET; const team = new Uint8Array(n); const C = d.teams || [];
+  for (let i = 0; i < n; i++) { const r = d.det[i * AI_DET + 4], g = d.det[i * AI_DET + 5], b = d.det[i * AI_DET + 6]; let bk = 0, bd = 1e12; for (let k = 0; k < C.length; k++) { const c = C[k].rgb; const dd = (r - c[0]) ** 2 + (g - c[1]) ** 2 + (b - c[2]) ** 2; if (dd < bd) { bd = dd; bk = k; } } team[i] = bk; }
+  for (let i = 0; i < N; i++) {
+    const xs = [], ys = [];
+    for (let k = d.off[i]; k < d.off[i + 1]; k++) { if (C[team[k]] && C[team[k]].side === 'other') continue; xs.push(d.det[k * AI_DET] / d.W); ys.push((d.det[k * AI_DET + 1] - d.det[k * AI_DET + 3] * 0.5) / d.H); }
+    if (xs.length >= 3) {
+      let cx = aiQuantile(xs, 0.5), cy = aiQuantile(ys, 0.5);
+      const bx = d.ball[i * 2], by = d.ball[i * 2 + 1];
+      if (bx >= 0) { cx = cx * 0.45 + (bx / d.W) * 0.55; cy = cy * 0.55 + (by / d.H) * 0.45; }
+      const needW = aiQuantile(xs, 0.85) - aiQuantile(xs, 0.15) + 0.28, needH = aiQuantile(ys, 0.85) - aiQuantile(ys, 0.15) + 0.25;
+      const z = clamp(Math.min(1 / needW, 1 / needH), 1, 2.4);
+      last = [cx, cy, z];
+    }
+    raw[i * 3] = last[0]; raw[i * 3 + 1] = last[1]; raw[i * 3 + 2] = last[2];
+  }
+  // suavizado gaussiano en el tiempo (como un camarógrafo: sin tirones)
+  const out = new Float32Array(N * 3); const sig = [1.1, 1.1, 2.0];
+  for (let c = 0; c < 3; c++) {
+    const s = sig[c], win = Math.ceil(s * 2.5 / AI_STEP);
+    for (let i = 0; i < N; i++) { let a = 0, w = 0; for (let j = Math.max(0, i - win); j <= Math.min(N - 1, i + win); j++) { const dt = d.t[j] - d.t[i]; const k = Math.exp(-dt * dt / (2 * s * s)); a += raw[j * 3 + c] * k; w += k; } out[i * 3 + c] = a / w; }
+  }
+  return out;
+}
+/** Rectángulo (normalizado) que muestra la cámara virtual en el instante t */
+function aiFollowRect(d, t) {
+  if (!d || !d.path || !d.t.length) return null; const ts = d.t; const N = ts.length;
+  let i = aiIndex(d, t); if (i < 0) i = t < ts[0] ? 0 : N - 1;
+  let j = ts[i] <= t ? Math.min(N - 1, i + 1) : Math.max(0, i - 1); const a = Math.min(i, j), b = Math.max(i, j);
+  const f = b > a ? clamp((t - ts[a]) / (ts[b] - ts[a]), 0, 1) : 0; const P = d.path;
+  const cx = P[a * 3] + (P[b * 3] - P[a * 3]) * f, cy = P[a * 3 + 1] + (P[b * 3 + 1] - P[a * 3 + 1]) * f, z = P[a * 3 + 2] + (P[b * 3 + 2] - P[a * 3 + 2]) * f;
+  const w = 1 / z, h = 1 / z;
+  return { x: clamp(cx - w / 2, 0, 1 - w), y: clamp(cy - h / 2, 0, 1 - h), w, h };
+}
+function aiExportCrop(vid, p, t) { const d = AI.cache[p.id]; const r = d && aiFollowRect(d, t); vid._crop = r && r.w < 0.98 ? r : (((p.cameras[0] || {}).crop) || null); }
+
+/* ---------- calibración de la cancha (homografía imagen → metros) ---------- */
+function aiRefPoints(L, A) {
+  const a = A / 2, hb = 20.16;
+  return [
+    ['c_ll', 'Esquina lejana izquierda', 0, 0], ['c_lr', 'Esquina lejana derecha', L, 0], ['c_nl', 'Esquina cercana izquierda', 0, A], ['c_nr', 'Esquina cercana derecha', L, A],
+    ['m_f', 'Mitad de cancha: punta lejana (línea lateral)', L / 2, 0], ['m_n', 'Mitad de cancha: punta cercana (línea lateral)', L / 2, A], ['m_c', 'Punto central', L / 2, a],
+    ['cc_f', 'Círculo central: punto lejano', L / 2, a - 9.15], ['cc_n', 'Círculo central: punto cercano', L / 2, a + 9.15],
+    ['al_f', 'Área grande izq.: esquina lejana (frente)', 16.5, a - hb], ['al_n', 'Área grande izq.: esquina cercana (frente)', 16.5, a + hb],
+    ['al_fb', 'Área grande izq.: punto lejano en la línea de fondo', 0, a - hb], ['al_nb', 'Área grande izq.: punto cercano en la línea de fondo', 0, a + hb],
+    ['ar_f', 'Área grande der.: esquina lejana (frente)', L - 16.5, a - hb], ['ar_n', 'Área grande der.: esquina cercana (frente)', L - 16.5, a + hb],
+    ['ar_fb', 'Área grande der.: punto lejano en la línea de fondo', L, a - hb], ['ar_nb', 'Área grande der.: punto cercano en la línea de fondo', L, a + hb],
+    ['pl', 'Punto penal izquierdo', 11, a], ['pr', 'Punto penal derecho', L - 11, a]];
+}
+/** Homografía por mínimos cuadrados (≥4 pares) */
+function aiHomography(src, dst) {
+  const M = [], v = [];
+  for (let i = 0; i < src.length; i++) { const [x, y] = src[i], [X, Y] = dst[i]; M.push([x, y, 1, 0, 0, 0, -x * X, -y * X]); v.push(X); M.push([0, 0, 0, x, y, 1, -x * Y, -y * Y]); v.push(Y); }
+  const N = Array.from({ length: 8 }, () => new Array(9).fill(0));
+  for (let r = 0; r < M.length; r++) for (let i = 0; i < 8; i++) { for (let j = 0; j < 8; j++) N[i][j] += M[r][i] * M[r][j]; N[i][8] += M[r][i] * v[r]; }
+  for (let c = 0; c < 8; c++) { let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(N[r][c]) > Math.abs(N[p][c])) p = r; [N[c], N[p]] = [N[p], N[c]]; if (Math.abs(N[c][c]) < 1e-12) return null; for (let r = 0; r < 8; r++) if (r !== c) { const f = N[r][c] / N[c][c]; for (let j = c; j < 9; j++) N[r][j] -= f * N[c][j]; } }
+  const h = N.map((row, i) => row[8] / row[i]); return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+}
+function aiApplyH(H, x, y) { const w = H[6] * x + H[7] * y + H[8]; return [(H[0] * x + H[1] * y + H[2]) / w, (H[3] * x + H[4] * y + H[5]) / w]; }
+function aiInvH(H) {
+  const [a, b, c, d, e, f, g, h, i] = H; const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+  const det = a * A + b * B + c * C; if (Math.abs(det) < 1e-12) return null;
+  return [A / det, -(b * i - c * h) / det, (b * f - c * e) / det, B / det, (a * i - c * g) / det, -(a * f - c * d) / det, C / det, -(a * h - b * g) / det, (a * e - b * d) / det];
+}
+/** Pasa a metros los jugadores de la muestra i (solo los que caen dentro de la cancha, con 3 m de margen) */
+function aiPitchPlayers(p, d, i) {
+  const cal = p.aiCalib; if (!cal || !cal.H) return [];
+  return aiDets(d, i).map(o => { const [X, Y] = aiApplyH(cal.H, o.x, o.y); return { X, Y, side: o.side }; }).filter(o => o.X > -3 && o.X < cal.L + 3 && o.Y > -3 && o.Y < cal.A + 3);
+}
+function aiDrawPitch(ctx, W, H, L, A, pad = 6) {
+  const sx = (W - pad * 2) / L, sy = (H - pad * 2) / A; const X = x => pad + x * sx, Y = y => pad + y * sy;
+  ctx.fillStyle = '#1f6f3a'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1;
+  ctx.strokeRect(X(0), Y(0), L * sx, A * sy); ctx.beginPath(); ctx.moveTo(X(L / 2), Y(0)); ctx.lineTo(X(L / 2), Y(A)); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(X(L / 2), Y(A / 2), 9.15 * sx, 9.15 * sy, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeRect(X(0), Y(A / 2 - 20.16), 16.5 * sx, 40.32 * sy); ctx.strokeRect(X(L - 16.5), Y(A / 2 - 20.16), 16.5 * sx, 40.32 * sy);
+  ctx.strokeRect(X(0), Y(A / 2 - 9.16), 5.5 * sx, 18.32 * sy); ctx.strokeRect(X(L - 5.5), Y(A / 2 - 9.16), 5.5 * sx, 18.32 * sy);
+  return { X, Y, sx, sy };
+}
+const aiSideColor = (p, side) => side === 'home' ? p.home.color : side === 'away' ? p.away.color : '#facc15';
+
+/* ---------- reproductor: follow-cam, radar y transmisión ---------- */
+function aiIsLive() { return !!(ST.p && ST.p.mode === 'live'); }
+function aiHas() { return aiIsLive() ? AIL.on : !!aiData(); }
+/** Rectángulo de la cámara virtual ahora (vídeo grabado o en vivo) */
+function aiNowRect(t) {
+  if (aiIsLive()) return AIL.on && !AIL.moving ? aiLiveCamStep() : null;
+  const d = aiData(); return d ? aiFollowRect(d, t) : null;
+}
+function aiSrcVideo() { const m = master(); return aiIsLive() ? ST.liveEl : m && m.el; }
+function aiTick(t) {
+  if (!ST.p) return;
+  const v = aiSrcVideo();
+  const r = AI.follow && aiHas() ? aiNowRect(t) : (aiIsLive() && AIL.on ? (aiLiveCamStep(), null) : null);
+  AI.rect = r && r.w < 0.98 ? r : null;
+  if (v && AI.follow && aiHas()) { applyCrop(v, AI.rect); AI.applied = true; }
+  else if (AI.applied && v) { applyCrop(v, (ST.p.cameras[aiIsLive() ? 0 : ST.mainCam] || ST.p.cameras[0] || {}).crop); AI.applied = false; }
+  // radar
+  const cvR = $('#aiRadar'); const cal = ST.p.aiCalib;
+  if (AI.radar && cal && cal.H && aiHas()) {
+    if (!cvR) { const c = document.createElement('canvas'); c.id = 'aiRadar'; c.width = 300; $('#videoArea').appendChild(c); }
+    aiDrawRadar($('#aiRadar'), t);
+  } else if (cvR) cvR.remove();
+  aiDrawDets(t);
+  if (AI.castWin) aiCastDraw(t);
+}
+/** Recuadros de las detecciones sobre el vídeo (color del equipo) */
+function aiDrawDets(t) {
+  let cv = $('#aiDetCv'); const v = aiSrcVideo();
+  if (!AI.dets || !aiHas() || !v || !v.videoWidth) { if (cv) cv.remove(); return; }
+  const cur = aiCurrentDets(t); const box = $('#videoMain'); if (!box) return;
+  if (!cv) { cv = document.createElement('canvas'); cv.id = 'aiDetCv'; box.appendChild(cv); }
+  const R = overlayRect(); const zw = $('#zoomWrap'); const zr = zw.getBoundingClientRect(), br = box.getBoundingClientRect();
+  cv.style.left = (zr.left - br.left + R.x) + 'px'; cv.style.top = (zr.top - br.top + R.y) + 'px'; cv.style.width = R.w + 'px'; cv.style.height = R.h + 'px';
+  if (cv.width !== Math.round(R.w) || cv.height !== Math.round(R.h)) { cv.width = Math.round(R.w); cv.height = Math.round(R.h); }
+  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height); if (!cur) return;
+  const c = v._crop || { x: 0, y: 0, w: 1, h: 1 }; const X = x => (x - c.x) / c.w * cv.width, Y = y => (y - c.y) / c.h * cv.height;
+  ctx.lineWidth = 2; ctx.font = '600 11px system-ui';
+  for (const o of cur.dets) { const col = aiSideColor(ST.p, o.side); const w = o.w / c.w * cv.width, h = o.h / c.h * cv.height; if (AI.boxes) { ctx.strokeStyle = col; ctx.strokeRect(X(o.x) - w / 2, Y(o.y) - h, w, h); continue; } const rx = Math.max(7, h * 0.27), ry = rx * 0.36; for (const [lw, cc] of [[4, '#000a'], [2.4, col]]) { ctx.lineWidth = lw; ctx.strokeStyle = cc; ctx.beginPath(); ctx.ellipse(X(o.x), Y(o.y), rx, ry, 0, -0.35, Math.PI * 1.25); ctx.stroke(); } }
+  ctx.lineWidth = 2;
+  if (cur.ball) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(X(cur.ball[0]), Y(cur.ball[1]) - 4, 8, 0, 7); ctx.stroke(); }
+  ctx.fillStyle = '#000a'; ctx.fillRect(6, 6, 150, 20); ctx.fillStyle = '#fff'; ctx.fillText(`🤖 ${cur.dets.length} jugadores${cur.ball ? ' · ⚽' : ''}`, 12, 20);
+}
+function aiDrawRadar(c, t, W = 300) {
+  const cal = ST.p.aiCalib; c.width = W; c.height = Math.round(W * cal.A / cal.L) + 12; const ctx = c.getContext('2d');
+  const g = aiDrawPitch(ctx, c.width, c.height, cal.L, cal.A); const cur = aiCurrentDets(t); if (!cur) return;
+  for (const o of cur.dets) { const [X, Y] = aiApplyH(cal.H, o.x, o.y); if (X < -3 || X > cal.L + 3 || Y < -3 || Y > cal.A + 3) continue; ctx.fillStyle = aiSideColor(ST.p, o.side); ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(g.X(X), g.Y(Y), W / 66, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  if (cur.ball) { const [X, Y] = aiApplyH(cal.H, cur.ball[0], cur.ball[1]); if (X > -2 && X < cal.L + 2 && Y > -2 && Y < cal.A + 2) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(g.X(X), g.Y(Y), W / 100, 0, Math.PI * 2); ctx.fill(); } }
+}
+function aiButtons() {
+  const has = aiHas(); const live = aiIsLive(); const f = $('#btnFollow'), r = $('#btnRadar'), a = $('#btnAI');
+  const dd = !live && aiData(); const mov = live ? AIL.moving : !!(dd && dd.camera === 'movil');
+  if (mov) { AI.follow = false; AI.radar = false; }
+  if (f) { f.style.display = has && !mov ? '' : 'none'; f.classList.toggle('on', AI.follow); f.disabled = false; }
+  if (r) { r.style.display = has && !mov && ST.p && ST.p.aiCalib ? '' : 'none'; r.classList.toggle('on', AI.radar); r.disabled = false; }
+  if (a) { a.disabled = false; a.classList.toggle('on', live ? AIL.on : !!aiData()); a.textContent = live ? (AIL.on ? '🤖 IA en vivo ✓' : '🤖 IA en vivo') : '🤖 IA'; }
+  const tx = $('#btnCast'); if (tx) { tx.style.display = ST.p && (ST.p.mode === 'live' || ST.p.mode === 'file') ? '' : 'none'; tx.disabled = false; tx.classList.toggle('on', !!AI.castWin); }
+}
+function aiToggleFollow(on) { AI.follow = on != null ? on : !AI.follow; aiButtons(); toast(AI.follow ? '🎥 Cámara que sigue la jugada: activada' : '🎥 Plano completo'); aiTick(getTime()); }
+function aiToggleRadar(on) { AI.radar = on != null ? on : !AI.radar; aiButtons(); aiTick(getTime()); }
+async function aiOnOpen(p) {
+  AI.follow = false; AI.radar = false; AI.applied = false; const r = $('#aiRadar'); if (r) r.remove();
+  if (AIL.on) aiLiveStop(false); AIL.teams = []; AIL.keepTeams = false;
+  await aiLoad(p); aiButtons();
+}
+
+/* ---------- 📺 Ventana para transmitir (la captura OBS y la manda a YouTube/Facebook/Twitch) ---------- */
+function aiCastOpen() {
+  if (AI.castWin && !AI.castWin.closed) { AI.castWin.focus(); return; }
+  const w = window.open('', 'atfa_tx', 'width=1280,height=760');
+  if (!w) return toast('El navegador bloqueó la ventana: permití ventanas emergentes', 'bad');
+  w.document.write(`<!DOCTYPE html><html><head><title>ATFAMatch - Transmisión</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;object-fit:contain;display:block}#h{position:fixed;left:10px;bottom:10px;color:#fff8;font:13px sans-serif;background:#0008;padding:6px 10px;border-radius:6px;transition:opacity 1s}</style></head><body><canvas id="c" width="1920" height="1080"></canvas><div id="h">Capturá esta ventana con OBS (Captura de ventana) · doble clic = pantalla completa</div><script>document.ondblclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();setTimeout(()=>document.getElementById('h').style.opacity=0,6000)<\/script></body></html>`);
+  w.document.close(); AI.castWin = w; AI.castOpts = AI.castOpts || { score: true, radar: true, logo: true };
+  w.addEventListener('beforeunload', () => { AI.castWin = null; aiButtons(); });
+  clearInterval(AI.castIv); AI.castIv = setInterval(() => { if (!AI.castWin || AI.castWin.closed) { AI.castWin = null; clearInterval(AI.castIv); aiButtons(); return; } if (document.hidden) aiCastDraw(getTime()); }, 40);
+  aiButtons(); toast('📺 Ventana de transmisión abierta: capturala con OBS');
+}
+function aiCastDraw(t) {
+  const w = AI.castWin; if (!w || w.closed) { AI.castWin = null; return; }
+  const c = w.document.getElementById('c'); if (!c) return; const ctx = c.getContext('2d'); const W = c.width, H = c.height;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const v = aiSrcVideo(); if (!v || !v.videoWidth) return;
+  const r = AI.follow && AI.rect ? AI.rect : null; const base = (ST.p.cameras[0] || {}).crop;
+  const R = r || base || { x: 0, y: 0, w: 1, h: 1 };
+  const sx = R.x * v.videoWidth, sy = R.y * v.videoHeight, sw = R.w * v.videoWidth, sh = R.h * v.videoHeight;
+  const cr = contentRect(W, H, sw, sh); try { ctx.drawImage(v, sx, sy, sw, sh, cr.x, cr.y, cr.w, cr.h); } catch (e) { }
+  const o = AI.castOpts || {};
+  if (o.score) {
+    const p = ST.p; const s = scoreOf(p, t); const hn = p.home.name.slice(0, 18), an = p.away.name.slice(0, 18);
+    ctx.font = 'bold 38px Segoe UI, sans-serif'; const tw = ctx.measureText(hn).width + ctx.measureText(an).width + 300;
+    ctx.fillStyle = 'rgba(10,14,20,.82)'; ctx.fillRect(40, 36, tw, 64);
+    ctx.fillStyle = p.home.color; ctx.fillRect(40, 36, 10, 64); ctx.fillStyle = p.away.color; ctx.fillRect(40 + tw - 10, 36, 10, 64);
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; let x = 64; ctx.fillText(hn, x, 69); x += ctx.measureText(hn).width + 22;
+    ctx.fillStyle = '#00aeef'; ctx.fillRect(x, 44, 120, 50); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(`${s.home} - ${s.away}`, x + 60, 70); ctx.textAlign = 'left'; x += 142; ctx.fillText(an, x, 69);
+    ctx.font = 'bold 30px Segoe UI, sans-serif'; ctx.fillStyle = 'rgba(10,14,20,.82)'; ctx.fillRect(40, 104, 150, 46); ctx.fillStyle = '#fff'; ctx.fillText(fmt(t, false).replace(/\.\d+$/, ''), 58, 128);
+    if (p.mode === 'live' && ST.clock && ST.clock.running) { ctx.fillStyle = '#ff3b3b'; ctx.beginPath(); ctx.arc(172, 127, 8, 0, 7); ctx.fill(); }
+  }
+  if (o.radar && AI.radar && ST.p.aiCalib && ST.p.aiCalib.H && aiHas()) { const rc = document.createElement('canvas'); aiDrawRadar(rc, t, 420); ctx.globalAlpha = 0.92; ctx.drawImage(rc, W - rc.width - 40, H - rc.height - 40); ctx.globalAlpha = 1; }
+  if (o.logo && SETTINGS.watermark) { ctx.font = 'bold 30px Segoe UI, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(SETTINGS.watermark, W - 40, 40); ctx.textAlign = 'left'; }
+}
+
+/* ---------- ventanas ---------- */
+async function aiDialog() {
+  const p = ST.p; if (!p || (p.mode !== 'file' && p.mode !== 'live')) return toast('La IA funciona con vídeo grabado o con cámara en vivo', 'warn');
+  const live = p.mode === 'live';
+  if (!live) await aiLoad(p);
+  const body = document.createElement('div');
+  const teamsHTML = T => `<div class="row" style="flex-wrap:wrap;gap:10px">${T.map((c, k) => `<div class="ai-team"><span class="sw" style="background:rgb(${c.rgb.join(',')})"></span><select data-tk="${k}"><option value="home" ${c.side === 'home' ? 'selected' : ''}>${esc(p.home.name)}</option><option value="away" ${c.side === 'away' ? 'selected' : ''}>${esc(p.away.name)}</option><option value="other" ${c.side === 'other' ? 'selected' : ''}>Árbitro / otros</option></select></div>`).join('')}</div><p class="tiny">Los colores son los de las camisetas que encontró la IA. Si confundió los equipos, cambialos acá.</p>`;
+  const draw = () => {
+    const d = live ? null : aiData(); const cal = p.aiCalib; const has = aiHas(); const moving = live ? AIL.moving : !!(d && d.camera === 'movil');
+    const T = live ? AIL.teams : (d ? d.teams || [] : []); const nEv = live ? 0 : ai2Ranges(p, 1e9).length;
+    body.innerHTML = `<p>Funciona <b>sin internet</b> y sin pagar nada. La <b>IA entrenada</b> reconoce jugadores y equipos con <b>cualquier cámara</b> (transmisiones con zoom, cámara en mano). Con <b>cámara fija y alta</b> (trípode o mástil) además calcula posiciones: radar 2D, mapas de calor y cámara que sigue la jugada. Para transmisiones también probá <b>⭐ Destacados</b>.</p>
+      ${live ? `<div class="sect"><div class="sect-t">1 · IA en vivo</div>
+          <p>${AIL.on ? (AIL.phase === 'learn' ? (AIL.mode === 'yolo' ? '⏳ Cargando la IA entrenada…' : '⏳ Aprendiendo cómo es la cancha (unos 8 segundos)…') : `✅ ${AIL.mode === 'yolo' ? 'IA entrenada (' + (YX.ep === 'webgpu' ? 'placa de video' : 'procesador') + ')' : 'Método simple'}: ${AIL.cur ? AIL.cur.dets.length : 0} jugadores, ${AIL.rate.toFixed(1)} veces por segundo.${AIL.moving ? ' <b>🎥 La cámara se está moviendo.</b>' : ''}`) : 'Apagada.'} Mientras grabás, lo detectado se guarda junto con el vídeo.</p>
+          <div class="row"><button id="aiLive" class="${AIL.on ? 'danger' : 'primary'}">${AIL.on ? '■ Apagar la IA' : '▶ Encender la IA en vivo'}</button></div>
+          <p class="tiny">Encendela con la cámara ya ubicada y <b>sin moverla más</b>. Si la movés, apagala y volvé a encenderla.</p></div>`
+        : `<div class="sect"><div class="sect-t">1 · Analizar el partido</div>
+          ${d ? `<p>✅ ${d.live ? 'Detectado en vivo' : 'Analizado'}${d.partial ? ' <b>(en parte: se canceló)</b>' : ''} con ${d.detector === 'yolo' ? '<b>IA entrenada (YOLOX)</b>' : 'el método simple'}: ${d.t.length} cuadros, ${Math.round(d.det.length / AI_DET / Math.max(1, d.t.length))} jugadores por cuadro en promedio.</p>${d.camera === 'movil' ? '<p class="ai-warn">🎥 <b>La cámara se mueve</b> (paneo o zoom, como en una transmisión): se detectan jugadores y equipos, pero no se pueden calcular posiciones en la cancha. Por eso no hay radar, mapas de calor ni cámara que sigue la jugada para este vídeo.</p>' : ''}` : '<p>Recorre el vídeo y detecta jugadores, equipos y pelota con la <b>IA entrenada</b> (sirve con cualquier cámara, también transmisiones). Tarda según la PC: con placa de video, menos que el partido. Si cancelás, se guarda lo hecho.</p>'}
+          <div class="row" style="flex-wrap:wrap"><button class="primary" id="aiRunEv" ${nEv ? '' : 'disabled'}>▶ Analizar solo las jugadas marcadas (${nEv})</button><button id="aiRun">Analizar el partido entero (lento)</button>
+          <label class="tiny">Detección</label><select id="aiQ">${[['auto', 'Automática (recomendada)'], ['rapida', 'Rápida'], ['buena', 'Buena'], ['maxima', 'Máxima (tarda más)']].map(([k, n]) => `<option value="${k}" ${k === (SETTINGS.aiQ || 'auto') ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+          <p class="tiny">${nEv ? 'Analiza cada jugada marcada con un segundo antes y después. Con placa de video es mucho más rápido.' : 'Marcá primero alguna jugada con los botones del panel.'} Cada análisis reemplaza al anterior.</p></div>`}
+      ${T.length ? `<div class="sect"><div class="sect-t">2 · Equipos (por color de camiseta)</div>${teamsHTML(T)}</div>` : live && AIL.on ? '<div class="sect"><div class="sect-t">2 · Equipos</div><p class="tiny">Se separan solos por color a los pocos segundos de detectar.</p></div>' : ''}
+      ${has ? `<div class="sect"><div class="sect-t">3 · Ver y transmitir</div><div class="row" style="flex-wrap:wrap">
+        <button id="aiDet" class="${AI.dets ? 'primary' : ''}">👁 Ver detecciones: ${AI.dets ? 'SÍ' : 'NO'}</button>
+        ${moving ? '' : `<button id="aiFol" class="${AI.follow ? 'primary' : ''}">🎥 Cámara que sigue la jugada: ${AI.follow ? 'SÍ' : 'NO'}</button>
+        <button id="aiCal">📐 ${cal ? 'Recalibrar' : 'Calibrar'} la cancha</button>
+        ${cal ? `<button id="aiRad" class="${AI.radar ? 'primary' : ''}">🗺 Radar 2D: ${AI.radar ? 'SÍ' : 'NO'}</button>${live ? '' : '<button id="aiHeat">🔥 Mapas de calor y ocupación</button>'}` : ''}`}
+        <button id="aiTx">📺 Ventana para transmitir</button>
+      </div>${moving ? '<p class="tiny">Con la cámara en movimiento solo se muestran las detecciones (👁). El radar, los mapas de calor y el seguimiento necesitan cámara fija.</p>' : `${cal ? '' : '<p class="tiny">Calibrá la cancha para tener radar 2D y mapas de calor.</p>'}<p class="tiny">${live ? 'Al finalizar la grabación vas a poder exportar con la cámara que sigue la jugada.' : 'Para exportar así: ventana de exportar → <b>Cámara → Sigue la jugada (IA)</b>.'}</p>`}</div>` : ''}`;
+    const run = $('#aiRun', body), runE = $('#aiRunEv', body), sq = $('#aiQ', body); if (sq) sq.onchange = () => { SETTINGS.aiQ = sq.value; saveSettings(); }; const go = async all => { await aiRunDialog({ all, q: SETTINGS.aiQ || 'auto' }); if (aiData()) AI.dets = true; draw(); aiButtons(); }; if (run) run.onclick = () => go(true); if (runE) runE.onclick = () => go(false);
+    const lv = $('#aiLive', body); if (lv) lv.onclick = async () => { if (AIL.on) aiLiveStop(false); else { const pr = aiLiveStart(); draw(); await pr; } draw(); };
+    $$('[data-tk]', body).forEach(sl => sl.onchange = async () => {
+      if (live) { const t = AIL.teams[+sl.dataset.tk]; t.side = sl.value; t.fixed = true; toast('Equipos actualizados'); return; }
+      const dd = aiData(); dd.teams[+sl.dataset.tk].side = sl.value; if (dd.path) dd.path = aiFollowPath(dd); await aiSave(p, dd); toast('Equipos actualizados');
+    });
+    const f = $('#aiFol', body); if (f) f.onclick = () => { aiToggleFollow(); draw(); };
+    const dt = $('#aiDet', body); if (dt) dt.onclick = () => { AI.dets = !AI.dets; aiButtons(); draw(); };
+    const c = $('#aiCal', body); if (c) c.onclick = async () => { await aiCalibDialog(); draw(); aiButtons(); };
+    const r = $('#aiRad', body); if (r) r.onclick = () => { aiToggleRadar(); draw(); };
+    const h = $('#aiHeat', body); if (h) h.onclick = () => aiHeatDialog();
+    const tx = $('#aiTx', body); if (tx) tx.onclick = () => aiCastOpen();
+  };
+  draw();
+  const iv = live ? setInterval(() => { if (document.activeElement && document.activeElement.tagName === 'SELECT') return; if (body.isConnected) draw(); }, 1500) : 0;
+  await modal({ title: live ? '🤖 IA en vivo: seguimiento, radar y transmisión (beta)' : '🤖 IA: seguimiento, radar y mapas de calor (beta)', help: 'ia', wide: true, body, buttons: [{ label: 'Cerrar', cls: 'primary' }] });
+  clearInterval(iv);
+}
+async function aiRunDialog(opt = { all: true }) {
+  const p = ST.p; let cancelled = false; pause();
+  const prog = document.createElement('div'); prog.innerHTML = '<p id="ai-t">Preparando…</p><div class="progress"><div id="ai-b"></div></div><p class="tiny">Podés seguir usando la PC, pero dejá esta ventana abierta. Si cancelás, se guarda lo analizado hasta ahí.</p>';
+  const mp = modal({ title: '' + (opt.all ? '🤖 Analizando el partido…' : '🤖 Analizando las jugadas…'), body: prog, sticky: true, noHelp: true, buttons: [{ label: 'Cancelar y guardar lo hecho', cls: 'danger', onClick: () => { cancelled = true; return false; } }] });
+  mp.then(() => { cancelled = true; });
+  AI.busy = true; window.__busy = true;
+  try {
+    const d = await aiAnalyze(p, (f, msg) => { const b = $('#ai-b'); if (b) b.style.width = (f * 100).toFixed(1) + '%'; const t = $('#ai-t'); if (t) t.textContent = msg; }, () => cancelled, opt);
+    await aiSave(p, d); toast(`✔ Partido analizado (${d.t.length} cuadros)`);
+  } catch (e) { if (e.message !== 'cancelado') toast('No se pudo analizar: ' + e.message, 'bad'); }
+  finally { AI.busy = false; window.__busy = false; const m = prog.closest('.modal'); if (m) m.close(true); }
+}
+async function aiCalibDialog() {
+  const p = ST.p; const v = aiSrcVideo(); if (!v || !v.videoWidth) return toast('Falta la imagen de la cámara', 'warn');
+  const cal = p.aiCalib ? deep(p.aiCalib) : { L: 105, A: 68, pts: {} }; delete cal.H; const W = 900, H = Math.round(W * v.videoHeight / v.videoWidth);
+  const snap = document.createElement('canvas'); snap.width = W; snap.height = H; snap.getContext('2d').drawImage(v, 0, 0, W, H);
+  let sel = Object.keys(cal.pts).length ? null : 'c_ll';
+  const body = document.createElement('div');
+  const draw = () => {
+    const refs = aiRefPoints(cal.L, cal.A);
+    body.innerHTML = `<div class="ai-cal"><div class="ai-cal-l"><div class="row"><label class="tiny">Largo (m)</label><input type="number" id="cL" value="${cal.L}" style="width:64px"><label class="tiny">Ancho (m)</label><input type="number" id="cA" value="${cal.A}" style="width:64px"></div>
+      <p class="tiny">1) Elegí un punto de la lista. 2) Hacé clic en ese lugar exacto de la imagen. Hacen falta <b>al menos 4</b> (mejor 6), bien repartidos. Si no se ven las esquinas cercanas, usá las del lado lejano, la mitad de cancha, el círculo y las áreas.</p>
+      <div class="ai-refs">${refs.map(([k, n]) => `<button class="${sel === k ? 'on' : ''} ${cal.pts[k] ? 'done' : ''}" data-rk="${k}">${cal.pts[k] ? '✔' : '○'} ${esc(n)}${cal.pts[k] ? ' <span data-rx="' + k + '" title="Quitar">✕</span>' : ''}</button>`).join('')}</div></div>
+      <div class="ai-cal-r"><canvas id="cCv" width="${W}" height="${H}"></canvas><p class="tiny" id="cMsg"></p></div></div>`;
+    const cv = $('#cCv', body); const ctx = cv.getContext('2d'); ctx.drawImage(snap, 0, 0);
+    const keys = Object.keys(cal.pts).filter(k => refs.some(r => r[0] === k));
+    for (const k of keys) { const [x, y] = cal.pts[k]; ctx.fillStyle = '#ff2d55'; ctx.beginPath(); ctx.arc(x * W, y * H, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif'; ctx.fillText(refs.find(r => r[0] === k)[1].split(':')[0].slice(0, 22), x * W + 7, y * H - 6); }
+    let ok = false;
+    if (keys.length >= 4) {
+      const Hm = aiHomography(keys.map(k => cal.pts[k]), keys.map(k => { const r = refs.find(x => x[0] === k); return [r[2], r[3]]; }));
+      const Hi = Hm && aiInvH(Hm);
+      if (Hi) {
+        // dibujar la cancha proyectada para verificar
+        ctx.strokeStyle = 'rgba(0,229,255,.9)'; ctx.lineWidth = 2; const pr = (X, Y) => { const [x, y] = aiApplyH(Hi, X, Y); return [x * W, y * H]; };
+        const poly = pts => { ctx.beginPath(); pts.forEach(([X, Y], i) => { const [x, y] = pr(X, Y); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); };
+        const L = cal.L, A = cal.A; poly([[0, 0], [L, 0], [L, A], [0, A], [0, 0]]); poly([[L / 2, 0], [L / 2, A]]);
+        poly(Array.from({ length: 41 }, (_, i) => [L / 2 + 9.15 * Math.cos(i / 40 * Math.PI * 2), A / 2 + 9.15 * Math.sin(i / 40 * Math.PI * 2)]));
+        poly([[0, A / 2 - 20.16], [16.5, A / 2 - 20.16], [16.5, A / 2 + 20.16], [0, A / 2 + 20.16]]); poly([[L, A / 2 - 20.16], [L - 16.5, A / 2 - 20.16], [L - 16.5, A / 2 + 20.16], [L, A / 2 + 20.16]]);
+        cal.H = Hm; ok = true;
+      }
+    }
+    $('#cMsg', body).innerHTML = ok ? '✅ Las <b style="color:#00e5ff">líneas celestes</b> son la cancha según tu calibración: tienen que coincidir con las líneas reales. Si no coinciden, corregí o agregá puntos.' : `Marcaste ${keys.length} de 4 puntos mínimos.`;
+    cv.onclick = e => { if (!sel) return toast('Elegí primero qué punto vas a marcar (lista de la izquierda)', 'warn'); const r = cv.getBoundingClientRect(); cal.pts[sel] = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; const i = refs.findIndex(x => x[0] === sel); const nx = refs.slice(i + 1).find(x => !cal.pts[x[0]]); sel = nx ? nx[0] : null; draw(); };
+    body.querySelectorAll('[data-rk]').forEach(b => b.onclick = e => { if (e.target.closest('[data-rx]')) { delete cal.pts[e.target.closest('[data-rx]').dataset.rx]; } else sel = b.dataset.rk; draw(); });
+    $('#cL', body).onchange = e => { cal.L = clamp(+e.target.value || 105, 20, 130); draw(); }; $('#cA', body).onchange = e => { cal.A = clamp(+e.target.value || 68, 15, 100); draw(); };
+  };
+  draw();
+  const r = await modal({ title: '📐 Calibrar la cancha', help: 'ia', wide: true, body, buttons: [{ label: 'Cancelar' }, { label: 'Guardar', cls: 'primary', onClick: () => { if (!cal.H) { toast('Faltan puntos: marcá al menos 4', 'warn'); return false; } return true; } }] });
+  if (r) { p.aiCalib = cal; markDirty(); toast('✔ Cancha calibrada'); }
+}
+function aiHeatDialog() {
+  const p = ST.p, d = aiData(), cal = p.aiCalib; if (!d || !cal || !cal.H) return;
+  const body = document.createElement('div'); let side = 'home', range = 'all';
+  const periods = p.events.filter(e => e.kind === 'period' || e.catId === '__period');
+  const draw = () => {
+    const GX = 42, GY = 28; const grid = new Float32Array(GX * GY); let n = 0; const thirds = [0, 0, 0];
+    const evR = range === 'all' ? null : p.events.find(e => e.id === range);
+    for (let i = 0; i < d.t.length; i++) {
+      const t = d.t[i]; if (evR && (t < evR.start || t > evR.stop)) continue;
+      for (const o of aiPitchPlayers(p, d, i)) { if (o.side !== side) continue; const gx = clamp(Math.floor(o.X / cal.L * GX), 0, GX - 1), gy = clamp(Math.floor(o.Y / cal.A * GY), 0, GY - 1); grid[gy * GX + gx]++; n++; thirds[clamp(Math.floor(o.X / cal.L * 3), 0, 2)]++; }
+    }
+    // suavizado 3x3 dos veces
+    for (let it = 0; it < 2; it++) { const g2 = grid.slice(); for (let y = 0; y < GY; y++) for (let x = 0; x < GX; x++) { let s = 0, c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < GX && Y < GY) { s += g2[Y * GX + X]; c++; } } grid[y * GX + x] = s / c; } }
+    const mx = Math.max(1e-9, ...grid);
+    const tot = thirds.reduce((a, b) => a + b, 0) || 1; const pc = thirds.map(x => Math.round(x / tot * 100));
+    body.innerHTML = `<div class="row"><select id="hS"><option value="home" ${side === 'home' ? 'selected' : ''}>${esc(p.home.name)}</option><option value="away" ${side === 'away' ? 'selected' : ''}>${esc(p.away.name)}</option><option value="other" ${side === 'other' ? 'selected' : ''}>Árbitro / otros</option></select>
+      <select id="hR"><option value="all">Todo el partido</option>${p.events.filter(e => e.stop - e.start > 20).slice(0, 60).map(e => `<option value="${e.id}" ${range === e.id ? 'selected' : ''}>${esc(e.name)} ${fmt(e.start, false)}–${fmt(e.stop, false)}</option>`).join('')}</select></div>
+      <canvas id="hCv" width="840" height="${Math.round(840 * cal.A / cal.L) + 12}" style="width:100%;border-radius:8px;margin-top:8px"></canvas>
+      <div class="row" style="justify-content:space-around;margin-top:6px"><div>Tercio izquierdo <b>${pc[0]}%</b></div><div>Tercio medio <b>${pc[1]}%</b></div><div>Tercio derecho <b>${pc[2]}%</b></div></div>
+      <p class="tiny">Dónde estuvieron los jugadores (más rojo = más tiempo). ${n ? '' : '<b>No hay datos para esta selección.</b>'} El lado izquierdo/derecho es el de la imagen de la cámara.</p>`;
+    const cv = $('#hCv', body); const ctx = cv.getContext('2d'); const g = aiDrawPitch(ctx, cv.width, cv.height, cal.L, cal.A);
+    for (let y = 0; y < GY; y++) for (let x = 0; x < GX; x++) { const v = grid[y * GX + x] / mx; if (v < 0.04) continue; ctx.fillStyle = `hsla(${(1 - v) * 60},100%,50%,${0.25 + v * 0.55})`; ctx.fillRect(g.X(x * cal.L / GX), g.Y(y * cal.A / GY), cal.L / GX * g.sx + 1, cal.A / GY * g.sy + 1); }
+    $('#hS', body).onchange = e => { side = e.target.value; draw(); }; $('#hR', body).onchange = e => { range = e.target.value; draw(); };
+  };
+  draw();
+  modal({ title: '🔥 Mapa de calor y ocupación (IA)', help: 'ia', wide: true, body, buttons: [{ label: 'Cerrar', cls: 'primary' }] });
+}
+
+/* ============ 🤖 IA EN VIVO ============
+   La detección corre en un Worker (otro hilo) para que la app no se trabe mientras se etiqueta.
+   - Primeros ~8 s: aprende cómo es la cancha vacía (mediana de 21 cuadros).
+   - Después detecta 4–5 veces por segundo y cada ~30 s renueva el fondo (mediana de los últimos ~50 s),
+     así se corrige sola si cambia la luz o si había jugadores quietos al arrancar.
+   - Equipos: se agrupan solos por color cada 15 s (se respetan las correcciones del usuario).
+   - Mientras se graba, todo se guarda con el tiempo de la grabación: al finalizar queda listo para
+     usar con el vídeo grabado (seguir la jugada, radar, mapas de calor, exportar). */
+const AIL = { on: false, worker: null, busy: false, phase: 'off', W: 0, H: 0, n: 0, K: 21, ts: [], off: [0], det: [], ball: [], teams: [], cur: null, cam: null, iv: null, rate: 0, lastCl: 0, frac: 0 };
+function aiWorkerSrc() {
+  return [aiMedianBg, aiPitchMask, aiDetect].map(f => f.toString()).join('\n') + `
+let W = 0, H = 0, bg = null, mask = null, S = {}, ring = [], ringT = -1e9, prevBall = null, lastRebuild = 0, cv = null, cx = null; const K = 21;
+onmessage = e => {
+  const m = e.data;
+  if (m.type === 'init') { W = m.W; H = m.H; bg = null; mask = null; S = {}; ring = []; ringT = -1e9; prevBall = null; cv = new OffscreenCanvas(W, H); cx = cv.getContext('2d', { willReadFrequently: true }); return; }
+  if (m.type !== 'frame') return;
+  const a = performance.now();
+  cx.drawImage(m.bmp, 0, 0, W, H); m.bmp.close(); const px = cx.getImageData(0, 0, W, H).data;
+  if (m.t - ringT >= (bg ? 2.5 : 0.4)) { ring.push(new Uint8ClampedArray(px)); ringT = m.t; if (ring.length > K) ring.shift(); }
+  if (!bg) {
+    if (ring.length >= K) { bg = aiMedianBg(ring, W, H); const pm = aiPitchMask(bg, W, H); mask = pm.mask; lastRebuild = m.t; postMessage({ type: 'ready', frac: pm.frac }); }
+    else postMessage({ type: 'learn', n: ring.length, K });
+    return;
+  }
+  if (m.t - lastRebuild > 30 && ring.length >= K) { bg = aiMedianBg(ring, W, H); mask = aiPitchMask(bg, W, H).mask; lastRebuild = m.t; }
+  const r = aiDetect(px, bg, mask, W, H, prevBall, S); prevBall = r.ball || prevBall;
+  postMessage({ type: 'det', t: m.t, rec: m.rec, dets: r.dets, ball: r.ball, ms: performance.now() - a });
+};`;
+}
+async function aiLiveStart() {
+  const v = ST.liveEl; if (!v || !v.videoWidth) { toast('Esperá a que aparezca la imagen de la cámara', 'warn'); return false; }
+  aiLiveStop(false);
+  AIL.W = Math.min(AI_W, v.videoWidth); AIL.H = Math.round(AIL.W * v.videoHeight / v.videoWidth);
+  Object.assign(AIL, { on: true, busy: false, phase: 'learn', n: 0, ts: [], off: [0], det: [], ball: [], cur: null, rate: 0, lastCl: 0, mode: 'simple', moveHist: [], moving: false, moveN: 0, moveYes: 0, prevTh: null, cam: { x: 0.5, y: 0.5, z: 1, vx: 0, vy: 0, vz: 0, t: performance.now() } });
+  if (!AIL.keepTeams) AIL.teams = [];
+  aiLiveStatus('Cargando la IA…');
+  // 1° opción: IA entrenada (sirve con cualquier cámara)
+  try {
+    if (await yoloAvailable()) {
+      await yoloLoad(m => aiLiveStatus(m)); if (!AIL.on) return false;
+      AIL.mode = 'yolo'; AIL.phase = 'run'; AIL.iv = setInterval(aiLivePumpYolo, 120); aiLiveStatus(); aiButtons();
+      toast(`🤖 IA entrenada en marcha (${YX.ep === 'webgpu' ? 'placa de video' : 'procesador'})`); return true;
+    }
+  } catch (e) { toast('IA entrenada no disponible (' + e.message + '): se usa el método simple (solo cámara fija)', 'warn'); }
+  if (!AIL.on) return false;
+  try { AIL.worker = new Worker(URL.createObjectURL(new Blob([aiWorkerSrc()], { type: 'text/javascript' }))); }
+  catch (e) { toast('Este navegador no permite la IA en vivo: ' + e.message, 'bad'); AIL.on = false; return false; }
+  AIL.worker.postMessage({ type: 'init', W: AIL.W, H: AIL.H });
+  AIL.worker.onmessage = e => aiLiveMsg(e.data);
+  AIL.worker.onerror = e => { toast('Error en la IA en vivo: ' + (e.message || ''), 'bad'); aiLiveStop(false); };
+  AIL.iv = setInterval(aiLivePump, 200); aiLiveStatus(); aiButtons(); return true;
+}
+/** IA entrenada en vivo: un cuadro por vez, en cuanto termina el anterior */
+async function aiLivePumpYolo() {
+  const v = ST.liveEl; if (!AIL.on || AIL.busy || !v || !v.videoWidth || v.readyState < 2 || !YX.session) return;
+  AIL.busy = true;
+  try {
+    const bmp = await createImageBitmap(v); const rec = ST.clock && ST.clock.running ? clockNow() : null;
+    const r = await yoloDetect(bmp, v.videoWidth, v.videoHeight, AIL.W, AIL.H);
+    aiLiveMotion(camThumb(bmp)); bmp.close();
+    if (!AIL.on) return;
+    aiLiveMsg({ type: 'det', rec, dets: r.dets, ball: r.ball });
+  } catch (e) { console.warn(e); AIL.busy = false; }
+}
+/** Lleva la cuenta de si la cámara se mueve (últimos ~3 s) */
+function aiLiveMotion(th) {
+  const mv = camMoved(AIL.prevTh, th); AIL.prevTh = th;
+  AIL.moveHist.push(mv ? 1 : 0); if (AIL.moveHist.length > 20) AIL.moveHist.shift();
+  AIL.moveN++; if (mv) AIL.moveYes++;
+  const was = AIL.moving; AIL.moving = AIL.moveHist.length >= 6 && AIL.moveHist.reduce((a, b) => a + b, 0) / AIL.moveHist.length > 0.3;
+  if (AIL.moving && !was) toast('🎥 La cámara se está moviendo: la IA sigue detectando jugadores, pero el seguimiento y el radar se pausan', 'warn');
+}
+function aiLiveStop(keep = true) {
+  clearInterval(AIL.iv); AIL.iv = null; if (AIL.worker) { AIL.worker.terminate(); AIL.worker = null; }
+  AIL.on = false; AIL.busy = false; AIL.phase = 'off'; AIL.cur = null; AIL.keepTeams = keep; aiLiveStatus(); aiButtons();
+}
+async function aiLivePump() {
+  const v = ST.liveEl; if (!AIL.on || AIL.busy || !AIL.worker || !v || !v.videoWidth || v.readyState < 2) return;
+  AIL.busy = true;
+  try {
+    const bmp = await createImageBitmap(v, { resizeWidth: AIL.W, resizeHeight: AIL.H, resizeQuality: 'low' });
+    if (!AIL.worker) { bmp.close(); return; }
+    aiLiveMotion(camThumb(bmp));
+    AIL.worker.postMessage({ type: 'frame', bmp, t: performance.now() / 1000, rec: ST.clock && ST.clock.running ? clockNow() : null }, [bmp]);
+  } catch (e) { AIL.busy = false; }
+}
+function aiLiveMsg(m) {
+  AIL.busy = false;
+  if (m.type === 'learn') { AIL.phase = 'learn'; AIL.n = m.n; aiLiveStatus(); return; }
+  if (m.type === 'ready') { AIL.phase = 'run'; AIL.frac = m.frac; if (m.frac < 0.15) toast('🤖 No se ve bien el césped: la IA necesita la cámara quieta, alta y viendo la cancha', 'warn'); else toast('🤖 IA lista: ya detecta jugadores'); aiLiveStatus(); return; }
+  if (m.type !== 'det') return;
+  const now = performance.now(); AIL.rate = AIL.rate ? AIL.rate * 0.85 + 0.15 * (1000 / Math.max(1, now - (AIL.lastMsg || now - 200))) : 5; AIL.lastMsg = now;
+  if (m.rec != null) { AIL.ts.push(m.rec); for (const x of m.dets) AIL.det.push(x); AIL.off.push(AIL.det.length / AI_DET); AIL.ball.push(m.ball ? m.ball[0] : -1, m.ball ? m.ball[1] : -1); }
+  // equipos: reagrupar cada 15 s con las últimas detecciones
+  if (now - AIL.lastCl > 15000 && (AIL.det.length / AI_DET > 300 || (!AIL.teams.length && m.dets.length / AI_DET >= 6))) { AIL.lastCl = now; aiLiveCluster(m.dets); }
+  const C = AIL.teams; const dets = [];
+  for (let i = 0; i < m.dets.length; i += AI_DET) {
+    const r = m.dets[i + 4], g = m.dets[i + 5], b = m.dets[i + 6]; let bk = 3, bd = 1e12; for (let k = 0; k < C.length; k++) { const c = C[k].rgb; const dd = (r - c[0]) ** 2 + (g - c[1]) ** 2 + (b - c[2]) ** 2; if (dd < bd) { bd = dd; bk = k; } }
+    dets.push({ x: m.dets[i] / AIL.W, y: m.dets[i + 1] / AIL.H, w: m.dets[i + 2] / AIL.W, h: m.dets[i + 3] / AIL.H, team: bk, side: C[bk] ? C[bk].side : 'other' });
+  }
+  AIL.cur = { dets, ball: m.ball ? [m.ball[0] / AIL.W, m.ball[1] / AIL.H] : null, at: now };
+  aiLiveStatus();
+}
+function aiLiveCluster(lastDets) {
+  // muestra de las detecciones guardadas (o las actuales si todavía no se graba)
+  const src = AIL.det.length / AI_DET > 300 ? AIL.det.slice(-AI_DET * 4000) : lastDets;
+  const d = { det: Int16Array.from(src) }; const prev = AIL.teams;
+  const T = aiClusterTeams(d, ST.p); if (!T.length) return;
+  if (prev.length) for (const c of T) { let best = null, bd = 1e12; for (const o of prev) { const dd = (c.rgb[0] - o.rgb[0]) ** 2 + (c.rgb[1] - o.rgb[1]) ** 2 + (c.rgb[2] - o.rgb[2]) ** 2; if (dd < bd) { bd = dd; best = o; } } if (best && best.fixed) { c.side = best.side; c.fixed = true; } }
+  AIL.teams = T;
+}
+function aiLiveStatus(msg) {
+  let el = $('#aiStat'); const va = $('#videoArea');
+  if (!AIL.on) { if (el) el.remove(); return; }
+  if (!el && va) { el = document.createElement('div'); el.id = 'aiStat'; va.appendChild(el); }
+  if (!el) return;
+  el.textContent = msg ? '🤖 ' + msg : AIL.phase === 'learn' ? `🤖 Aprendiendo cómo es la cancha… ${Math.round(AIL.n / AIL.K * 100)}%` : `🤖 ${AIL.mode === 'yolo' ? 'IA entrenada · ' : ''}${AIL.cur ? AIL.cur.dets.length : 0} jugadores · ${AIL.rate.toFixed(1)}/s${AIL.cur && AIL.cur.ball ? ' · ⚽' : ''}${AIL.moving ? ' · 🎥 cámara en movimiento' : ''}${ST.clock && ST.clock.running ? ' · guardando' : ''}`;
+}
+/** Encuadre objetivo a partir de las detecciones del momento (mismo criterio que con vídeo grabado) */
+function aiTargetFrom(dets, ball) {
+  const xs = [], ys = []; for (const o of dets) { if (o.side === 'other') continue; xs.push(o.x); ys.push(o.y - o.h * 0.5); }
+  if (xs.length < 3) return null;
+  let cx = aiQuantile(xs, 0.5), cy = aiQuantile(ys, 0.5);
+  if (ball) { cx = cx * 0.45 + ball[0] * 0.55; cy = cy * 0.55 + ball[1] * 0.45; }
+  const needW = aiQuantile(xs, 0.85) - aiQuantile(xs, 0.15) + 0.28, needH = aiQuantile(ys, 0.85) - aiQuantile(ys, 0.15) + 0.25;
+  return [cx, cy, clamp(Math.min(1 / needW, 1 / needH), 1, 2.4)];
+}
+/** Cámara en directo: resorte amortiguado hacia el encuadre objetivo (sin tirones) */
+function aiLiveCamStep() {
+  const c = AIL.cam; if (!c) return null; const now = performance.now(); const dt = clamp((now - c.t) / 1000, 0, 0.1); c.t = now;
+  const tg = AIL.cur && now - AIL.cur.at < 3000 ? aiTargetFrom(AIL.cur.dets, AIL.cur.ball) : null;
+  const T = tg || [c.x, c.y, c.z];
+  const spring = (x, v, target, w) => { const a = w * w * (target - x) - 2 * w * v; v += a * dt; return [x + v * dt, v]; };
+  [c.x, c.vx] = spring(c.x, c.vx, T[0], 1.6); [c.y, c.vy] = spring(c.y, c.vy, T[1], 1.6); [c.z, c.vz] = spring(c.z, c.vz, T[2], 0.9);
+  const w = 1 / clamp(c.z, 1, 2.4);
+  return { x: clamp(c.x - w / 2, 0, 1 - w), y: clamp(c.y - w / 2, 0, 1 - w), w, h: w };
+}
+/** Al finalizar la grabación: guardar lo detectado como análisis del vídeo grabado */
+async function aiLiveFinish(p) {
+  const was = AIL.on; const n = AIL.ts.length;
+  aiLiveStop(true);
+  if (!n || n < 10) return;
+  const moving = AIL.moveN ? AIL.moveYes / AIL.moveN : 0;
+  const d = { v: 1, W: AIL.W, H: AIL.H, dur: AIL.ts[n - 1], live: true, partial: false, at: Date.now(), detector: AIL.mode, moving, camera: moving > 0.2 ? 'movil' : 'fija', t: Float32Array.from(AIL.ts), off: Uint32Array.from(AIL.off), det: Int16Array.from(AIL.det), ball: Int16Array.from(AIL.ball), teams: AIL.teams.length ? AIL.teams.map(t => ({ rgb: t.rgb, n: t.n, side: t.side })) : [] };
+  if (!d.teams.length) d.teams = aiClusterTeams(d, p);
+  d.path = d.camera === 'fija' ? aiFollowPath(d) : null;
+  await aiSave(p, d); if (was) toast('🤖 Lo detectado en vivo quedó guardado con el vídeo: seguir la jugada, radar y mapas de calor siguen disponibles');
+}
+function aiCurrentDets(t) {
+  if (ST.p && ST.p.mode === 'live') return AIL.cur ? { dets: AIL.cur.dets, ball: AIL.cur.ball } : null;
+  const d = aiData(); if (!d) return null; if (d.v === 2) return ai2At(d, t); const i = aiIndex(d, t); if (i < 0) return null;
+  return { dets: aiDets(d, i), ball: d.ball[i * 2] >= 0 ? [d.ball[i * 2] / d.W, d.ball[i * 2 + 1] / d.H] : null };
+}
+
 /* =========================================================
    Pasar un partido completo a un compañero: un .zip con el
    partido (jugadas, dibujos, listas) y el vídeo adentro.
@@ -7336,7 +8391,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '3.2.42';
+const APP_VERSION = '4.0.0-beta7';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
@@ -7686,9 +8741,12 @@ function bindUI() {
       case 'ytrec': ytRecToggle(); break;
       case 'banco': bancoDialog(); break;
       case 'chat': chatToggle(); break;
+      case 'ai': aiDialog(); break;
+      case 'hl': hlDialog(); break;
+      case 'follow': aiToggleFollow(); break;
+      case 'radar': aiToggleRadar(); break;
+      case 'cast': aiCastOpen(); break;
       case 'more': $('#controls').classList.toggle('more'); break;
-      case 'big': { const on = document.body.classList.toggle('m-big'); $('#btnBig').textContent = on ? '⤡ Paneles' : '⤢ Grande'; $('#controls').scrollLeft = 0; setTimeout(() => window.dispatchEvent(new Event('resize')), 50); break; }
-      case 'tl': document.body.classList.toggle('m-tl'); setTimeout(() => window.dispatchEvent(new Event('resize')), 50); break;
       case 'fullscreen': { const el = $('#videoArea'); document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen && el.requestFullscreen(); break; }
     }
   });
@@ -7909,12 +8967,8 @@ function hideSplash() { const s = $('#splash'); if (!s || s.classList.contains('
 (async function init() {
   const t0 = performance.now(); const sp = $('#splash'); if (sp) sp.onclick = hideSplash;
   await DB.open(); await loadSettings(); await loadAll();
-  if (SETTINGS.watermark === 'OpenMatch') { SETTINGS.watermark = 'ATFAMatch'; saveSettings(); }
+  if (SETTINGS.watermark === 'OpenMatch' || SETTINGS.watermark === 'ATFAMatch') { SETTINGS.watermark = 'ATFA 194'; saveSettings(); }
   document.body.classList.toggle('simple', !SETTINGS.advanced); $('#advToggle').checked = !!SETTINGS.advanced;
-  if (WEB) document.body.classList.add("web");
-  if (WEB && !window.showDirectoryPicker) document.body.classList.add("nodir");
-  if (WEB && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
-  if (WEB && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
   setTimeout(() => checkUpdates(false), 4000);
   bindUI(); initGuides(); showHomeTab('projects'); loadExportDir().then(() => { if ($('#setExpDir') && EXPORT_DIR) $('#setExpDir').innerHTML = exportDirLabel(); }); initBackup();
   if (!SETTINGS.onboarded && !APP.projects.length) setTimeout(welcomeDialog, Math.max(0, 2900 - (performance.now() - t0)));

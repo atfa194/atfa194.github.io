@@ -7,6 +7,7 @@ param([int]$Port = 8090, [string]$Root = '', [switch]$Loopback)
 $ErrorActionPreference = 'Stop'
 if (-not $Root) { $Root = Join-Path $env:LOCALAPPDATA 'ATFAMatch\banco' }
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$AiDir = Join-Path (Split-Path -Parent $Here) 'ai'
 $ClipDir = Join-Path $Root 'clips'
 New-Item -ItemType Directory -Force -Path $ClipDir | Out-Null
 $StateFile = Join-Path $Root 'state.json'
@@ -309,7 +310,7 @@ function Handle($S, $R) {
   if ($m -eq 'GET' -and ($p -eq '/' -or $p -eq '/index.html')) {
     Send-Bytes $S 200 'OK' 'text/html; charset=utf-8' ([IO.File]::ReadAllBytes((Join-Path $Here 'banco.html'))); return
   }
-  if ($p -eq '/api/ping') { $lan = 'false'; if ($script:Lan) { $lan = 'true' }; Send-Json $S ('{"app":"atfamatch-banco","version":5,"lan":' + $lan + ',"port":' + $Port + ',"ips":' + (Get-IpsJson) + '}'); return }
+  if ($p -eq '/api/ping') { $lan = 'false'; if ($script:Lan) { $lan = 'true' }; $aiOk = 'false'; if (Test-Path -LiteralPath (Join-Path $AiDir 'yolox_s.onnx')) { $aiOk = 'true' }; Send-Json $S ('{"app":"atfamatch-banco","version":5,"ai":' + $aiOk + ',"lan":' + $lan + ',"port":' + $Port + ',"ips":' + (Get-IpsJson) + '}'); return }
   if ($p -eq '/api/keepalive') { $script:LastApp = Get-Date; Send-Json $S '{"ok":true}'; return }
   if ($p -eq '/api/lan' -and $m -eq 'POST') { $script:LastApp = Get-Date; if (-not $script:Lan) { $script:WantLan = $true }; Send-Json $S '{"ok":true}'; return }
   if ($p -eq '/api/state') {
@@ -431,6 +432,16 @@ function Handle($S, $R) {
     $txt = $null; for ($i = 0; $i -lt 3 -and $null -eq $txt; $i++) { try { if (Test-Path -LiteralPath $st) { $txt = [IO.File]::ReadAllText($st) } else { $txt = '{"stage":"start","pct":0}' } } catch { Start-Sleep -Milliseconds 60 } }
     if (-not $txt) { $txt = '{"stage":"start","pct":0}' }
     Send-Json $S $txt; return
+  }
+  if ($p.StartsWith('/ai/') -and $m -eq 'GET') {
+    $f = $p.Substring(4)
+    if ($f -notmatch '^[A-Za-z0-9._-]{1,80}$') { Send-Text $S 404 'Not Found' 'no existe'; return }
+    $full = Join-Path $AiDir $f
+    if (-not (Test-Path -LiteralPath $full)) { Send-Text $S 404 'Not Found' 'no existe'; return }
+    $ct = 'application/octet-stream'
+    if ($f.EndsWith('.js') -or $f.EndsWith('.mjs')) { $ct = 'text/javascript' } elseif ($f.EndsWith('.wasm')) { $ct = 'application/wasm' }
+    $script:LastApp = Get-Date
+    Send-File $S $full $ct ([string]$R.Headers['range']); return
   }
   if ($p -eq '/api/opendir') {
     if (-not $script:CurLocal) { Send-Text $S 403 'Forbidden' 'solo desde esta PC'; return }
