@@ -1,7 +1,12 @@
-﻿ATFA 194 Beta IA (4.0.0-beta7) - version de prueba
+﻿ATFA 194 Beta IA (4.0.0-beta8) - version de prueba
 
 Se instala AL LADO de ATFA 194 (no la reemplaza) y usa los mismos partidos.
 No abras las dos al mismo tiempo.
+
+Novedades beta8:
+- Usa siempre la placa de video. El procesador queda como ultimo recurso y pregunta antes.
+- Pelota: si la pierde, la busca con zoom donde deberia estar.
+- Corregidos los aros dobles en una misma persona.
 
 Novedades beta7:
 - Deteccion de jugadores mucho mejor: tambien ve a los que estan lejos.

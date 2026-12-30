@@ -3,7 +3,7 @@
 ;  Instalación por usuario: no necesita permisos de administrador.
 ; ============================================================
 #define MyAppName "ATFA 194 Beta IA"
-#define MyAppVersion "4.0.0-beta7"
+#define MyAppVersion "4.0.0-beta8"
 #define MyAppPublisher "ATFA"
 
 [Setup]
@@ -137,7 +137,7 @@ begin
             ' --user-data-dir="' + ExpandConstant('{localappdata}\ATFAMatch\Perfil') + '"' +
             ' --no-first-run --no-default-browser-check --start-maximized' +
             ' --disable-features=Translate,LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,CalculateNativeWinOcclusion --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows' +
-            ' --auto-accept-camera-and-microphone-capture --auto-accept-this-tab-capture --allow-file-access-from-files' +
+            ' --auto-accept-camera-and-microphone-capture --auto-accept-this-tab-capture --force_high_performance_gpu --ignore-gpu-blocklist --allow-file-access-from-files' +
             ' --autoplay-policy=no-user-gesture-required';
 end;
 

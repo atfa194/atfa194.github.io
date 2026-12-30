@@ -7235,12 +7235,14 @@ async function yoloLoad(onMsg = () => { }) {
     onMsg('Cargando el motor de IA…');
     if (!window.ort) await loadScript(base + 'ort.all.min.js');
     ort.env.wasm.wasmPaths = base; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;
-    // con placa de video: modelo mediano (ve más jugadores); sin placa: el chico (más rápido)
-    let gpu = false; try { gpu = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch (e) { }
-    const plan = (gpu ? [['webgpu', 'yolox_m.onnx'], ['webgpu', 'yolox_s.onnx']] : []).concat([['wasm', 'yolox_s.onnx']]); if (YX.force) plan.unshift(YX.force);
+    // la IA está pensada para la placa de video; el procesador es el último recurso y solo si la persona lo acepta
+    let gpu = false, why = ''; try { ort.env.webgpu.powerPreference = 'high-performance'; } catch (e) { }
+    try { const ad = navigator.gpu && await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); if (!navigator.gpu) why = 'este navegador no tiene WebGPU (actualizá Microsoft Edge)'; else if (!ad) why = 'Edge no encontró una placa de video disponible'; else { const inf = ad.info || {}; YX.gpu = [inf.vendor, inf.architecture, inf.description].filter(Boolean).join(' '); if ((ad.isFallbackAdapter || inf.isFallbackAdapter || /swiftshader|basic render/i.test(YX.gpu)) && !YX.softOk) why = 'Edge está dibujando sin la placa de video'; else gpu = true; } } catch (e) { why = e.message; }
+    const plan = gpu ? [['webgpu', 'yolox_m.onnx'], ['webgpu', 'yolox_s.onnx']] : []; if (YX.force) plan.unshift(YX.force); plan.push(['wasm', 'yolox_s.onnx']);
     let last = null;
     for (const [ep, file] of plan) {
       let ses = null;
+      if (ep === 'wasm' && !YX.force && !YX.cpuOk) { if (last) why = last.message; if (!await yoloAskCpu(why)) { const e = new Error('análisis cancelado: no se pudo usar la placa de video'); e.cancel = true; throw e; } YX.cpuOk = true; }
       try {
         onMsg(ep === 'webgpu' ? 'Preparando la placa de video (la primera vez tarda un poco)…' : 'Preparando el procesador…');
         const rs = await fetch(base + file); if (!rs.ok) throw new Error('falta ' + file); const buf = await rs.arrayBuffer();
@@ -7255,6 +7257,9 @@ async function yoloLoad(onMsg = () => { }) {
     return YX.session;
   })();
   try { return await YX.loading; } catch (e) { YX.err = e.message; throw e; } finally { if (!YX.session) YX.loading = null; }
+}
+async function yoloAskCpu(why) {
+  return !!await modal({ title: 'No se pudo usar la placa de video', narrow: true, sticky: true, noHelp: true, body: `<p>La IA está pensada para la <b>placa de video</b>, pero no se pudo usar${why ? ': ' + esc(why) : ''}.</p><p><b>Probá esto:</b></p><ol><li>Cerrá otros programas que usen la placa (juegos, editores de video, otras IA).</li><li>En Windows: Configuración → Sistema → Pantalla → Gráficos → Microsoft Edge → <b>Alto rendimiento</b>.</li><li>Actualizá el controlador de la placa y Microsoft Edge.</li><li>Cerrá y volvé a abrir la Beta IA.</li></ol><p class="tiny">Con el procesador también funciona, pero tarda muchísimo más y ve menos jugadores.</p>`, buttons: [{ label: 'Usar el procesador igual', value: true }, { label: 'Cancelar', cls: 'primary', value: false }] });
 }
 /** Detecta en una imagen (video, canvas o ImageBitmap). Devuelve {dets:[x,y(pie),w,h,r,g,b]..., ball:[x,y]|null} en píxeles de W×H */
 async function yoloDetect(src, srcW, srcH, W, H) {
@@ -7297,7 +7302,7 @@ function yoloIoU(a, b) { const x1 = Math.max(a[0], b[0]), y1 = Math.max(a[1], b[
    2) Busca dónde está el césped y descarta público, carteles y banco (posición de los pies + tamaño según la perspectiva).
    3) Separa equipos comparando el color de camiseta como lo ve el ojo (espacio LAB); árbitros y arqueros quedan aparte.
    4) Sigue a cada jugador y a la pelota de un cuadro al otro: rellena huecos, saca apariciones sueltas y no cambia de equipo. */
-const AI2 = { STEP: 0.2, GRIDS: { rapida: [1, 1], buena: [2, 1], maxima: [3, 2] } };
+const AI2 = { STEP: 0.2, STEP_GPU: 0.1, GRIDS: { rapida: [1, 1], buena: [2, 1], maxima: [3, 2] } };
 function ai2Grid(q, w) { if (AI2.GRIDS[q]) return AI2.GRIDS[q]; return w >= 1600 ? [3, 2] : w >= 700 ? [2, 1] : [1, 1]; }
 /** Una pasada del modelo sobre un rectángulo de la imagen. Cajas en píxeles de la imagen original. */
 async function ai2Tile(cv, x, y, w, h, tp, tb) {
@@ -7324,6 +7329,10 @@ function ai2Nms(L, th) { L.sort((a, b) => b[4] - a[4]); const keep = []; for (co
 function ai2Inside(a, b) { const w = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]), h = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]); if (w <= 0 || h <= 0) return false; const A = a[2] * a[3], B = b[2] * b[3], c = w * h / Math.min(A, B); if (c > 0.85 && A < 0.6 * B && a[3] < 0.75 * b[3]) return true;
   // misma persona partida: mismo eje y misma cabeza (o mismos pies)
   const H = Math.max(a[3], b[3]), ax = Math.abs(a[0] + a[2] / 2 - b[0] - b[2] / 2) < 0.28 * Math.min(a[2], b[2]); return c > 0.7 && ax && (Math.abs(a[1] - b[1]) < 0.15 * H || Math.abs(a[1] + a[3] - b[1] - b[3]) < 0.1 * H); }
+/** ¿Son dos cajas de la misma persona? (x,y = pies) */
+function ai2Same(a, b, k = 0.35) { const w = Math.min(a.x + a.w / 2, b.x + b.w / 2) - Math.max(a.x - a.w / 2, b.x - b.w / 2), h = Math.min(a.y, b.y) - Math.max(a.y - a.h, b.y - b.h); if (w <= 0 || h <= 0) return false; const c = w * h / Math.min(a.w * a.h, b.w * b.h), H = Math.max(a.h, b.h); return c > 0.65 && Math.abs(a.x - b.x) < 0.4 * Math.max(a.w, b.w) && Math.abs(a.y - b.y) < k * H; }
+/** ¿El candidato a pelota está encima de una persona? (botín, mano, media) */
+const ai2OnBody = (b, P) => P.some(o => Math.abs(b.x - o.x) < o.w * 0.62 && b.y > o.y - o.h * 1.02 && b.y < o.y + o.h * 0.05);
 const ai2IsGreen = (r, g, b) => { const mx = g; if (g < r || g < b || mx <= 30) { if (!(r >= g && g > b)) return false; const s = (r - b) / r, h = 30 * (g - b) / (r - b); return r > 30 && h > 28 && s > 0.196; } const mn = Math.min(r, b), d = mx - mn; if (d < 1 || d / mx <= 0.196) return false; const h = 60 + 30 * (b - r) / d; return h > 28 && h < 90; };
 function ai2Morph(m, W, H, k, mx) { // dilatar (mx=1) o erosionar (mx=0) con un cuadrado de lado k, en dos pasadas
   const r = k >> 1, t = new Uint8Array(W * H), o = new Uint8Array(W * H);
@@ -7374,7 +7383,7 @@ async function ai2Frame(cv, q = 'auto') {
   const keep = ai2Persp(out, H);
   const hAt = y => keep.fit ? Math.max(8, keep.fit[0] * y + keep.fit[1]) : 0;
   const balls = B.map(([x, y, w, h, s]) => ({ x: x + w / 2, y: y + h, w: Math.max(w, h), s })).filter(b => ai2On(pm, b.x, b.y, W, H) && (!keep.fit || b.w < Math.max(10, hAt(b.y) * 0.45))).slice(0, 6);
-  for (const b of balls) if (keep.some(o => Math.abs(b.x - o.x) < o.w * 0.6 && b.y > o.y - o.h * 0.22 && b.y < o.y + o.h * 0.06)) b.s *= 0.6; // puede ser un botín
+  for (const b of balls) if (ai2OnBody(b, keep)) b.s *= 0.5;
   return { P: keep, balls, pitch: pm ? pm.frac : 0 };
 }
 /** Tamaño esperado según la perspectiva: altura = a·y + b (ajuste que ignora errores) */
@@ -7413,24 +7422,44 @@ function ai2Track(F) {
   }
   return TR;
 }
-/** Pelota: de todos los candidatos, el recorrido más creíble (no salta de un lado a otro) */
-function ai2Ball(F, W) {
-  const N = F.length, out = F.map(() => null); if (!N) return out; let prev = [{ s: 0, b: null, last: null, lt: 0 }]; const bk = [];
+/** Pelota: de todos los candidatos, el recorrido más creíble (sigue su velocidad, no salta de un lado a otro) */
+function ai2Ball(F, W, fill = true) {
+  const N = F.length, out = F.map(() => null); if (!N) return out; let prev = [{ s: 0, b: null, last: null, lt: 0, v: [0, 0] }]; const bk = [];
   for (let i = 0; i < N; i++) {
     const cur = [{ b: null }].concat(F[i].balls.map(b => ({ b }))); const reset = i && (F[i].cut || F[i].t - F[i - 1].t > 1.2);
-    for (const c of cur) { let bs = -1e9, bj = 0; prev.forEach((p, j) => { let s = p.s; if (c.b) { s += c.b.s - 0.16; if (p.last && !reset) { const dt = Math.max(0.05, F[i].t - p.lt), v = Math.hypot(c.b.x - p.last.x, c.b.y - p.last.y) / W / dt; s -= dt > 2.5 ? 0.1 : Math.min(1.2, Math.max(0, v - 0.35) * 1.6); } } if (s > bs) { bs = s; bj = j; } }); c.s = bs; c.j = bj; const p = prev[bj]; c.last = c.b || (reset ? null : p.last); c.lt = c.b ? F[i].t : p.lt; }
+    for (const c of cur) { let bs = -1e9, bj = 0; prev.forEach((p, j) => { let s = p.s; if (c.b) { s += c.b.s - 0.14; if (p.last && !reset) { const dt = Math.max(0.05, F[i].t - p.lt); if (dt > 2.5) s -= 0.1; else { const d0 = Math.hypot(c.b.x - p.last.x, c.b.y - p.last.y), d1 = Math.hypot(c.b.x - p.last.x - p.v[0] * dt, c.b.y - p.last.y - p.v[1] * dt), v = Math.min(d0, d1) / W / dt; s -= Math.min(1.4, Math.max(0, v - 0.12) * 1.7); } } } if (s > bs) { bs = s; bj = j; } });
+      c.s = bs; c.j = bj; const p = prev[bj]; c.last = c.b || (reset ? null : p.last); c.lt = c.b ? F[i].t : p.lt; c.v = c.b && p.last && !reset && F[i].t - p.lt < 1 ? [(c.b.x - p.last.x) / Math.max(0.05, F[i].t - p.lt), (c.b.y - p.last.y) / Math.max(0.05, F[i].t - p.lt)] : c.b || reset ? [0, 0] : p.v; }
     bk.push(cur); prev = cur;
   }
-  let k = 0; prev.forEach((p, j) => { if (p.s > prev[k].s) k = j; }); for (let i = N - 1; i >= 0; i--) { const c = bk[i][k]; if (c.b) out[i] = [c.b.x, c.b.y]; k = c.j; }
-  let a = -1; for (let i = 0; i < N; i++) if (out[i]) { if (a >= 0 && i - a > 1 && F[i].t - F[a].t <= 0.9 && !F.slice(a + 1, i + 1).some(f => f.cut)) for (let j = a + 1; j < i; j++) { const z = (F[j].t - F[a].t) / (F[i].t - F[a].t); out[j] = [out[a][0] + (out[i][0] - out[a][0]) * z, out[a][1] + (out[i][1] - out[a][1]) * z]; } a = i; }
+  let k = 0; prev.forEach((p, j) => { if (p.s > prev[k].s) k = j; }); for (let i = N - 1; i >= 0; i--) { const c = bk[i][k]; if (c.b) out[i] = [c.b.x, c.b.y, c.b.s]; k = c.j; }
+  if (!fill) return out; let a = -1;
+  for (let i = 0; i < N; i++) if (out[i]) { if (a >= 0 && i - a > 1 && F[i].t - F[a].t <= 1 && !F.slice(a + 1, i + 1).some(f => f.cut)) for (let j = a + 1; j < i; j++) { const z = (F[j].t - F[a].t) / (F[i].t - F[a].t); out[j] = [out[a][0] + (out[i][0] - out[a][0]) * z, out[a][1] + (out[i][1] - out[a][1]) * z]; } a = i; }
   return out;
+}
+/** Segundo vistazo con zoom donde debería estar la pelota (también si salió del campo) */
+async function ai2BallZoom(cv, x, y, f) { // el tamaño esperado de la pelota sale de la altura de los jugadores: se amplía hasta que mida lo que el modelo reconoce mejor
+  const hs = f.P.map(o => o.h).sort((a, b) => a - b), bp = hs.length > 3 ? hs[hs.length >> 1] * 0.14 : cv.width * 0.0125; let n = 0; for (const px of [20, 32]) n += await ai2BallZ(cv, x, y, f, clamp(640 * bp / px, 120, cv.width)); return n; }
+async function ai2BallZ(cv, x, y, f, z) {
+  const Z = Math.round(z), zh = Math.min(Z, cv.height), x0 = Math.round(clamp(x - Z / 2, 0, cv.width - Z)), y0 = Math.round(clamp(y - zh / 2, 0, cv.height - zh)); const r = await ai2Tile(cv, x0, y0, Z, zh, 0.99, 0.08); let n = 0;
+  const big = f.P.length ? f.P.map(o => o.h).sort((a, b) => a - b)[f.P.length >> 1] * 0.45 : Z / 8;
+  for (const [a, b, w, h, s] of ai2Nms(r.B, 0.3)) { const c = { x: a + w / 2, y: b + h, w: Math.max(w, h), s: s * (Math.hypot(a + w / 2 - x, b + h - y) < cv.width * 0.07 ? 1.25 : 0.7) }; if (c.w > Math.max(10, big)) continue; if (ai2OnBody(c, f.P)) c.s *= 0.5; const e = f.balls.find(q => Math.hypot(q.x - c.x, q.y - c.y) < Math.max(6, c.w)); if (e) e.s = Math.max(e.s, c.s); else f.balls.push(c); n++; }
+  return n;
 }
 /** Junta todo: cuadros → datos guardables */
 function ai2Build(F, W, H, dur, p, extra) {
-  const TR = ai2Track(F).filter(k => k.L.length >= Math.min(3, Math.max(1, Math.floor(F.length / 2))) && k.L.some(l => l[1].s > 0.35)); const per = F.map(() => []);
-  for (const k of TR) { for (let z = 0; z < k.L.length; z++) { const [i, o] = k.L[z]; per[i].push([o, k.id]); const nx = k.L[z + 1]; if (nx && nx[0] - i > 1) for (let j = i + 1; j < nx[0]; j++) { const u = (F[j].t - F[i].t) / (F[nx[0]].t - F[i].t), m = c => o[c] + (nx[1][c] - o[c]) * u; per[j].push([{ x: m('x'), y: m('y'), w: m('w'), h: m('h'), rgb: o.rgb }, k.id]); } } }
+  // un jugador de verdad dura al menos medio segundo; lo que aparece un instante se descarta
+  const gaps = F.slice(1).map((f, i) => f.t - F[i].t).sort((a, b) => a - b), minL = clamp(Math.round(0.6 / (gaps[gaps.length >> 1] || 0.2)), 2, 8);
+  let TR = ai2Track(F).filter(k => k.L.length >= Math.min(minL, Math.max(1, Math.floor(F.length / 2))) && k.L.some(l => l[1].s > 0.35)); const per = F.map(() => []);
+  // dos seguimientos sobre la misma persona: queda el más largo
+  TR.sort((a, b) => b.L.length - a.L.length); const lab = k => ai2Lab(...[0, 1, 2].map(c => { const a = k.L.map(l => l[1].rgb[c]).sort((x, y) => x - y); return a[a.length >> 1]; }));
+  TR.forEach(k => { k.mp = new Map(k.L); k.ml = lab(k); }); const good = []; for (const k of TR) { const dup = good.some(g => { let n = 0, m = 0; for (const [i, o] of k.L) { const q = g.mp.get(i); if (q) { n++; if (ai2Same(o, q)) m++; } } return m >= 1 && m >= 0.6 * n && n >= 0.4 * k.L.length && (ai2Dist(k.ml, g.ml) < 34 || m >= 0.8 * n && n >= 3 && k.L.every(([i, o]) => { const q = g.mp.get(i); return !q || o.h < 0.8 * q.h || o.h > 1.25 * q.h; })); }); if (!dup) good.push(k); }
+  TR = good; for (const k of TR) for (const [i, o] of k.L) per[i].push([o, k.id]);
+  for (const k of TR) { for (let z = 0; z < k.L.length; z++) { const [i, o] = k.L[z]; const nx = k.L[z + 1]; if (nx && nx[0] - i > 1) for (let j = i + 1; j < nx[0]; j++) { const u = (F[j].t - F[i].t) / (F[nx[0]].t - F[i].t), m = c => o[c] + (nx[1][c] - o[c]) * u, g = { x: m('x'), y: m('y'), w: m('w'), h: m('h'), rgb: o.rgb }; if (!per[j].some(([q]) => ai2Same(g, q))) per[j].push([g, k.id]); } } }
   const teams = ai2Teams(TR.map(k => [0, 1, 2].map(c => { const a = k.L.map(l => l[1].rgb[c]).sort((x, y) => x - y); return a[a.length >> 1]; })).flatMap((c, z) => Array(Math.min(8, TR[z].L.length)).fill(c)), p);
   const tt = {}; if (teams.length) for (const k of TR) { const v = [0, 0, 0]; k.L.forEach(l => v[ai2TeamOf(l[1].rgb, teams)]++); tt[k.id] = v.indexOf(Math.max(...v)); }
+  // en cada cuadro, nunca dos aros en la misma persona (salvo rivales que se tapan)
+  const len = {}; TR.forEach(k => len[k.id] = k.L.length); const tmOf = id => tt[id] == null ? 3 : tt[id];
+  per.forEach((L, i) => { const kp = []; for (const e of L.sort((a, b) => len[b[1]] - len[a[1]])) if (!kp.some(q => { const a = tmOf(q[1]), b = tmOf(e[1]); return (a === b || a > 1 || b > 1) && (ai2Same(q[0], e[0]) || (a > 1 && b > 1 && Math.abs(q[0].x - e[0].x) < 0.45 * Math.max(q[0].w, e[0].w) && Math.abs(q[0].y - e[0].y) < 0.7 * Math.max(q[0].h, e[0].h))); })) kp.push(e); per[i] = kp; });
   const off = [0], det = [], trk = [], tm = [], ball = []; const B = ai2Ball(F, W);
   per.forEach((L, i) => { for (const [o, id] of L) { det.push(Math.round(o.x), Math.round(o.y), Math.max(1, Math.round(o.w)), Math.max(1, Math.round(o.h)), ...o.rgb); trk.push(id); tm.push(tt[id] == null ? 3 : tt[id]); } off.push(trk.length); ball.push(...(B[i] ? [Math.round(B[i][0]), Math.round(B[i][1])] : [-1, -1])); });
   return Object.assign({ v: 2, W, H, dur, at: Date.now(), detector: 'yolo', ep: YX.ep, t: Float32Array.from(F.map(f => f.t)), off: Uint32Array.from(off), det: Int16Array.from(det), trk: Int32Array.from(trk), tm: Uint8Array.from(tm), cut: Uint8Array.from(F.map(f => f.cut ? 1 : 0)), ball: Int16Array.from(ball), teams }, extra);
@@ -7446,19 +7475,30 @@ async function ai2Analyze(p, onProg, isCancelled, opt = {}) {
   const dur = v.duration, off = +cam.offset || 0; if (!isFinite(dur) || dur <= 0) throw new Error('no se pudo leer la duración del vídeo');
   const k = Math.min(1, 1920 / v.videoWidth), W = Math.round(v.videoWidth * k), H = Math.round(v.videoHeight * k); const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d', { willReadFrequently: true });
   const R = (opt.all ? [[0, dur - off]] : ai2Ranges(p, dur - off)).filter(r => r[1] - r[0] > 0.2); if (!R.length) throw new Error('no hay jugadas marcadas para analizar');
-  const STEP = opt.all ? 0.5 : AI2.STEP, total = R.reduce((a, r) => a + r[1] - r[0], 0), F = []; let doneT = 0, moves = 0, pairs = 0; const t0 = performance.now();
+  const STEP = opt.all ? 0.5 : YX.ep === 'webgpu' ? AI2.STEP_GPU : AI2.STEP, total = R.reduce((a, r) => a + r[1] - r[0], 0), F = []; let doneT = 0, moves = 0, pairs = 0; const t0 = performance.now();
   for (const [a, b] of R) {
-    let th0 = null, first = true, thR = null, tR = 0;
+    let th0 = null, first = true, thR = null, tR = 0, bl = null;
     for (let t = a; t < b && !isCancelled(); t += STEP) {
       v.currentTime = Math.min(dur - 0.02, t + off); await once(v, 'seeked', 10000).catch(() => { });
       cx.drawImage(v, 0, 0, W, H); const th = camThumb(cv); let cut = first; if (th0) { let s = 0; for (let i = 0; i < th.length; i++) s += Math.abs(th[i] - th0[i]); if (s / th.length > 32) cut = true; } if (!thR) { thR = th; tR = t; } else if (t - tR > 0.95) { pairs++; if (camMoved(thR, th)) moves++; thR = th; tR = t; } th0 = th; first = false;
-      const r = await ai2Frame(cv, opt.q); F.push({ t, P: r.P, balls: r.balls, cut });
+      const r = await ai2Frame(cv, opt.q); const f = { t, P: r.P, balls: r.balls, cut }; if (cut) bl = null;
+      // si no hay una pelota clara cerca de donde venía, mirar esa zona con zoom
+      if (bl && t - bl.t < 1.6) { const dt = Math.min(0.6, t - bl.t), X = clamp(bl.x + bl.vx * dt, 0, W), Y = clamp(bl.y + bl.vy * dt, 0, H); if (!f.balls.some(q => q.s > 0.45 && Math.hypot(q.x - X, q.y - Y) < W * 0.12)) await ai2BallZoom(cv, X, Y, f);
+        const c = f.balls.map(q => [q.s - Math.max(0, Math.hypot(q.x - X, q.y - Y) / W - 0.05) * 2.5, q]).sort((u, v) => v[0] - u[0])[0]; if (c && c[0] > 0.1) { const q = c[1], d = Math.max(0.05, t - bl.t); bl = { x: q.x, y: q.y, t, vx: (q.x - bl.x) / d, vy: (q.y - bl.y) / d }; } }
+      else { const q = f.balls.slice().sort((u, v) => v.s - u.s)[0]; bl = q && q.s > 0.4 ? { x: q.x, y: q.y, t, vx: 0, vy: 0 } : null; }
+      F.push(f);
       const fr = (doneT + t - a) / total, el = (performance.now() - t0) / 1000, left = F.length > 4 ? el / Math.max(0.001, fr) * (1 - fr) : 0;
-      onProg(fr, `${YX.ep === 'webgpu' ? 'Placa de video' : 'Procesador (sin placa: es más lento)'} · ${fmt(t, false)} · ${r.P.length} jugadores${left ? ` · faltan ${left > 90 ? '~' + Math.ceil(left / 60) + ' min' : Math.ceil(left) + ' s'}` : ''}`);
+      onProg(fr, `${YX.ep === 'webgpu' ? 'Placa de video' + (YX.gpu ? ' (' + YX.gpu + ')' : '') : 'Procesador (sin placa: es más lento)'} · ${fmt(t, false)} · ${r.P.length} jugadores${left ? ` · faltan ${left > 90 ? '~' + Math.ceil(left / 60) + ' min' : Math.ceil(left) + ' s'}` : ''}`);
     }
     doneT += b - a; if (isCancelled()) break;
   }
-  v.removeAttribute('src'); v.load(); if (!F.length) throw new Error('cancelado');
+  if (!F.length) { v.removeAttribute('src'); v.load(); throw new Error('cancelado'); }
+  // repaso hacia atrás: huecos donde la pelota aparece después
+  if (!isCancelled()) { const B = ai2Ball(F, W, false); let nx = null, done = 0; const miss = B.filter(b => !b).length;
+    for (let i = F.length - 1; i >= 0 && !isCancelled(); i--) { if (B[i]) { nx = { x: B[i][0], y: B[i][1], t: F[i].t }; if (F[i].cut) nx = null; continue; } done++;
+      if (nx && nx.t - F[i].t < 1.3) { onProg(0.99, `Buscando la pelota con zoom… ${Math.round(done / miss * 100)}%`); v.currentTime = Math.min(dur - 0.02, F[i].t + off); await once(v, 'seeked', 10000).catch(() => { }); cx.drawImage(v, 0, 0, W, H); await ai2BallZoom(cv, nx.x, nx.y, F[i]); const q = F[i].balls.filter(b => Math.hypot(b.x - nx.x, b.y - nx.y) < W * 0.1).sort((a, b) => b.s - a.s)[0]; if (q && q.s > 0.12) nx = { x: q.x, y: q.y, t: F[i].t }; }
+      if (F[i].cut) nx = null; } }
+  v.removeAttribute('src'); v.load();
   const moving = pairs ? moves / pairs : 0; const d = ai2Build(F, W, H, dur, p, { partial: isCancelled(), scope: opt.all ? 'all' : 'events', moving, camera: moving > 0.2 ? 'movil' : 'fija' });
   d.path = d.camera === 'fija' && opt.all && d.teams.length ? aiFollowPath(d) : null; return d;
 }
@@ -7612,7 +7652,7 @@ function aiDetect(px, bg, mask, W, H, prevBall, S) {
 async function aiAnalyze(p, onProg, isCancelled, opt = { all: true }) {
   // 1° opción: la IA entrenada (YOLOX). Si no está disponible, el método simple (solo cámara fija).
   let useYolo = false;
-  try { if (await yoloAvailable()) { await yoloLoad(m => onProg(0, m)); useYolo = true; } } catch (e) { toast('IA entrenada no disponible (' + e.message + '): se usa el método simple, que solo sirve con cámara fija', 'warn'); }
+  try { if (await yoloAvailable()) { await yoloLoad(m => onProg(0, m)); useYolo = true; } } catch (e) { if (e.cancel) throw e; toast('IA entrenada no disponible (' + e.message + '): se usa el método simple, que solo sirve con cámara fija', 'warn'); }
   if (useYolo) return ai2Analyze(p, onProg, isCancelled, opt);
   if (!opt.all) throw new Error('no está la IA entrenada (reinstalá la Beta IA)');
   return aiAnalyzeBg(p, onProg, isCancelled);
@@ -8391,7 +8431,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '4.0.0-beta7';
+const APP_VERSION = '4.0.0-beta8';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
