@@ -7385,6 +7385,11 @@ async function ai2Frame(cv, q = 'auto', first = true) {
       if (pm) { let a = 0, n = 0; for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { n++; if (ai2On(pm, T[0] + (x + 0.5) / 12 * T[2], T[1] + (y + 0.5) / 12 * T[3], W, H)) a++; } if (a / n < 0.04) continue; }
       L.push(T); } }
   for (const [x, y, w, h] of L) { const r = await ai2Tile(cv, x, y, w, h, 0.15, 0.12); P = P.concat(r.P); B = B.concat(r.B); }
+  // toma abierta: si los jugadores se ven chicos, mirar más de cerca la franja donde están
+  if (q !== 'rapida') { const E = ai2Nms(P.filter(b => b[4] > 0.25 && b[3] > b[2] && ai2On(pm, b[0] + b[2] / 2, b[1] + b[3] * 0.97, W, H)), 0.5), hs = E.map(b => b[3]).sort((a, b) => a - b), mh = hs[hs.length >> 1], tw = nx > 1 ? W / (nx - (nx - 1) * ov) : W;
+    if (hs.length >= 4 && mh * YX.S / tw < 58) { const ft = E.map(b => b[1] + b[3]).sort((a, b) => a - b), y0 = Math.max(0, ft[Math.floor(ft.length * 0.04)] - mh * 1.7), y1 = Math.min(H, ft[Math.floor(ft.length * 0.96)] + mh * 0.8), mx = YX.ep === 'webgpu' ? 10 : 4; let S = clamp(mh * YX.S / 85, 120, tw), n, m;
+      for (; ; S *= 1.12) { n = Math.max(1, Math.ceil((W - S * ov) / (S * (1 - ov)))); m = Math.max(1, Math.ceil((y1 - y0 - S * ov) / (S * (1 - ov)))); if (n * m <= mx || S > tw * 0.9) break; } S = Math.floor(S);
+      if (S < tw * 0.85) for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const X = Math.floor(n > 1 ? i * (W - S) / (n - 1) : (W - S) / 2), Y = Math.floor(clamp(m > 1 ? y0 + j * (y1 - y0 - S) / (m - 1) : (y0 + y1 - S) / 2, 0, H - S)); const r = await ai2Tile(cv, X, Y, S, S, 0.15, 0.12); P = P.concat(r.P); B = B.concat(r.B); } } }
   P = ai2Nms(P, 0.5); B = ai2Nms(B, 0.3);
   const at = (x, y) => (y * W + x) * 4; const out = [];
   for (const [x, y, w, h, s] of P) {
@@ -7404,6 +7409,7 @@ async function ai2Frame(cv, q = 'auto', first = true) {
   await ai2BallAdd(cv, keep, balls, pm, hAt);
   // para reconocer a los sentados en el banco: ¿está pegado al borde? ¿mide menos de lo que debería estando de pie?
   if (pm) for (const o of keep) { const X = clamp(Math.floor(o.x / W * pm.W), 0, pm.W - 1), e = pm.edge[X] / pm.H * H; o.bd = o.y - e < H * 0.035 || !ai2On(pm, o.x - W * 0.03, o.y, W, H) && o.x > W * 0.04 || !ai2On(pm, o.x + W * 0.03, o.y, W, H) && o.x < W * 0.96 ? 1 : 0; o.hr = keep.fit ? o.h / hAt(o.y) : 1; }
+  if (pm) for (const o of keep) { const X = clamp(Math.floor(o.x / W * pm.W), 0, pm.W - 1); o.eb = (o.y - pm.edge[X] / pm.H * H) / o.h; o.nb = [0.1, 0.25, 0.4, 0.6, 0.9].findIndex(k => o.y + o.h * k < H - 2 && !ai2On(pm, o.x, o.y + o.h * k, W, H)); }
   for (const o of keep) { o.oc = 0; for (const q of keep) if (q !== o) { const w = Math.min(o.x + o.w / 2, q.x + q.w / 2) - Math.max(o.x - o.w / 2, q.x - q.w / 2), h = Math.min(o.y, q.y) - Math.max(o.y - o.h, q.y - q.h); if (w > 0 && h > 0) o.oc += w * h / (o.w * o.h); } }
   return { P: keep, balls, pitch: pm ? pm.frac : 0 };
 }
@@ -7418,12 +7424,15 @@ function ai2Kit(px, W, H, x, y, w, h) {
 /** Distancia entre dos ropas, medida en "cuánto varía normalmente un mismo equipo" */
 const ai2FD = (a, b, sd) => { let t = 0; for (let i = 0; i < a.length; i++) { const d = (a[i] - b[i]) / sd[i]; t += d * d; } return Math.sqrt(t / a.length); };
 /** ¿El pecho es claramente distinto al de ese equipo? (todo negro contra negro con rayas, o verde/flúo) → árbitro o arquero */
-const ai2Odd = (f, C) => (f[11] < 12 && C[11] - f[11] > 11 && C[5] - f[5] > 2 && C[6] - f[6] > 3) || (f[12] < -11 && C[12] - f[12] > 9 && C[3] - f[3] > 8);
+const ai2Odd = (f, C) => (f[11] < 12 && C[11] - f[11] > 11 && (C[11] > 30 || C[5] - f[5] > 2 && C[6] - f[6] > 3)) || (f[12] < -11 && C[12] - f[12] > 9 && C[3] - f[3] > 8);
+/** ¿Cambia el color y no solo el brillo? Una camiseta blanca que pasa de la sombra al sol sigue siendo del mismo equipo */
+const ai2Hue = (f, C) => Math.abs(f[1] - C[1]) > 9 || Math.abs(f[12] - C[12]) > 9 || Math.abs(f[2] - C[2]) > 17 || Math.abs(f[13] - C[13]) > 17 || (f[12] < -8 && f[3] < -11 && C[12] - f[12] > 4);
+const AI2_SD = new Array(14).fill(8);
 const AI2_CAP = 2.3; // más lejos que esto de los dos equipos: árbitro, arquero u otra persona
 /** Agrupa la ropa en dos equipos + otros. L = [{f, n}] (uno por jugador seguido) */
 function ai2Split(L) {
   if (L.length < 4) return null; const K = L.length > 90 ? L.slice().sort((a, b) => b.n - a.n).slice(0, 90) : L, n = K.length, D = K[0].f.length; let sd = new Array(D).fill(6), A = null, B = null;
-  const md = a => { a.sort((x, y) => x - y); return a[a.length >> 1]; }; const cl = f => { const p = ai2FD(f, A, sd), q = ai2FD(f, B, sd); return Math.min(p, q) > AI2_CAP || ai2Odd(f, p <= q ? A : B) ? 2 : p <= q ? 0 : 1; };
+  const md = a => { a.sort((x, y) => x - y); return a[a.length >> 1]; }; const cl = f => { const p = ai2FD(f, A, sd), q = ai2FD(f, B, sd); const C = p <= q ? A : B, d = Math.min(p, q); return d > AI2_CAP && (d > 5 || ai2Hue(f, C)) || ai2Odd(f, C) ? 2 : p <= q ? 0 : 1; };
   for (let it = 0; it < 6; it++) {
     const M = K.map(a => K.map(b => ai2FD(a.f, b.f, sd))); let b = null;
     for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { let s = 0; for (let k = 0; k < n; k++) s += Math.min(AI2_CAP, M[k][i], M[k][j]) * K[k].n; if (!b || s < b[0]) b = [s, i, j]; }
@@ -7458,14 +7467,14 @@ function ai2Track(F) {
   for (let i = 0; i < F.length; i++) {
     const f = F[i], P = f.P; if (i && (f.t - F[i - 1].t > 1.2 || f.cut)) act = [];
     act = act.filter(k => f.t - k.t <= 1.0);
-    const match = (gate, sx, sy) => { const c = []; act.forEach((k, a) => { const dt = f.t - k.t, X = k.x + sx + (k.vx || 0) * dt, Y = k.y + sy + (k.vy || 0) * dt; P.forEach((o, b) => { const h = (k.h + o.h) / 2, d = Math.hypot(o.x - X, (o.y - Y) * 1.3) / h, col = ai2Dist(k.lab, o.lab || (o.lab = ai2Lab(...o.rgb))); const r = o.h / k.h; if (d < gate && r > 0.6 && r < 1.65 && col < 75) c.push([d + col / 60, a, b]); }); }); c.sort((u, v) => u[0] - v[0]); const ua = new Set(), ub = new Set(), M = []; for (const [, a, b] of c) if (!ua.has(a) && !ub.has(b)) { ua.add(a); ub.add(b); M.push([a, b]); } return M; };
+    const match = (gate, sx, sy) => { const c = []; act.forEach((k, a) => { const dt = f.t - k.t, X = k.x + sx + (k.vx || 0) * dt, Y = k.y + sy + (k.vy || 0) * dt; P.forEach((o, b) => { const h = (k.h + o.h) / 2, d = Math.hypot(o.x - X, (o.y - Y) * 1.3) / h, col = ai2Dist(k.lab, o.lab || (o.lab = ai2Lab(...o.rgb))); const r = o.h / k.h; if (d < gate && r > 0.6 && r < 1.65 && col < 75) { const kd = k.f && o.f && o.oc < 0.15 ? Math.min(3, ai2FD(k.f, o.f, AI2_SD)) : null; c.push([d + (kd == null ? col / 60 : col / 120 + kd * 0.3), a, b]); } }); }); c.sort((u, v) => u[0] - v[0]); const ua = new Set(), ub = new Set(), M = []; for (const [, a, b] of c) if (!ua.has(a) && !ub.has(b)) { ua.add(a); ub.add(b); M.push([a, b]); } return M; };
     // corrimiento general de la imagen (paneo): el que más jugadores explica
     let sx = 0, sy = 0;
     if (act.length >= 3 && P.length >= 3) { let best = [-1, 0, 0]; const V = [[0, 0]]; act.forEach(k => { const dt = f.t - k.t; P.forEach(o => { const X = k.x + (k.vx || 0) * dt, Y = k.y + (k.vy || 0) * dt; if (Math.abs(o.x - X) < 6 * k.h && Math.abs(o.y - Y) < 2 * k.h && Math.abs(o.h / k.h - 1) < 0.35) V.push([o.x - X, o.y - Y]); }); });
       for (const [dx, dy] of V) { let s = 0; for (const k of act) { const dt = f.t - k.t; let m = 1; for (const o of P) { const d = Math.hypot(o.x - k.x - dx - (k.vx || 0) * dt, o.y - k.y - dy - (k.vy || 0) * dt) / k.h; if (d < m) m = d; } s += 1 - m; } s -= Math.hypot(dx, dy) / 4000; if (s > best[0]) best = [s, dx, dy]; } sx = best[1]; sy = best[2]; }
     const M = match(1.1, sx, sy), used = new Set();
-    for (const [a, b] of M) { const k = act[a], o = P[b], dt = Math.max(0.02, f.t - k.t); used.add(b); k.vx = (k.vx || 0) * 0.5 + (o.x - k.x) / dt * 0.5; k.vy = (k.vy || 0) * 0.5 + (o.y - k.y) / dt * 0.5; const v = Math.hypot(k.vx, k.vy), mv = 12 * o.h; if (v > mv) { k.vx *= mv / v; k.vy *= mv / v; } k.x = o.x; k.y = o.y; k.h = o.h; k.t = f.t; k.lab = k.lab.map((c, z) => c * 0.8 + o.lab[z] * 0.2); k.L.push([i, o]); }
-    P.forEach((o, b) => { if (used.has(b)) return; const k = { id: TR.length, x: o.x, y: o.y, h: o.h, t: f.t, lab: o.lab || (o.lab = ai2Lab(...o.rgb)), L: [[i, o]] }; TR.push(k); act.push(k); });
+    for (const [a, b] of M) { const k = act[a], o = P[b], dt = Math.max(0.02, f.t - k.t); used.add(b); k.vx = (k.vx || 0) * 0.5 + (o.x - k.x) / dt * 0.5; k.vy = (k.vy || 0) * 0.5 + (o.y - k.y) / dt * 0.5; const v = Math.hypot(k.vx, k.vy), mv = 12 * o.h; if (v > mv) { k.vx *= mv / v; k.vy *= mv / v; } if (o.f && o.oc < 0.15) k.f = k.f ? k.f.map((c, z) => c * 0.8 + o.f[z] * 0.2) : o.f; k.x = o.x; k.y = o.y; k.h = o.h; k.t = f.t; k.lab = k.lab.map((c, z) => c * 0.8 + o.lab[z] * 0.2); k.L.push([i, o]); }
+    P.forEach((o, b) => { if (used.has(b)) return; const k = { id: TR.length, x: o.x, y: o.y, h: o.h, t: f.t, lab: o.lab || (o.lab = ai2Lab(...o.rgb)), f: o.oc < 0.15 ? o.f : null, L: [[i, o]] }; TR.push(k); act.push(k); });
   }
   return TR;
 }
@@ -7486,12 +7495,16 @@ function ai2Ball(F, W, fill = true) {
 }
 /** Detector propio de la pelota (red chica entrenada con pelotas reales sobre sintético, alambrado y sombras). → [{x, y (apoyo), w, s, net}] */
 async function ai2BallNet(cv, P) {
-  if (!YX.ball) return []; const W = cv.width, H = cv.height, hs = P.map(o => o.h).sort((a, b) => a - b), mh = hs.length > 3 ? hs[hs.length >> 1] : H * 0.13; const op = [0.5, 0.75, 1, 1.5, 2].map(k => k * 1280 / W).filter(k => k * W * k * H < 2.4e6); const sc = op.sort((a, b) => Math.abs(Math.log(a * mh / 100)) - Math.abs(Math.log(b * mh / 100)))[0];
+  if (!YX.ball) return []; const W = cv.width, H = cv.height, hs = P.map(o => o.h).sort((a, b) => a - b), mh = hs.length > 3 ? hs[hs.length >> 1] : H * 0.13;
+  const sc = [0.5, 0.75, 1, 1.5, 2].map(k => k * 1280 / W).filter(k => k * W * k * H < 2.4e6).sort((p, q) => Math.abs(Math.log(p * mh / 100)) - Math.abs(Math.log(q * mh / 100)))[0];
   const w = Math.ceil(W * sc / 8) * 8, h = Math.ceil(H * sc / 8) * 8, c = YX.bcv || (YX.bcv = document.createElement('canvas')); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = 'rgb(114,114,114)'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, W * sc, H * sc);
-  const d = x.getImageData(0, 0, w, h).data, n = w * h, a = YX.binp && YX.binp.length === 3 * n ? YX.binp : (YX.binp = new Float32Array(3 * n)); for (let i = 0, j = 0; i < n; i++, j += 4) { a[i] = d[j + 2]; a[n + i] = d[j + 1]; a[2 * n + i] = d[j]; }
-  const r = await YX.ball.run({ [YX.ball.inputNames[0]]: new ort.Tensor('float32', a, [1, 3, h, w]) }), o = r[YX.ball.outputNames[0]], m = o.data, gw = w >> 2, gh = h >> 2, L = [];
+  const m = await ai2BallHeat(c, w, h), gw = w >> 2, gh = h >> 2, L = [];
   for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { const v = m[gy * gw + gx]; if (v < -1.4) continue; let top = true; for (let b = -2; b <= 2 && top; b++) for (let e = -2; e <= 2; e++) { const Y = gy + b, X = gx + e; if (Y >= 0 && X >= 0 && Y < gh && X < gw && m[Y * gw + X] > v) { top = false; break; } } if (top) L.push([(gx * 4 + 1.5) / sc, (gy * 4 + 1.5) / sc, 1 / (1 + Math.exp(-v))]); }
-  if (o.dispose) o.dispose(); return L;
+  return L;
+}
+async function ai2BallHeat(c, w, h) {
+  const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, n = w * h, a = YX.binp && YX.binp.length === 3 * n ? YX.binp : (YX.binp = new Float32Array(3 * n)); for (let i = 0, j = 0; i < n; i++, j += 4) { a[i] = d[j + 2]; a[n + i] = d[j + 1]; a[2 * n + i] = d[j]; }
+  const r = await YX.ball.run({ [YX.ball.inputNames[0]]: new ort.Tensor('float32', a, [1, 3, h, w]) }), o = r[YX.ball.outputNames[0]], m = o.data; if (o.dispose) o.dispose(); return m;
 }
 /** Suma a los candidatos lo que vio el detector de pelota */
 async function ai2BallAdd(cv, P, balls, pm, hAt) {
@@ -7508,6 +7521,32 @@ async function ai2BallZ(cv, x, y, f, z) {
   for (const [a, b, w, h, s] of ai2Nms(r.B, 0.3)) { const c = { x: a + w / 2, y: b + h, w: Math.max(w, h), s: s * (Math.hypot(a + w / 2 - x, b + h - y) < cv.width * 0.07 ? 1.25 : 0.7) }; if (c.w > Math.max(10, big)) continue; if (ai2OnBody(c, f.P)) c.s *= 0.5; const e = f.balls.find(q => Math.hypot(q.x - c.x, q.y - c.y) < Math.max(6, c.w)); if (e) e.s = Math.max(e.s, c.s); else f.balls.push(c); n++; }
   return n;
 }
+/** Ropa típica de un seguimiento: la mediana de los cuadros en que nadie lo tapa */
+function ai2KF(L) { let C = L.filter(l => l[1].f && l[1].oc < 0.15); if (!C.length) C = L.filter(l => l[1].f).sort((a, b) => a[1].oc - b[1].oc).slice(0, 3); return C.length ? C[0][1].f.map((_, c) => { const a = C.map(l => l[1].f[c]).sort((x, y) => x - y); return a[a.length >> 1]; }) : null; }
+/** Si en un cruce el seguimiento pasó de una persona a otra con distinta ropa, lo corta ahí */
+function ai2Cut(k, s) {
+  const E = k.L.map((l, z) => [z, l[1]]).filter(e => e[1].f && e[1].oc < 0.25); if (E.length < 6) return [k]; const PEN = 5; let D = [0, 0, 0]; const bk = [];
+  for (const [, o] of E) { const a = ai2FD(o.f, s.A, s.sd), b = ai2FD(o.f, s.B, s.sd), odd = ai2Odd(o.f, a <= b ? s.A : s.B), c = [Math.min(3.2, a) + (odd ? 0.8 : 0), Math.min(3.2, b) + (odd ? 0.8 : 0), odd ? 1.2 : 3]; const m = D.indexOf(Math.min(...D)), n = [], r = []; for (let q = 0; q < 3; q++) { const st = D[q] <= D[m] + PEN; r.push(st ? q : m); n.push((st ? D[q] : D[m] + PEN) + c[q]); } D = n; bk.push(r); }
+  const S = new Array(E.length); let q = D.indexOf(Math.min(...D)); for (let i = E.length - 1; i >= 0; i--) { S[i] = q; q = bk[i][q]; }
+  const cut = []; for (let i = 1; i < S.length; i++) if (S[i] !== S[i - 1]) { let z = E[i][0], w = -1; for (let j = E[i - 1][0] + 1; j <= E[i][0]; j++) if (k.L[j][1].oc > w) { w = k.L[j][1].oc; z = j; } cut.push(z); } if (!cut.length) return [k];
+  const P = [0, ...cut, k.L.length], O = []; for (let i = 0; i + 1 < P.length; i++) { const L = k.L.slice(P[i], P[i + 1]); if (L.length < 2) continue; const n = { L, kf: ai2KF(L) }; if (!n.kf) continue; const l = O[O.length - 1]; if (l && ai2FD(l.kf, n.kf, s.sd) < 1.5) { l.L = l.L.concat(n.L); l.kf = ai2KF(l.L); } else O.push(n); } return O.length > 1 ? O : [k]; // si las dos mitades visten igual, es la misma persona
+}
+/** Une dos seguimientos del mismo equipo cuando uno se corta (lo taparon) y el otro empieza cerca enseguida */
+function ai2Join(TR, F, mv, tt, shot) {
+  const cx = [0], cy = [0]; for (let i = 1; i < F.length; i++) { cx.push(cx[i - 1] + mv[i][0]); cy.push(cy[i - 1] + mv[i][1]); } const C = [];
+  const vel = (L, end) => { const p = end ? L.slice(-5) : L.slice(0, 5), a = p[0], b = p[p.length - 1], dt = F[b[0]].t - F[a[0]].t; return dt > 0.15 ? [(b[1].x - cx[b[0]] - a[1].x + cx[a[0]]) / dt, (b[1].y - cy[b[0]] - a[1].y + cy[a[0]]) / dt] : [0, 0]; };
+  for (const a of TR) for (const b of TR) { if (a === b || tt[a.id] == null || tt[a.id] !== tt[b.id]) continue; const [i, o] = a.L[a.L.length - 1], [j, q] = b.L[0], dt = F[j].t - F[i].t; if (j <= i || dt > 2 || shot[i] !== shot[j]) continue; const v = vel(a.L, 1), h = (o.h + q.h) / 2, dx = q.x - cx[j] - o.x + cx[i], dy = q.y - cy[j] - o.y + cy[i], u = Math.min(dt, 0.8); const d = Math.min(Math.hypot(dx, dy * 1.5), Math.hypot(dx - v[0] * u, (dy - v[1] * u) * 1.5)) / h; if (d < 0.7 + 1.3 * dt && q.h / o.h > 0.7 && q.h / o.h < 1.4) C.push([d + dt * 0.3 + (a.kf && b.kf ? ai2FD(a.kf, b.kf, AI2_SD) * 0.3 : 0), a, b]); }
+  C.sort((p, q) => p[0] - q[0]); const nx = new Map(), pv = new Map(); for (const [, a, b] of C) if (!nx.has(a) && !pv.has(b)) { nx.set(a, b); pv.set(b, a); }
+  const O = []; for (const k of TR) { if (pv.has(k)) continue; let b = nx.get(k); while (b) { k.L = k.L.concat(b.L); b = nx.get(b); } O.push(k); } return O;
+}
+/** Jueces de línea: siempre parados sobre la raya de afuera y con ropa que no termina de coincidir con ningún equipo */
+function ai2Lines(TR, GR, F, cx, cy, tt) {
+  const J = [], di = k => { const g = GR[Math.floor(tt[k.id] / 3)]; return g && g.m && k.kf ? Math.min(ai2FD(k.kf, g.m.A, g.m.sd), ai2FD(k.kf, g.m.B, g.m.sd)) : 0; };
+  for (const k of TR) { if (tt[k.id] == null) continue; const n = k.L.length, far = k.L.filter(l => l[1].eb != null && l[1].eb < 0.35).length / n, near = k.L.filter(l => l[1].nb >= 0 && l[1].nb <= 3).length / n; k.ed = Math.max(far, near); k.di = di(k); const T = F[k.L[n - 1][0]].t - F[k.L[0][0]].t; if (n >= 6 && (near >= 0.8 && k.di > 1.05 || near >= 0.6 && k.di > 1.6 || far >= 0.95 && T >= 4 && k.di > 0.85 && n >= 0.7 * (k.L[n - 1][0] - k.L[0][0] + 1))) J.push(k); /* en la raya del fondo los jugadores también pasan: ahí tiene que quedarse varios segundos */ }
+  const pt = (k, z) => { const [i, o] = k.L[z]; return [o.x - cx[i], o.y - cy[i], F[i].t, o.h]; };
+  for (const k of TR) if (!J.includes(k) && k.L.length < 10 && k.ed >= 0.4 && k.di > 1.05 && J.some(j => { const a = pt(j, 0), b = pt(j, j.L.length - 1), c = pt(k, 0), d = pt(k, k.L.length - 1), [p, q] = c[2] > b[2] ? [b, c] : [d, a], dt = q[2] - p[2]; return dt > 0 && dt < 6 && Math.hypot(p[0] - q[0], p[1] - q[1]) < p[3] * (1.5 + 1.5 * dt); })) k.lj = 1;
+  for (const k of TR) if (k.lj || J.includes(k)) tt[k.id] = Math.floor(tt[k.id] / 3) * 3 + 2;
+}
 /** Junta todo: cuadros → datos guardables */
 function ai2Build(F, W, H, dur, p, extra) {
   // un jugador de verdad dura al menos medio segundo; lo que aparece un instante se descarta
@@ -7520,8 +7559,7 @@ function ai2Build(F, W, H, dur, p, extra) {
   // dos seguimientos sobre la misma persona: queda el más largo
   TR.sort((a, b) => b.L.length - a.L.length); const lab = k => ai2Lab(...[0, 1, 2].map(c => { const a = k.L.map(l => l[1].rgb[c]).sort((x, y) => x - y); return a[a.length >> 1]; }));
   TR.forEach(k => { k.mp = new Map(k.L); k.ml = lab(k); }); const good = []; for (const k of TR) { const dup = good.some(g => { let n = 0, m = 0; for (const [i, o] of k.L) { const q = g.mp.get(i); if (q) { n++; if (ai2Same(o, q)) m++; } } return m >= 1 && m >= 0.6 * n && n >= 0.4 * k.L.length && (ai2Dist(k.ml, g.ml) < 34 || m >= 0.8 * n && n >= 3 && k.L.every(([i, o]) => { const q = g.mp.get(i); return !q || o.h < 0.8 * q.h || o.h > 1.25 * q.h; })); }); if (!dup) good.push(k); }
-  TR = good; for (const k of TR) for (const [i, o] of k.L) per[i].push([o, k.id]);
-  for (const k of TR) { for (let z = 0; z < k.L.length; z++) { const [i, o] = k.L[z]; const nx = k.L[z + 1]; if (nx && nx[0] - i > 1) for (let j = i + 1; j < nx[0]; j++) { const u = (F[j].t - F[i].t) / (F[nx[0]].t - F[i].t), m = c => o[c] + (nx[1][c] - o[c]) * u, g = { x: m('x'), y: m('y'), w: m('w'), h: m('h'), rgb: o.rgb }; if (!per[j].some(([q]) => ai2Same(g, q))) per[j].push([g, k.id]); } } }
+  TR = good;
   // equipos: se separan por toma (un vídeo puede juntar partidos con rivales distintos)
   const shot = []; let sh = -1; F.forEach((f, i) => { if (f.cut || !i) sh++; shot.push(sh); }); const med = (L, g) => { const a = L.map(g).sort((x, y) => x - y); return a[a.length >> 1]; };
   for (const k of TR) { let C = k.L.filter(l => l[1].f && l[1].oc < 0.15); if (!C.length) C = k.L.filter(l => l[1].f).sort((a, b) => a[1].oc - b[1].oc).slice(0, 3); k.kf = C.length ? C[0][1].f.map((_, c) => med(C, l => l[1].f[c])) : null; k.sh = shot[k.L[0][0]]; }
@@ -7530,13 +7568,18 @@ function ai2Build(F, W, H, dur, p, extra) {
     const cost = g => L.reduce((t, o) => t + Math.min(AI2_CAP, ai2FD(o.f, g.A, g.sd), ai2FD(o.f, g.B, g.sd)) * o.n, 0) / L.reduce((t, o) => t + o.n, 0); const own = ai2Split(L); const best = GR.map(g => [cost(g), g]).sort((a, b) => a[0] - b[0])[0];
     if (best && (!own || L.length < 6 || best[0] < 1.35 * cost(own) + 0.25)) best[1].L.push(...L); else if (own) GR.push({ ...own, L: L.slice() });
   }
-  const teams = [], tt = {}; const hx = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return [128, 128, 128]; const v = parseInt(m[1], 16); return [v >> 16, (v >> 8) & 255, v & 255]; }; let H0 = null;
+  const teams = [], tt = {}; let nid = TR.reduce((m, k) => Math.max(m, k.id), 0) + 1; const hx = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return [128, 128, 128]; const v = parseInt(m[1], 16); return [v >> 16, (v >> 8) & 255, v & 255]; }; let H0 = null;
   GR.sort((a, b) => b.L.length - a.L.length).forEach((g, gi) => {
-    const s2 = ai2Split(g.L) || g, set = [[], [], []]; for (const o of g.L) { const c = s2.cl(o.f); tt[o.k.id] = gi * 3 + c; set[c].push(o); }
+    const s2 = g.m = ai2Split(g.L) || g, set = [[], [], []]; g.L = g.L.flatMap(o => ai2Cut(o.k, s2).map(k => { if (k === o.k) return o; k.id = nid++; k.sh = o.k.sh; TR.push(k); o.k.dead = 1; return { f: k.kf, k, n: Math.min(10, k.L.length) }; })); for (const o of g.L) { const c = s2.cl(o.f); tt[o.k.id] = gi * 3 + c; set[c].push(o); }
     const col = set.map(S => S.length ? [0, 1, 2].map(c => med(S, o => med(o.k.L, l => l[1].rgb[c]))) : [250, 204, 21]); let h0;
     if (H0) h0 = ai2FD(s2.A, H0, s2.sd) <= ai2FD(s2.B, H0, s2.sd); else { const lb = f => [f[0] * 1.53, f[1] * 1.3, f[2] * 1.3], hc = ai2Lab(...hx(p.home.color)), ac = ai2Lab(...hx(p.away.color)), a = lb(s2.A), b = lb(s2.B); h0 = ai2Dist(a, hc) + ai2Dist(b, ac) <= ai2Dist(a, ac) + ai2Dist(b, hc); H0 = h0 ? s2.A : s2.B; }
     col.forEach((c, k) => teams.push({ rgb: c.map(Math.round), n: set[k].reduce((t, o) => t + o.k.L.length, 0), side: k === 2 ? 'other' : (k === 0) === h0 ? 'home' : 'away' }));
   });
+  TR = ai2Join(TR.filter(k => !k.dead), F, mv, tt, shot);
+  const cx = [0], cy = [0]; for (let i = 1; i < F.length; i++) { cx.push(cx[i - 1] + mv[i][0]); cy.push(cy[i - 1] + mv[i][1]); } // paneo acumulado: los huecos se rellenan siguiendo la cámara
+  for (const k of TR) for (const [i, o] of k.L) per[i].push([o, k.id]);
+  for (const k of TR) for (let z = 0; z + 1 < k.L.length; z++) { const [i, o] = k.L[z], [e, q] = k.L[z + 1]; if (e - i < 2 || F[e].t - F[i].t > 1.6) continue; const rx = q.x - o.x - cx[e] + cx[i], ry = q.y - o.y - cy[e] + cy[i]; for (let j = i + 1; j < e; j++) { const u = (F[j].t - F[i].t) / (F[e].t - F[i].t), m = c => o[c] + (q[c] - o[c]) * u, g = { x: o.x + cx[j] - cx[i] + rx * u, y: o.y + cy[j] - cy[i] + ry * u, w: m('w'), h: m('h'), rgb: o.rgb }; if (F[e].t - F[i].t > 0.65 && !F[j].P.some(v => Math.abs(v.x - g.x) < 0.5 * (v.w + g.w) && Math.abs(v.y - g.y) < 0.45 * v.h)) continue; /* hueco largo: solo si hay alguien que lo pueda estar tapando */ if (g.x > 0 && g.x < W && !per[j].some(([v, id]) => ai2Same(g, v) && (tt[id] === tt[k.id] || !v.f))) per[j].push([g, k.id]); } }
+  ai2Lines(TR, GR, F, cx, cy, tt);
   // en cada cuadro, nunca dos aros en la misma persona (salvo rivales que se tapan)
   const len = {}; TR.forEach(k => len[k.id] = k.L.length); const tmOf = id => tt[id] == null ? 3 : tt[id] % 3;
   per.forEach((L, i) => { const kp = []; for (const e of L.sort((a, b) => len[b[1]] - len[a[1]])) if (!kp.some(q => { const a = tmOf(q[1]), b = tmOf(e[1]); return (a === b || a > 1 || b > 1) && (ai2Same(q[0], e[0]) || (a > 1 && b > 1 && Math.abs(q[0].x - e[0].x) < 0.45 * Math.max(q[0].w, e[0].w) && Math.abs(q[0].y - e[0].y) < 0.7 * Math.max(q[0].h, e[0].h))); })) kp.push(e); per[i] = kp; });
@@ -8513,7 +8556,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '4.0.0-beta11';
+const APP_VERSION = '4.0.0-beta12';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
