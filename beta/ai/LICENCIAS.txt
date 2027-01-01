@@ -5,4 +5,5 @@ Componentes de IA incluidos (todos de licencia libre):
 - ONNX Runtime Web 1.31.1 (motor para ejecutar el modelo)
   Microsoft - Licencia MIT - https://github.com/microsoft/onnxruntime
 - pelota.onnx (detector de pelota)
-  Entrenado para ATFA 194 con video propio.
+  Entrenado para ATFA 194 con video propio y con fotos del conjunto "football-players-detection"
+  (Roboflow, licencia CC BY 4.0): https://universe.roboflow.com/roboflow-jvuqo/football-players-detection-3zvbc
