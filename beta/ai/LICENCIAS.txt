@@ -7,3 +7,5 @@ Componentes de IA incluidos (todos de licencia libre):
 - pelota.onnx (detector de pelota)
   Entrenado para ATFA 194 con video propio y con fotos del conjunto "football-players-detection"
   (Roboflow, licencia CC BY 4.0): https://universe.roboflow.com/roboflow-jvuqo/football-players-detection-3zvbc
+  y del conjunto "football-image-dataset" (skaczylo, licencia CC BY 4.0):
+  https://github.com/skaczylo/football-image-dataset

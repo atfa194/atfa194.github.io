@@ -1,7 +1,16 @@
-﻿ATFA 194 Beta IA (4.0.0-beta13) - version de prueba
+﻿ATFA 194 Beta IA (4.0.0-beta14) - version de prueba
 
 Se instala AL LADO de ATFA 194 (no la reemplaza) y usa los mismos partidos.
 No abras las dos al mismo tiempo.
+
+Novedades beta14:
+- Lectura del juego: cartel sobre el video con que equipo tiene la pelota, si esta saliendo, armando o atacando,
+  y las cuentas de posesion, toques, pases y recuperaciones.
+- Estadisticas del partido y de cada jugador (boton IA > Estadisticas y jugadas). El nombre del jugador se elige a mano.
+- Recuperaciones, ataques y pases se pueden pasar solos a la linea de tiempo.
+- En vivo: la lectura funciona con placa de video. Sin placa solo se marcan los jugadores.
+- Jugadores: se encuentran mas en canchas con sol y sombra y al borde de abajo de la imagen.
+- Pelota: detector entrenado con mas partidos.
 
 Novedades beta13:
 - Pelota: detector entrenado tambien con partidos profesionales de otras canchas y camaras.

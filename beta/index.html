@@ -440,6 +440,7 @@ details.more>summary{cursor:pointer;color:var(--tx2);font-size:13px;margin:10px 
 .ai-refs button.done{color:#86efac}
 .ai-team{display:flex;align-items:center;gap:6px;background:var(--bg3);padding:6px 8px;border-radius:8px}
 .ai-team .sw{width:22px;height:22px;border-radius:5px;border:1px solid #0006}
+#aiGame{position:absolute;right:10px;top:10px;z-index:6;background:#000c;color:#fff;font-size:12px;padding:7px 10px;border-radius:8px;pointer-events:none;width:230px;max-width:92%}#aiGame .g1{font-size:14px}#aiGame .gb{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:6px 0 3px}#aiGame .gb i{display:block;height:100%}#aiGame .g2{display:flex;justify-content:space-between;gap:12px;opacity:.85;font-size:11px}#aiGame .ge{margin-top:4px;font-weight:600}#aiGame .ph{color:#93c5fd}#aiGame .ph.ataque{color:#fb923c}
 #aiStat{position:absolute;left:10px;top:44px;z-index:6;background:#000b;color:#fff;font-size:12px;padding:4px 9px;border-radius:6px;pointer-events:none}
 .controls button.on{outline:2px solid var(--acc,#2fb36d)}
 .tr-badge{background:#0e7490;color:#e0f2fe;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:600;vertical-align:middle}
@@ -7344,14 +7345,17 @@ function ai2Morph(m, W, H, k, mx) { // dilatar (mx=1) o erosionar (mx=0) con un 
 /** Aprende el color del piso alrededor de los pies de los jugadores (césped verde, sintético gastado, tierra…) */
 function ai2Turf(px, W, H, ppl) {
   const S = []; for (const [x, y, w, h] of ppl) for (const sx of [-0.45, 1.45]) { const L = []; for (let k = 0; k < 24; k++) { const X = Math.floor(x + w * sx + (k % 6 - 2.5) * w * 0.07), Y = Math.floor(y + h * (0.94 + Math.floor(k / 6) * 0.035)); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const i = (Y * W + X) * 4; L.push(ai2Lab(px[i], px[i + 1], px[i + 2])); } if (L.length > 12) S.push([0, 1, 2].map(c => { const a = L.map(p => p[c]).sort((p, q) => p - q); return a[a.length >> 1]; })); }
-  const D = (a, b) => Math.hypot((a[0] - b[0]) * 0.5, a[1] - b[1], a[2] - b[2]); const G = S.filter(a => S.filter(b => D(a, b) < 14).length >= Math.max(3, S.length * 0.3)); if (G.length < 5) return null;
+  const D = (a, b) => Math.hypot((a[0] - b[0]) * 0.5, a[1] - b[1], a[2] - b[2]); const near = a => S.filter(b => D(a, b) < 14).length, G = S.filter(a => near(a) >= Math.max(3, S.length * 0.3) || a[1] < -14 && a[2] > 6 && near(a) >= 2); /* césped bien verde: vale aunque sean pocos (cancha mitad al sol y mitad a la sombra) */ if (G.length < 5) return null;
   const c = [0, 1, 2].map(k => { const a = G.map(p => p[k]).sort((p, q) => p - q); return a[a.length >> 1]; }); const refs = [c].concat(G.sort((a, b) => D(a, c) - D(b, c)).filter((_, i) => i % Math.max(1, Math.floor(G.length / 12)) === 0)); const lut = new Uint8Array(32768);
-  return { c, is: (r, g, b) => { const q = (r >> 3) << 10 | (g >> 3) << 5 | b >> 3; if (!lut[q]) { const l = ai2Lab((r & 248) + 4, (g & 248) + 4, (b & 248) + 4); lut[q] = refs.some(f => D(l, f) < 13) ? 1 : 2; } return lut[q] === 1; } };
+  // mismo césped con otra luz (se oscurece hacia un borde, sombra de la tribuna): misma proporción entre colores, otro brillo
+  const gr = c[1] < -14; const rat = []; if (gr) for (const [x, y, w, h] of ppl) for (const sx of [-0.45, 1.45]) { const X = Math.floor(x + w * sx), Y = Math.floor(y + h); if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const i = (Y * W + X) * 4; if (px[i + 1] > px[i] && px[i + 1] > px[i + 2] && px[i + 1] > 25) rat.push([px[i] / px[i + 1], px[i + 2] / px[i + 1]]); }
+  const md = k => { const a = rat.map(v => v[k]).sort((p, q) => p - q); return a[a.length >> 1]; }, R = rat.length > 5 ? [md(0), md(1)] : null;
+  return { c, dim: (r, g, b) => !!R && g > 14 && g > r && g >= b && Math.abs(r / g - R[0]) < 0.16 && Math.abs(b / g - R[1]) < 0.16, is: (r, g, b) => { const q = (r >> 3) << 10 | (g >> 3) << 5 | b >> 3; if (!lut[q]) { const l = ai2Lab((r & 248) + 4, (g & 248) + 4, (b & 248) + 4); lut[q] = refs.some(f => D(l, f) < 13) ? 1 : 2; } return lut[q] === 1; } };
 }
 /** Máscara del césped (240 px de ancho): la mancha verde más grande, sin huecos */
-function ai2Pitch(cv, feet = [], isT = ai2IsGreen) {
+function ai2Pitch(cv, feet = [], isT = ai2IsGreen, dim = null) {
   const W = 240, H = Math.max(8, Math.round(W * cv.height / cv.width)); const c = AI2.pc || (AI2.pc = document.createElement('canvas')); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(cv, 0, 0, W, H);
-  const d = x.getImageData(0, 0, W, H).data; let m = new Uint8Array(W * H); for (let i = 0; i < m.length; i++) m[i] = isT(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) ? 1 : 0;
+  const d = x.getImageData(0, 0, W, H).data; let m = new Uint8Array(W * H); for (let i = 0; i < m.length; i++) m[i] = isT(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) || dim && i > W * H * 0.5 && dim(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) ? 1 : 0;
   m = ai2Morph(ai2Morph(m, W, H, 3, 0), W, H, 3, 1); m = ai2Morph(ai2Morph(m, W, H, 5, 1), W, H, 5, 0);
   const lab = new Int32Array(W * H), st = [], cs = []; let nl = 0, best = 0, bn = 0;
   for (let i = 0; i < m.length; i++) if (m[i] && !lab[i]) { nl++; let n = 0; st.push(i); lab[i] = nl; while (st.length) { const p = st.pop(); n++; const px = p % W; for (const q of [px > 0 ? p - 1 : -1, px < W - 1 ? p + 1 : -1, p - W, p + W]) if (q >= 0 && q < m.length && m[q] && !lab[q]) { lab[q] = nl; st.push(q); } } cs.push([n, 0]); }
@@ -7379,7 +7383,7 @@ const ai2Dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 async function ai2Frame(cv, q = 'auto', first = true) {
   const W = cv.width, H = cv.height, [nx, ny] = ai2Grid(q, W), ov = 0.2; let P = [], B = []; const r0 = await ai2Tile(cv, 0, 0, W, H, 0.15, 0.12); P = r0.P; B = r0.B;
   const px = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data; const ppl = ai2Nms(r0.P.filter(b => b[4] > 0.3 && b[3] > b[2]), 0.5);
-  if (first) AI2.turf = null; const tf = ai2Turf(px, W, H, ppl) || AI2.turf; if (tf) AI2.turf = tf; const isT = tf ? tf.is : ai2IsGreen; const pm = ai2Pitch(cv, ppl.map(b => [b[0] + b[2] / 2, b[1] + b[3]]), isT); const L = [];
+  if (first) AI2.turf = null; const tf = ai2Turf(px, W, H, ppl) || AI2.turf; if (tf) AI2.turf = tf; const isT = tf ? tf.is : ai2IsGreen; const pm = ai2Pitch(cv, ppl.map(b => [b[0] + b[2] / 2, b[1] + b[3]]), isT, tf && tf.dim); const L = [];
   if (nx * ny > 1) { const tw = W / (nx - (nx - 1) * ov), th = H / (ny - (ny - 1) * ov);
     for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const T = [Math.floor(i * tw * (1 - ov)), Math.floor(j * th * (1 - ov)), Math.floor(tw), Math.floor(th)];
       if (pm) { let a = 0, n = 0; for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { n++; if (ai2On(pm, T[0] + (x + 0.5) / 12 * T[2], T[1] + (y + 0.5) / 12 * T[3], W, H)) a++; } if (a / n < 0.04) continue; }
@@ -7393,9 +7397,9 @@ async function ai2Frame(cv, q = 'auto', first = true) {
   P = ai2Nms(P, 0.5); B = ai2Nms(B, 0.3);
   const at = (x, y) => (y * W + x) * 4; const out = [];
   for (const [x, y, w, h, s] of P) {
-    if (h / w < 1 || !ai2On(pm, x + w / 2, y + h * 0.97, W, H)) continue;
+    if (h / w < (s > 0.5 ? 0.7 : 1) || !ai2On(pm, x + w / 2, y + h * 0.97, W, H)) continue;
     let g = 0, n = 0; const sx = Math.max(1, Math.floor(w / 14)), y1 = Math.min(H, Math.floor(y + h * 1.15)); // césped alrededor de los pies
-    for (let yy = Math.max(0, Math.floor(y + h * 0.8)); yy < y1; yy += sx) for (let xx = Math.max(0, Math.floor(x - w * 0.6)); xx < Math.min(W, x + w * 1.6); xx += sx) { const i = at(xx, yy); n++; if (isT(px[i], px[i + 1], px[i + 2]) || ai2IsGreen(px[i], px[i + 1], px[i + 2])) g++; }
+    for (let yy = Math.max(0, Math.floor(y + h * 0.8)); yy < y1; yy += sx) for (let xx = Math.max(0, Math.floor(x - w * 0.6)); xx < Math.min(W, x + w * 1.6); xx += sx) { const i = at(xx, yy); n++; if (isT(px[i], px[i + 1], px[i + 2]) || ai2IsGreen(px[i], px[i + 1], px[i + 2]) || tf && yy > H * 0.5 && tf.dim(px[i], px[i + 1], px[i + 2])) g++; }
     if (pm && n && g / n < 0.25) continue;
     const A = [[], [], []], Z = [[], [], []]; const cs = Math.max(1, Math.floor(w / 24));
     for (let yy = Math.max(0, Math.floor(y + h * 0.18)); yy < Math.min(H, y + h * 0.5); yy += cs) for (let xx = Math.max(0, Math.floor(x + w * 0.25)); xx < Math.min(W, x + w * 0.75); xx += cs) { const i = at(xx, yy), r = px[i], gg = px[i + 1], b = px[i + 2]; const D = ai2IsGreen(r, gg, b) && gg < 130 && gg > r * 1.05 ? Z : A; D[0].push(r); D[1].push(gg); D[2].push(b); }
@@ -7455,7 +7459,7 @@ function ai2Split(L) {
 function ai2Persp(q, H) {
   if (q.length < 6) return q; let best = null;
   for (let i = 0; i < q.length; i++) for (let j = 0; j < i; j++) { if (Math.abs(q[i].y - q[j].y) < H * 0.05) continue; const a = (q[i].h - q[j].h) / (q[i].y - q[j].y); if (a < 0) continue; const c = q[i].h - a * q[i].y; let s = 0; for (const o of q) s += Math.min(0.3, Math.abs(o.h - (a * o.y + c)) / Math.max(8, a * o.y + c)); if (!best || s < best[0]) best = [s, a, c]; }
-  if (!best) return q; const r = q.filter(o => { const k = o.h / Math.max(8, best[1] * o.y + best[2]); return k > 0.55 && k < 1.6; }); r.fit = [best[1], best[2]]; return r;
+  if (!best) return q; const r = q.filter(o => { const k = o.h / Math.max(8, best[1] * o.y + best[2]); return k > 0.55 && k < 1.6 || o.s > 0.5 && o.y > H - 5 && k > 0.5 && k < 2; }); /* cortado por el borde de abajo: se ve solo una parte */ r.fit = [best[1], best[2]]; return r;
 }
 /** Dos colores de equipo que explican a la mayoría; el resto (árbitro, arqueros) queda como "otros" */
 function ai2Teams(cols, p) {
@@ -8051,7 +8055,7 @@ function aiTick(t) {
     if (!cvR) { const c = document.createElement('canvas'); c.id = 'aiRadar'; c.width = 300; $('#videoArea').appendChild(c); }
     aiDrawRadar($('#aiRadar'), t);
   } else if (cvR) cvR.remove();
-  aiDrawDets(t);
+  aiHud(t); aiDrawDets(t);
   if (AI.castWin) aiCastDraw(t);
 }
 /** Recuadros de las detecciones sobre el vídeo (color del equipo) */
@@ -8067,6 +8071,7 @@ function aiDrawDets(t) {
   const c = v._crop || { x: 0, y: 0, w: 1, h: 1 }; const X = x => (x - c.x) / c.w * cv.width, Y = y => (y - c.y) / c.h * cv.height;
   ctx.lineWidth = 2; ctx.font = '600 11px system-ui';
   for (const o of cur.dets) { const col = aiSideColor(ST.p, o.side); const w = o.w / c.w * cv.width, h = o.h / c.h * cv.height; if (AI.boxes) { ctx.strokeStyle = col; ctx.strokeRect(X(o.x) - w / 2, Y(o.y) - h, w, h); continue; } const rx = Math.max(7, h * 0.27), ry = rx * 0.36; for (const [lw, cc] of [[4, '#000a'], [2.4, col]]) { ctx.lineWidth = lw; ctx.strokeStyle = cc; ctx.beginPath(); ctx.ellipse(X(o.x), Y(o.y), rx, ry, 0, -0.35, Math.PI * 1.25); ctx.stroke(); } }
+  const w0 = GM.who != null && cur.dets.find(o => o.id === GM.who); if (w0) { const x = X(w0.x), y = Y(w0.y) - w0.h / c.h * cv.height - 8; ctx.fillStyle = aiSideColor(ST.p, w0.side); ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 8, y - 12); ctx.lineTo(x + 8, y - 12); ctx.closePath(); ctx.stroke(); ctx.fill(); }
   ctx.lineWidth = 2;
   if (cur.ball) { ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(X(cur.ball[0]), Y(cur.ball[1]) - 4, 8, 0, 7); ctx.stroke(); }
   ctx.fillStyle = '#000a'; ctx.fillRect(6, 6, 150, 20); ctx.fillStyle = '#fff'; ctx.fillText(`🤖 ${cur.dets.length} jugadores${cur.ball ? ' · ⚽' : ''}`, 12, 20);
@@ -8152,6 +8157,8 @@ async function aiDialog() {
       ${T.length ? `<div class="sect"><div class="sect-t">2 · Equipos (por color de camiseta)</div>${teamsHTML(T)}</div>` : live && AIL.on ? '<div class="sect"><div class="sect-t">2 · Equipos</div><p class="tiny">Se separan solos por color a los pocos segundos de detectar.</p></div>' : ''}
       ${has ? `<div class="sect"><div class="sect-t">3 · Ver y transmitir</div><div class="row" style="flex-wrap:wrap">
         <button id="aiDet" class="${AI.dets ? 'primary' : ''}">👁 Ver detecciones: ${AI.dets ? 'SÍ' : 'NO'}</button>
+        <button id="aiHudB" class="${GM.hud ? 'primary' : ''}">🧠 Lectura en pantalla: ${GM.hud ? 'SÍ' : 'NO'}</button>
+        ${live ? `<label class="tiny">${esc(p.home.name)} ataca hacia</label><select id="aiDirL">${[[0, 'no elegido'], [-1, '⬅ izquierda'], [1, 'derecha ➡'], [2, '⬆ el fondo'], [-2, '⬇ la cámara']].map(([v, n]) => `<option value="${v}" ${((p.aiDir || {}).home || 0) === v ? 'selected' : ''}>${n}</option>`).join('')}</select><button id="aiSwap">⇄ Los equipos están al revés</button><button id="aiAuto" class="${AIL.G && !AIL.G.auto ? '' : 'primary'}">🧩 Marcar jugadas solas al grabar: ${AIL.G && !AIL.G.auto ? 'NO' : 'SÍ'}</button>` : d && d.v === 2 ? '<button id="aiStats" class="primary">📊 Estadísticas y jugadas</button>' : ''}
         ${moving ? '' : `<button id="aiFol" class="${AI.follow ? 'primary' : ''}">🎥 Cámara que sigue la jugada: ${AI.follow ? 'SÍ' : 'NO'}</button>
         <button id="aiCal">📐 ${cal ? 'Recalibrar' : 'Calibrar'} la cancha</button>
         ${cal ? `<button id="aiRad" class="${AI.radar ? 'primary' : ''}">🗺 Radar 2D: ${AI.radar ? 'SÍ' : 'NO'}</button>${live ? '' : '<button id="aiHeat">🔥 Mapas de calor y ocupación</button>'}` : ''}`}
@@ -8164,6 +8171,7 @@ async function aiDialog() {
       const dd = aiData(); dd.teams[+sl.dataset.tk].side = sl.value; if (dd.path) dd.path = aiFollowPath(dd); await aiSave(p, dd); toast('Equipos actualizados');
     });
     const f = $('#aiFol', body); if (f) f.onclick = () => { aiToggleFollow(); draw(); };
+    const hb = $('#aiHudB', body); if (hb) hb.onclick = () => { GM.hud = !GM.hud; if (GM.hud) AI.dets = true; aiTick(getTime()); draw(); }; const sb = $('#aiStats', body); if (sb) sb.onclick = () => aiStatsDialog(); const dl = $('#aiDirL', body); if (dl) dl.onchange = () => { p.aiDir = +dl.value ? { home: +dl.value, flip: null } : null; markDirty(); }; const au = $('#aiAuto', body); if (au) au.onclick = () => { if (!AIL.G) { toast('Primero encendé la IA en vivo (necesita placa de video)', 'warn'); return; } AIL.G.auto = !AIL.G.auto; draw(); }; const sw = $('#aiSwap', body); if (sw) sw.onclick = () => { const G = AIL.G; if (!G) return; G.swap = !G.swap; if (G.S) [G.S.home, G.S.away] = [G.S.away, G.S.home]; for (const e of G.ev) e.side = e.side === 'home' ? 'away' : 'home'; for (const c of AIL.teams) { c.side = c.side === 'home' ? 'away' : c.side === 'away' ? 'home' : c.side; c.fixed = true; } toast('Equipos invertidos'); };
     const dt = $('#aiDet', body); if (dt) dt.onclick = () => { AI.dets = !AI.dets; aiButtons(); draw(); };
     const c = $('#aiCal', body); if (c) c.onclick = async () => { await aiCalibDialog(); draw(); aiButtons(); };
     const r = $('#aiRad', body); if (r) r.onclick = () => { aiToggleRadar(); draw(); };
@@ -8253,6 +8261,128 @@ function aiHeatDialog() {
   modal({ title: '🔥 Mapa de calor y ocupación (IA)', help: 'ia', wide: true, body, buttons: [{ label: 'Cerrar', cls: 'primary' }] });
 }
 
+/* ============ 🧠 Lectura del juego (beta 14) ============
+   Con los jugadores, equipos y pelota de cada cuadro deduce: quién la tiene, toques, pases, recuperaciones, pérdidas y fase (salida / creación / ataque).
+   fr = [{t, cut, d:[{id, side, x, y, w, h}], b:[x, y]|null}] en píxeles; (x, y) = pies del jugador / apoyo de la pelota.
+   dir = {home: 1|-1|0}: hacia dónde ataca el local en la imagen (1 = derecha, -1 = izquierda, 2 = hacia el fondo, -2 = hacia la cámara). 0 = no se sabe: no se dice "ataque". También puede ser una función del tiempo. */
+function ai2Read(fr, dir = 0) {
+  const N = fr.length, out = { touches: [], events: [], own: new Array(N).fill(null), phase: new Array(N).fill(null), seen: 0 }; if (!N) return out;
+  const med = a => { a.sort((p, q) => p - q); return a.length ? a[a.length >> 1] : 0; };
+  // cuánto se movió la cámara entre cuadros (lo que se corrieron todos a la vez)
+  const cx = [0], cy = [0], sh = [0]; for (let i = 1; i < N; i++) { const M = new Map(fr[i - 1].d.map(o => [o.id, o])), a = [], b = []; for (const o of fr[i].d) { const q = M.get(o.id); if (q) { a.push(o.x - q.x); b.push(o.y - q.y); } } const c = fr[i].cut || fr[i].t - fr[i - 1].t > 1.2; cx.push(cx[i - 1] + (c ? 0 : med(a))); cy.push(cy[i - 1] + (c ? 0 : med(b))); sh.push(sh[i - 1] + (c ? 1 : 0)); }
+  const B = fr.map((f, i) => f.b ? [f.b[0] - cx[i], f.b[1] - cy[i]] : null);
+  // 1) por cuadro: el jugador que tiene la pelota en los pies (distancia medida en alturas de jugador)
+  const C = fr.map((f, i) => { if (!f.b) return null; out.seen++; const L = f.d.map(o => { const dx = Math.max(0, Math.abs(f.b[0] - o.x) - o.w * 0.15) / o.h, dy = (f.b[1] - o.y) / o.h; return { o, k: Math.hypot(dx, dy < 0 ? dy * 0.9 : dy * 1.7) }; }).sort((a, b) => a.k - b.k); if (!L.length || L[0].k > 0.42) return null; const a = L[0], b = L.find(q => q.o.side !== a.o.side && q.o.side !== 'other'); return { id: a.o.id, side: a.o.side, k: a.k, h: a.o.h, duda: !!b && b.k < a.k + 0.1, rival: b && b.k < 0.42 ? b.o : null }; });
+  // ¿la pelota cambió de velocidad ahí? (un toque la desvía; si solo pasa por delante de alguien, sigue igual)
+  const kick = i => { let a = i - 1, b = i + 1; while (a >= 0 && !B[a] && i - a < 4) a--; while (b < N && !B[b] && b - i < 4) b++; if (a < 0 || b >= N || !B[a] || !B[b] || sh[a] !== sh[b]) return 0; const h = C[i].h, u = Math.max(0.05, fr[i].t - fr[a].t), v = Math.max(0.05, fr[b].t - fr[i].t); return Math.hypot((B[b][0] - B[i][0]) / v - (B[i][0] - B[a][0]) / u, (B[b][1] - B[i][1]) / v - (B[i][1] - B[a][1]) / u) / h; };
+  // 2) toques: el mismo jugador en cuadros seguidos (se perdonan huecos de medio segundo)
+  let T = []; for (let i = 0; i < N; i++) { const c = C[i]; if (!c || c.side === 'other') continue; const l = T[T.length - 1]; if (l && l.id === c.id && sh[l.i1] === sh[i] && fr[i].t - fr[l.i1].t < 0.65) { l.i1 = i; l.n++; l.k = Math.min(l.k, c.k); l.q = Math.max(l.q, kick(i)); l.du += c.duda; } else T.push({ id: c.id, side: c.side, i0: i, i1: i, n: 1, k: c.k, q: kick(i), du: +c.duda, h: c.h }); }
+  // se descartan los que solo la vieron pasar: un cuadro suelto, sin que la pelota cambie de rumbo
+  T = T.filter(t => t.n >= 2 || t.q > 2.2 && t.k < 0.34 && !t.du);
+  // disputa: toques alternados muy cortos entre dos rivales → manda el que sale con la pelota
+  for (let i = 1; i + 1 < T.length; i++) if (T[i].side !== T[i - 1].side && T[i - 1].side === T[i + 1].side && T[i].n <= 2 && T[i].du > 0 && fr[T[i + 1].i0].t - fr[T[i - 1].i1].t < 1.2) { T.splice(i, 1); i = Math.max(0, i - 2); }
+  for (let i = 1; i < T.length; i++) if (T[i].id === T[i - 1].id && sh[T[i].i0] === sh[T[i - 1].i1] && fr[T[i].i0].t - fr[T[i - 1].i1].t < 1.5) { T[i - 1].i1 = T[i].i1; T[i - 1].n += T[i].n; T.splice(i--, 1); }
+  T = T.filter(t => t.side === 'home' || t.side === 'away' || t.n >= 2);
+  for (const t of T) { t.t0 = fr[t.i0].t; t.t1 = fr[t.i1].t; }
+  out.touches = T;
+  // 3) posesión: del último que la tocó, hasta que la toque un rival (o pasen 4 s sin verla)
+  const P = T.filter(t => t.side !== 'other'); for (let j = 0; j < P.length; j++) { const a = P[j], b = P[j + 1], e = b && sh[b.i0] === sh[a.i0] && b.t0 - a.t1 < 4 ? b.i0 : a.i1 + 1; for (let i = a.i0; i < N && (i < e || !b && fr[i].t - a.t1 < 2 || b && e === a.i1 + 1 && fr[i].t - a.t1 < 2); i++) { if (sh[i] !== sh[a.i0]) break; out.own[i] = a.side; } }
+  // 4) lo que pasa entre un toque y el siguiente
+  for (let j = 1; j < P.length; j++) { const a = P[j - 1], b = P[j], dt = b.t0 - a.t1; if (sh[a.i1] !== sh[b.i0] || dt > 4 || a.id === b.id) continue; const p = B[a.i1], q = B[b.i0], far = p && q ? Math.hypot(q[0] - p[0], (q[1] - p[1]) * 1.5) / ((a.h + b.h) / 2) : 0;
+    if (a.side === b.side) { if (far > 1.1) out.events.push({ type: 'pase', side: a.side, t: a.t1, t2: b.t0, from: a.id, to: b.id, far }); continue; }
+    // cambio de equipo: tiene que quedarse con la pelota, no solo rozarla
+    const c = P[j + 1], firm = b.n >= 3 || b.t1 - b.t0 > 0.35 || c && c.side === b.side && c.t0 - b.t1 < 3 && sh[c.i0] === sh[b.i0]; if (firm) out.events.push({ type: 'recuperacion', side: b.side, t: b.t0, by: b.id, lost: a.id, cut: far > 1.3 }); }
+  // 5) fase, según cuántos rivales quedan entre la pelota y el arco que ataca
+  if (dir) for (let i = 0; i < N; i++) { const s = out.own[i], f = fr[i]; if (!s || !f.b) continue; const D0 = typeof dir === 'function' ? dir(f.t) : dir, D = s === 'home' ? D0 : -D0, R = f.d.filter(o => o.side !== s && o.side !== 'other'); if (R.length < 4) continue; const V = Math.abs(D) === 2, k = R.filter(o => (V ? f.b[1] - o.y : o.x - f.b[0]) * D > 0).length / R.length; out.phase[i] = k > 0.72 ? 'salida' : k > 0.36 ? 'creacion' : 'ataque'; }
+  return out;
+}
+/** Cuentas para mostrar, hasta el instante hasta */
+function ai2Count(fr, R, hasta = 1e9, desde = -1e9) {
+  const Z = () => ({ tiempo: 0, toques: 0, pases: 0, recuperaciones: 0, perdidas: 0, ataque: 0 }), S = { home: Z(), away: Z(), jug: {} }; const J = (id, side) => S.jug[id] || (S.jug[id] = { id, side, toques: 0, pases: 0, recibidos: 0, recuperaciones: 0, perdidas: 0, tiempo: 0 });
+  for (let i = 0; i + 1 < fr.length; i++) { if (fr[i].t > hasta) break; if (fr[i].t < desde) continue; const dt = fr[i + 1].t - fr[i].t, s = R.own[i]; if (!s || dt > 1.2) continue; S[s].tiempo += dt; if (R.phase[i] === 'ataque') S[s].ataque += dt; }
+  for (const t of R.touches) if (t.t0 <= hasta && t.t0 >= desde && t.side !== 'other') { S[t.side].toques++; const j = J(t.id, t.side); j.toques++; j.tiempo += t.t1 - t.t0; }
+  for (const e of R.events) if (e.t <= hasta && e.t >= desde) { if (e.type === 'pase') { S[e.side].pases++; J(e.from, e.side).pases++; J(e.to, e.side).recibidos++; } else { const o = e.side === 'home' ? 'away' : 'home'; S[e.side].recuperaciones++; S[o].perdidas++; J(e.by, e.side).recuperaciones++; J(e.lost, o).perdidas++; } }
+  return S;
+}
+
+const GM = { hud: true, key: '', g: null, ck: '', S: null };
+const GM_NOM = { salida: 'Saliendo', creacion: 'Armando', ataque: 'ATACANDO' };
+const aiDirFn = p => { const a = p && p.aiDir; return a && a.home ? t => a.flip != null && t >= a.flip ? -a.home : a.home : 0; };
+const aiFrames = d => Array.from(d.t, (t, i) => ({ t, cut: !!(d.cut && d.cut[i]), d: aiDets(d, i).map(o => ({ id: o.id, side: o.side, x: o.x * d.W, y: o.y * d.H, w: o.w * d.W, h: o.h * d.H })), b: d.ball[i * 2] >= 0 ? [d.ball[i * 2], d.ball[i * 2 + 1]] : null }));
+/** Lectura del juego del vídeo analizado (se calcula una vez y se guarda en memoria) */
+function aiGame(d = aiData(), p = ST.p) {
+  if (!p || !d || d.v !== 2 || !d.t.length) return null; const k = [p.id, d.at, (d.teams || []).map(t => t.side[0]).join(''), JSON.stringify(p.aiDir || 0)].join('|'); if (GM.key === k) return GM.g;
+  const fr = aiFrames(d), R = ai2Read(fr, aiDirFn(p)); GM.key = k; GM.ck = ''; GM.g = { fr, R, seen: R.seen / fr.length, att: aiAttacks(fr, R) }; return GM.g;
+}
+/** Ataques: posesiones que llegan a estar al menos 1,2 s con pocos rivales por delante */
+function aiAttacks(fr, R) {
+  const o = []; let c = null; for (let i = 0; i < fr.length; i++) { const s = R.own[i], dt = i + 1 < fr.length ? Math.min(0.6, fr[i + 1].t - fr[i].t) : 0; if (c && (s !== c.side || fr[i].cut || fr[i].t - c.e > 1.2)) { if (c.a >= 1.2) o.push(c); c = null; } if (!s) continue; if (!c) c = { side: s, s: fr[i].t, e: fr[i].t, a: 0, t: null }; c.e = fr[i].t; if (R.phase[i] === 'ataque') { c.a += dt; if (c.t == null) c.t = fr[i].t; } }
+  if (c && c.a >= 1.2) o.push(c); return o;
+}
+const aiWho = (d, id) => { const q = d && d.names && d.names[id]; return q ? playerLabel(playerById(q)) : ''; };
+const aiPct = S => { const t = S.home.tiempo + S.away.tiempo; return t > 0.5 ? Math.round(S.home.tiempo / t * 100) : null; };
+/** Cartel sobre el vídeo: quién la tiene, qué está haciendo y las cuentas hasta ese momento */
+function aiHud(t) {
+  GM.who = null; let el = $('#aiGame'); const p = ST.p, live = aiIsLive(); let g = null, S = null, own = null, ph = null, who = '', ev = null;
+  if (GM.hud && AI.dets && p) { if (live) { const G = AIL.G; if (AIL.on && G && G.S) { S = G.S; own = G.own; ph = G.ph; ev = G.ev.length && performance.now() / 1000 - G.ev[G.ev.length - 1].at < 4 ? G.ev[G.ev.length - 1] : null; g = G; } }
+    else if ((g = aiGame())) { const d = aiData(), ts = d.t; let lo = 0, hi = ts.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ts[m] <= t) lo = m; else hi = m - 1; } if (Math.abs(ts[lo] - t) > 1) g = null; else { own = g.R.own[lo]; ph = g.R.phase[lo]; const ck = GM.key + Math.floor(t * 5); if (GM.ck !== ck) { GM.ck = ck; GM.S = ai2Count(g.fr, g.R, t); } S = GM.S; const k = g.R.touches.filter(q => q.t0 <= t && q.side === own).pop(); if (k && t - k.t1 < 0.4) who = aiWho(d, k.id) || 'n.º ' + k.id; GM.who = k && t - k.t1 < 0.4 ? k.id : null; for (const e of g.R.events) if (e.t <= t && t - e.t < 2.5) ev = e; } } }
+  if (!g || !S) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'aiGame'; $('#videoArea').appendChild(el); }
+  const nm = s => esc(p[s].name), c = s => esc(p[s].color), pc = aiPct(S); const evT = ev && (ev.type === 'pase' ? '➜ Pase de ' + nm(ev.side) : '🟢 Recuperó ' + nm(ev.side));
+  const h = `<div class="g1"><span class="dot" style="background:${own ? c(own) : '#666'}"></span> <b>${own ? nm(own) : 'Pelota en disputa o sin ver'}</b>${who ? ' · ' + esc(who) : ''}${own && ph ? ` · <b class="ph ${ph}">${GM_NOM[ph]}</b>` : ''}</div>${pc != null ? `<div class="gb"><i style="width:${pc}%;background:${c('home')}"></i><i style="width:${100 - pc}%;background:${c('away')}"></i></div><div class="g2"><b>${pc}%</b><span>posesión</span><b>${100 - pc}%</b></div>${[['toques', 'toques'], ['pases', 'pases'], ['recuperaciones', 'recuperaciones']].map(([k, n]) => `<div class="g2"><b>${S.home[k]}</b><span>${n}</span><b>${S.away[k]}</b></div>`).join('')}` : ''}${evT ? `<div class="ge">${evT}</div>` : ''}`;
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
+}
+/** Ventana de estadísticas: partido, jugadores y jugadas encontradas */
+async function aiStatsDialog() {
+  const p = ST.p, d = aiData(); if (!aiGame(d, p)) { toast('Primero analizá las jugadas o el partido con 🤖 IA', 'warn'); return; }
+  const body = document.createElement('div'); const names = d.names || (d.names = {}); const pick = { rec: true, att: true, pase: false };
+  const draw = () => {
+    const g = aiGame(d, p), S = ai2Count(g.fr, g.R), pc = aiPct(S), dir = p.aiDir || {}; const mm = s => s >= 60 ? Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s' : s.toFixed(1) + ' s';
+    const row = (n, a, b) => `<tr><td style="text-align:right"><b>${a}</b></td><td class="tiny" style="text-align:center">${n}</td><td><b>${b}</b></td></tr>`; const H = S.home, A = S.away;
+    // jugadores: los seguimientos con el mismo nombre se suman
+    const J = new Map(); for (const j of Object.values(S.jug)) { const k = names[j.id] || 't' + j.id, o = J.get(k) || { k, ids: [], side: j.side, toques: 0, pases: 0, recibidos: 0, recuperaciones: 0, perdidas: 0, tiempo: 0 }; o.ids.push(j.id); for (const c of ['toques', 'pases', 'recibidos', 'recuperaciones', 'perdidas', 'tiempo']) o[c] += j[c]; J.set(k, o); }
+    const L = [...J.values()].sort((a, b) => b.toques - a.toques || b.tiempo - a.tiempo), nR = g.R.events.filter(e => e.type === 'recuperacion').length, nP = g.R.events.filter(e => e.type === 'pase').length;
+    body.innerHTML = `<p class="tiny">Es una <b>lectura automática en prueba</b>: la pelota se vio en el ${Math.round(g.seen * 100)}% de los cuadros analizados. ${g.seen < 0.5 ? '<b>Con tan poco, tomá estos números como orientativos.</b>' : 'Revisá las jugadas importantes antes de usar los números.'} ${d.scope === 'all' ? 'El partido completo se mira cada medio segundo, así que se pierden toques rápidos: analizando las jugadas es más preciso.' : 'Cuenta solo las jugadas analizadas, no todo el partido.'}</p>
+      <div class="sect"><div class="sect-t">Partido</div><table class="tbl" style="width:100%"><tr><th style="text-align:right;color:${esc(p.home.color)}">${esc(p.home.name)}</th><th></th><th style="text-align:left;color:${esc(p.away.color)}">${esc(p.away.name)}</th></tr>
+        ${row('Posesión', pc == null ? '–' : pc + '%', pc == null ? '–' : 100 - pc + '%')}${row('Tiempo con la pelota', mm(H.tiempo), mm(A.tiempo))}${row('Toques', H.toques, A.toques)}${row('Pases que llegaron', H.pases, A.pases)}${row('Recuperaciones', H.recuperaciones, A.recuperaciones)}${row('Pérdidas', H.perdidas, A.perdidas)}${dir.home ? row('Ataques', g.att.filter(a => a.side === 'home').length, g.att.filter(a => a.side === 'away').length) + row('Tiempo atacando', mm(H.ataque), mm(A.ataque)) : ''}</table></div>
+      <div class="sect"><div class="sect-t">¿Hacia dónde ataca ${esc(p.home.name)}?</div><div class="row" style="flex-wrap:wrap"><button data-dir="-1" class="${dir.home === -1 ? 'primary' : ''}">⬅ A la izquierda</button><button data-dir="1" class="${dir.home === 1 ? 'primary' : ''}">A la derecha ➡</button><button data-dir="2" class="${dir.home === 2 ? 'primary' : ''}">⬆ Hacia el fondo</button><button data-dir="-2" class="${dir.home === -2 ? 'primary' : ''}">⬇ Hacia la cámara</button>${dir.home ? `<button id="gmFlip">${dir.flip != null ? '↔ Cambian de lado en ' + fmt(dir.flip, false) + ' (quitar)' : '↔ Cambian de lado en este momento (' + fmt(getTime(), false) + ')'}</button>` : ''}</div><p class="tiny">Hace falta para distinguir ataque y defensa: mira cuántos rivales quedan entre la pelota y el arco.</p></div>
+      <div class="sect"><div class="sect-t">Jugadores</div>${L.length ? `<div style="max-height:260px;overflow:auto"><table class="tbl" style="width:100%"><tr><th></th><th style="text-align:left">Jugador</th><th>Toques</th><th>Pases</th><th>Recibió</th><th>Recuperó</th><th>Perdió</th><th>Con pelota</th></tr>${L.map(o => `<tr><td><button class="small" data-go="${o.ids[0]}" title="Ver su primer toque">▶</button></td><td><span class="dot" style="background:${esc(p[o.side].color)}"></span> <select data-nm="${o.ids.join(',')}"><option value="">Sin nombre (n.º ${o.ids[0]})</option>${p[o.side].players.map(q => `<option value="${q.id}" ${o.k === q.id ? 'selected' : ''}>${esc(playerLabel(q))}</option>`).join('')}</select></td>${[o.toques, o.pases, o.recibidos, o.recuperaciones, o.perdidas].map(v => `<td style="text-align:center">${v}</td>`).join('')}<td style="text-align:center">${o.tiempo.toFixed(1)} s</td></tr>`).join('')}</table></div><p class="tiny">La IA no lee los números de camiseta: tocá ▶ para ver quién es y elegí el nombre. Si le ponés el mismo nombre a varios, se suman.</p>` : '<p class="tiny">Todavía no se encontró ningún toque.</p>'}</div>
+      <div class="sect"><div class="sect-t">Jugadas encontradas</div><div class="row" style="flex-wrap:wrap"><label><input type="checkbox" data-pk="rec" ${pick.rec ? 'checked' : ''}> Recuperaciones (${nR})</label><label><input type="checkbox" data-pk="att" ${pick.att ? 'checked' : ''} ${dir.home ? '' : 'disabled'}> Ataques (${dir.home ? g.att.length : 'elegí el lado'})</label><label><input type="checkbox" data-pk="pase" ${pick.pase ? 'checked' : ''}> Pases (${nP})</label><button id="gmMake" class="primary">➕ Pasarlas a la línea de tiempo</button></div><p class="tiny">Quedan como jugadas comunes, con la etiqueta «Automático»: podés corregirlas o borrarlas.</p></div>`;
+    $$('[data-dir]', body).forEach(b => b.onclick = () => { const v = +b.dataset.dir; p.aiDir = dir.home === v ? null : { home: v, flip: dir.flip ?? null }; markDirty(); draw(); });
+    const fl = $('#gmFlip', body); if (fl) fl.onclick = () => { p.aiDir = { home: dir.home, flip: dir.flip != null ? null : getTime() }; markDirty(); draw(); };
+    $$('[data-pk]', body).forEach(c => c.onchange = () => { pick[c.dataset.pk] = c.checked; });
+    $$('[data-nm]', body).forEach(c => c.onchange = async () => { for (const id of c.dataset.nm.split(',')) if (c.value) names[id] = c.value; else delete names[id]; await aiSave(p, d); draw(); });
+    $$('[data-go]', body).forEach(b => b.onclick = () => { const t = g.R.touches.find(q => q.id === +b.dataset.go); if (t) { const m = body.closest('.modal'); if (m) m.close(true); AI.dets = true; GM.hud = true; pause(); seek(t.t0 + 0.02); toast(`▼ El de la flecha es el n.º ${t.id}. Volvé a 🤖 IA → 📊 para ponerle nombre`); } });
+    $('#gmMake', body).onclick = () => { const n = aiMakeEvents(p, d, g, pick); toast(n ? `${n} jugadas agregadas` : 'No hay jugadas nuevas para agregar', n ? '' : 'warn'); };
+  };
+  draw(); await modal({ title: '📊 Lectura del juego (en prueba)', wide: true, body, buttons: [{ label: 'Cerrar', cls: 'primary' }] });
+}
+function aiMakeEvents(p, d, g, pick) {
+  const L = []; const nm = id => d && d.names && d.names[id] ? [d.names[id]] : [];
+  if (pick.rec) for (const e of g.R.events) if (e.type === 'recuperacion') L.push(['Recuperación (IA)', '#22c55e', e.side, Math.max(0, e.t - 3), e.t + 5, e.t, nm(e.by)]);
+  if (pick.att && p.aiDir && p.aiDir.home) for (const a of g.att) L.push(['Ataque (IA)', '#f97316', a.side, Math.max(0, a.s - 1), a.e + 2, a.t, []]);
+  if (pick.pase) for (const e of g.R.events) if (e.type === 'pase') L.push(['Pase (IA)', '#38bdf8', e.side, Math.max(0, e.t - 1.5), e.t2 + 1.5, e.t, nm(e.from)]);
+  let n = 0; for (const [name, color, side, s, e, t, pl] of L) { if (p.events.some(q => q.name === name && Math.abs(q.eventTime - t) < 1)) continue;
+    let b = p.dashboard.buttons.find(x => x.name === name); if (!b) { b = typeof placeNewButton === 'function' ? placeNewButton(p, mkBtn('event', name, color, 0, 0)) : mkBtn('event', name, color, 0, 0); p.dashboard.buttons.push(b); }
+    p.events.push({ id: uid(), catId: b.id, kind: 'event', name, color, start: s, stop: e, eventTime: t, tags: [{ group: 'Automático', value: 'Lectura IA' }], team: side, players: pl, pos: null, notes: '', drawings: [], period: p.period, created: Date.now() }); n++; }
+  if (n) { markDirty(); renderDashboardView(); renderSide(); resizeTimeline(); } return n;
+}
+/* En directo: con placa de video se guarda una ventana de los últimos 20 s y una vez por segundo se vuelve a leer la jugada.
+   Lo que ya tiene más de 1,5 s se da por firme y se suma a las cuentas del partido. */
+async function aiLiveDeep(v) {
+  const k = Math.min(1, 1920 / v.videoWidth), W = Math.round(v.videoWidth * k), H = Math.round(v.videoHeight * k), G = AIL.G || (AIL.G = { pid: ST.p.id, auto: true, attE: 0, F: [], ev: [], S: null, done: null, own: null, ph: null, at: 0, cv: document.createElement('canvas'), ref: null }); if (G.cv.width !== W || G.cv.height !== H) { G.cv.width = W; G.cv.height = H; G.F = []; }
+  G.cv.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, W, H); const t = performance.now() / 1000, rec = ST.clock && ST.clock.running ? clockNow() : null, th = camThumb(G.cv); let cut = !G.F.length; if (G.th) { let s = 0; for (let i = 0; i < th.length; i++) s += Math.abs(th[i] - G.th[i]); if (s / th.length > 32 && camCut(G.th, th)) cut = true; } G.th = th;
+  const r = await ai2Frame(G.cv, 'auto', cut); if (!AIL.on) return null; if (rec != null) G.o = rec - t; G.F.push({ t, P: r.P, balls: r.balls, cut }); while (G.F.length > 2 && t - G.F[0].t > 20) G.F.shift(); G.F[0].cut = true;
+  if (t - G.at > 1 && G.F.length > 8) { G.at = t; const d = ai2Build(G.F.map(f => ({ ...f, P: f.P.map(o => ({ ...o })), balls: f.balls.map(b => ({ ...b })) })), W, H, 0, ST.p, {});
+    if (d.teams.length) { // que cada equipo siga siendo el mismo de una ventana a la otra
+      const q = s => (d.teams.find(c => c.side === s) || {}).rgb, D = (a, b) => a && b ? (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 : 0; let h = q('home'), a = q('away'); if (G.ref && D(h, G.ref[0]) + D(a, G.ref[1]) > D(h, G.ref[1]) + D(a, G.ref[0])) { for (const c of d.teams) c.side = c.side === 'home' ? 'away' : c.side === 'away' ? 'home' : c.side; [h, a] = [a, h]; } if (h && a) G.ref = G.ref ? G.ref.map((z, i) => z.map((x, j) => x * 0.9 + [h, a][i][j] * 0.1)) : [h, a];
+      const sw = G.swap; if (sw) for (const c of d.teams) c.side = c.side === 'home' ? 'away' : c.side === 'away' ? 'home' : c.side;
+      aiPrepare(ST.p, d); const fr = aiFrames(d), dir = ST.p.aiDir && ST.p.aiDir.home || 0, R = ai2Read(fr, dir), firm = t - 1.5, from = Math.max(G.done ?? 0, fr[0].t); const S = ai2Count(fr, R, firm, from); if (!G.S) G.S = { home: {}, away: {} }; for (const s of ['home', 'away']) for (const c in S[s]) G.S[s][c] = (G.S[s][c] || 0) + S[s][c];
+      for (const e of R.events) if (e.t <= firm && e.t > from) { e.at = t; G.ev.push(e); } const at = aiAttacks(fr, R).filter(a => a.e <= firm && a.s > G.attE); if (at.length) G.attE = at[at.length - 1].e; if (G.auto && rec != null) { const o = G.o, sf = e => ({ ...e, t: e.t + o }); aiMakeEvents(ST.p, null, { R: { events: R.events.filter(e => e.t <= firm && e.t > from && e.t + o > 0).map(sf) }, att: at.filter(a => a.s + o > 0).map(a => ({ ...a, s: a.s + o, e: a.e + o, t: a.t + o })) }, { rec: true, att: true }); }
+      G.done = firm + 1e-6; const n = fr.length - 1; G.own = R.own[n] || R.own[n - 1]; G.ph = R.phase[n] || R.phase[n - 1]; G.last = { dets: aiDets(d, n), at: t }; } }
+  const out = []; for (const o of r.P) out.push(Math.round(o.x / W * AIL.W), Math.round(o.y / H * AIL.H), Math.round(o.w / W * AIL.W), Math.round(o.h / H * AIL.H), ...o.rgb.map(Math.round)); const b = r.balls.slice().sort((a, c) => c.s - a.s)[0];
+  return { rec, dets: out, ball: b && b.s > 0.35 ? [Math.round(b.x / W * AIL.W), Math.round(b.y / H * AIL.H)] : null };
+}
 /* ============ 🤖 IA EN VIVO ============
    La detección corre en un Worker (otro hilo) para que la app no se trabe mientras se etiqueta.
    - Primeros ~8 s: aprende cómo es la cancha vacía (mediana de 21 cuadros).
@@ -8287,7 +8417,7 @@ async function aiLiveStart() {
   aiLiveStop(false);
   AIL.W = Math.min(AI_W, v.videoWidth); AIL.H = Math.round(AIL.W * v.videoHeight / v.videoWidth);
   Object.assign(AIL, { on: true, busy: false, phase: 'learn', n: 0, ts: [], off: [0], det: [], ball: [], cur: null, rate: 0, lastCl: 0, mode: 'simple', moveHist: [], moving: false, moveN: 0, moveYes: 0, prevTh: null, cam: { x: 0.5, y: 0.5, z: 1, vx: 0, vy: 0, vz: 0, t: performance.now() } });
-  if (!AIL.keepTeams) AIL.teams = [];
+  if (!AIL.keepTeams) AIL.teams = []; { const g = AIL.G; AIL.G = g && g.pid === ST.p.id ? Object.assign(g, { F: [], th: null, own: null, ph: null, last: null, attE: 0 }) : null; }
   aiLiveStatus('Cargando la IA…');
   // 1° opción: IA entrenada (sirve con cualquier cámara)
   try {
@@ -8310,6 +8440,7 @@ async function aiLivePumpYolo() {
   const v = ST.liveEl; if (!AIL.on || AIL.busy || !v || !v.videoWidth || v.readyState < 2 || !YX.session) return;
   AIL.busy = true;
   try {
+    if (YX.ep === 'webgpu') { const r = await aiLiveDeep(v); if (!AIL.on) return; if (AIL.G && AIL.G.cv) aiLiveMotion(camThumb(AIL.G.cv)); if (r) { aiLiveMsg({ type: 'det', rec: r.rec, dets: r.dets, ball: r.ball }); const g = AIL.G.last; if (g && AIL.cur) for (const o of AIL.cur.dets) { let m = null, bd = 1e9; for (const q of g.dets) { const k = Math.hypot(q.x - o.x, (q.y - o.y) * 0.6) / Math.max(0.01, o.h); if (k < bd) { bd = k; m = q; } } if (m && bd < 0.9) o.side = m.side; } } else AIL.busy = false; return; }
     const bmp = await createImageBitmap(v); const rec = ST.clock && ST.clock.running ? clockNow() : null;
     const r = await yoloDetect(bmp, v.videoWidth, v.videoHeight, AIL.W, AIL.H);
     aiLiveMotion(camThumb(bmp)); bmp.close();
@@ -8592,7 +8723,7 @@ function linkImportedVideos(p, opts) {
    una más nueva, muestra un aviso con el botón para descargarla.
    El instalador lo compila GitHub automáticamente.
    ========================================================= */
-const APP_VERSION = '4.0.0-beta13';
+const APP_VERSION = '4.0.0-beta14';
 const UPDATE_API = 'https://api.github.com/repos/atfa194/atfa194.github.io/releases/latest';
 const DOWNLOADS_URL = 'https://atfa194.github.io/descargas/';
 const VERSION_URL = 'https://atfa194.github.io/version.json';
